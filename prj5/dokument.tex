@@ -21,7 +21,7 @@
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
 \usepackage[hidelinks]{hyperref}
-
+\usepackage{float}
 \setlength{\emergencystretch}{3em}
 \setlist{itemsep=2pt,topsep=4pt}
 \renewcommand{\arraystretch}{1.2}
@@ -281,24 +281,7 @@ Některé knihovny se interpretaci vyhýbají tak, že ze schématu vygenerují 
 a~za běhu ho přeloží konstruktorem \kod{Function} (obdoba \kod{eval}). Tak pracuje AJV~\cite{ajv}
 (validátor JSON Schema), \kod{TypeCompiler} knihovny TypeBox~\cite{typebox} a~od verze~4 i~Zod:
 
-\begin{itemize}
-  \item \textbf{Zod 4, objekty.} Schéma \kod{z.object} si při prvním synchronním parsování
-    vygeneruje rychlou cestu (\emph{fast path}) přes \kod{new Function}. Před tím otestuje, zda
-    prostředí \kod{new Function} povoluje. Pokud ne, nebo pokud uživatel nastaví
-    \kod{z.config({ jitless: true })}, validuje interpretovaně~\cite{zodsrc}.
-  \item \textbf{Zod 4.6, \kod{z.compile()}.} Novější verze nabízí funkci \kod{z.compile(schema)},
-    kterou dokumentační komentář ve zdrojovém kódu označuje jako \uv{AOT-compile}. Kód ale vzniká
-    až v~běžícím procesu, při volání \kod{z.compile}, opět přes \kod{new Function}. Globální režim
-    (\kod{import "zod/compile"}) kompiluje každé schéma dokonce až při jeho prvním parsování.
-    Pokud kompilátor nějakou vlastnost schématu nepodporuje, \kod{z.compile} tiše vrátí původní
-    interpretované schéma. Chybu vyhodí jen s~volbou \kod{strict: true}~\cite{zodsrc}.
-\end{itemize}
-
-Z~pohledu této práce proto kompilace v~Zodu \emph{není} ahead-of-time v~pravém smyslu: probíhá až za
-běhu aplikace, a~vygenerovaný kód tak existuje jen v~paměti procesu. Zod sice umí s~volbou
-\kod{debug} vrátit jeho text jako řetězec, ten ale není součástí projektu. Uživatel ho nevidí při
-code review, nemá ho v~systému pro správu verzí a~nemůže si před nasazením ověřit, co přesně se
-kontroluje. Navíc se kvůli tiché záložní cestě nedozví, zda se jeho schéma vůbec zkompilovalo.
+Zod sice umí kód generovat přes \kod{new Function} (u \kod{z.object} při prvním parsování, u \kod{z.compile()} při jeho volání), ale vždy až za běhu aplikace~\cite{zodsrc}. Vygenerovaný kód tak existuje jen v~paměti procesu, takže z~pohledu této práce to není ahead-of-time, ale \emph{just-in-time}. Uživatel ho nevidí při code review ani v~systému pro správu verzí a~nemůže před nasazením ověřit, co se kontroluje.
 
 JIT má ještě dvě praktické nevýhody:
 \begin{enumerate}
@@ -307,8 +290,7 @@ JIT má ještě dvě praktické nevýhody:
     v~pomalejším interpretovaném režimu. Totéž platí pro některá serverless prostředí, např. Zod
     výslovně detekuje Cloudflare Workers a~JIT v~nich vypíná~\cite{zodsrc}.
   \item \textbf{Cena při startu.} Generování a~překlad kódu stojí čas při každém spuštění procesu.
-    U~dlouho běžícího serveru se ztratí, u~serverless funkcí, CLI nástrojů a~testů se ale platí
-    při každém studeném startu.
+    U~dlouho běžícího serveru se ztratí, to ale nepsatí u~serverless funkcí, CLI nástrojů a~testů.
 \end{enumerate}
 
 \subsection{AOT: generování kódu při sestavení}
@@ -316,41 +298,18 @@ JIT má ještě dvě praktické nevýhody:
 AOT validátor vygeneruje kód při sestavení aplikace a~zapíše ho do souborů. Za běhu se už nic
 negeneruje ani neinterpretuje. Kromě \pvl{} takto pracují:
 \begin{itemize}
-  \item \textbf{typia}~\cite{typia}: generuje validátory z~\emph{typů} TypeScriptu. Volání
-    \kod{typia.is<T>()} nahradí transformer překladače specializovanou funkcí. Vyžaduje vlastní
-    překladač \kod{ttsc}. Běžné nástroje (\kod{tsc}, \kod{tsx}) transformaci neprovedou.
+  \item \textbf{typia}~\cite{typia}: generuje validátory z~\emph{typů} TypeScriptu.
   \item \textbf{AJV v~režimu standalone}~\cite{ajvstandalone}: z~JSON Schema vygeneruje modul
     s~validačním kódem, který lze uložit do souboru a~používat bez generování za běhu.
   \item \textbf{TypeBox}: metoda \kod{TypeCompiler.Code()} vrátí zdrojový text validátoru, který si
-    uživatel může sám zapsat do souboru. Výchozí \kod{TypeCompiler.Compile()} ho ale vyhodnocuje
-    za běhu~\cite{typebox}.
+    uživatel může sám zapsat do souboru~\cite{typebox}.
 \end{itemize}
 
 \pvl{} se od nich liší zdrojem schématu a~prací s~výstupem. Schéma je běžný TypeScriptový kód ve
 stylu Zodu, ne typ ani JSON dokument. Během vývoje funguje interpretovaně, bez jakéhokoli kroku
 navíc, a~kompilátor se zapojí jen do produkčního sestavení. Vygenerovaný kód tvoří úplné zrcadlo
-zdrojových souborů v~adresáři \kod{.pvl/}, kde ho lze číst, porovnávat a~ladit. Kompilátor také
-nikdy tiše nepřepne na interpretaci: schéma označené ke kompilaci, které zkompilovat nejde, ohlásí
-jako chybu a~nezapíše nic.
+zdrojových souborů v~adresáři \kod{.pvl/}, kde ho lze číst, porovnávat a~ladit.
 
-\begin{table}[ht]
-\centering
-\small
-\caption{Srovnání přístupů vybraných knihoven (verze z~npm ke dni 2.~12.~2026).}
-\label{tab:srovnani}
-\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}Xc>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Knihovna} & \textbf{Zdroj schématu} & \textbf{Kdy vzniká kód} & \textbf{Eval} & \textbf{Kód k~prohlédnutí} \\
-\midrule
-Valibot 1.5 & kód (funkce) & nevzniká, interpretace & ne & -- \\
-Zod 4.6 & kód (řetězení metod) & za běhu: objekty při 1.~použití, \kod{z.compile} při volání & ano & jen v~paměti (\kod{debug}) \\
-AJV 8.20 & JSON Schema & za běhu, nebo při buildu (standalone) & ano / ne & ve standalone režimu \\
-TypeBox 0.34 & builder JSON Schema & za běhu, text přes \kod{Code()} & ano & ručně \\
-typia 15.5 & typy TypeScriptu & při překladu (transformer) & ne & výstup překladače \\
-\textbf{PVL} & kód (řetězení metod) & při buildu (\kod{pvl compile}) & ne & ano, zrcadlo \kod{.pvl/} \\
-\bottomrule
-\end{tabularx}
-\end{table}
 
 \subsection{Shrnutí argumentů a~cena AOT}
 
@@ -360,7 +319,7 @@ typia 15.5 & typy TypeScriptu & při překladu (transformer) & ne & výstup pře
     nevolá metody uzlů a~nečte konfiguraci. Provádí jen samotné kontroly.
   \item \textbf{Ověřitelnost.} Vygenerovaný kód je součástí projektu. Uživatel si může přečíst, co
     validace dělá, a~změnu chování uvidí v~revizi kódu.
-  \item \textbf{Žádný \kod{eval}.} Kód funguje i~pod přísnou CSP a~v~prostředích, která
+  \item \textbf{Žádný \kod{eval}.} Kód funguje i~pod CSP a~v~prostředích, která
     \kod{new Function} zakazují.
   \item \textbf{Žádná práce při startu.} Generování proběhne jednou, při buildu, ne při každém
     spuštění procesu.
@@ -368,8 +327,7 @@ typia 15.5 & typy TypeScriptu & při překladu (transformer) & ne & výstup pře
 
 AOT má i~svou cenu:
 \begin{itemize}
-  \item \textbf{Krok navíc v~sestavení.} Kompilace je samostatný krok buildu a~CI. Na schématech
-    benchmarku trvá studený běh \kod{pvl compile} asi 1,2~s.
+  \item \textbf{Krok navíc v~sestavení.} Kompilace je samostatný krok buildu a~CI.
   \item \textbf{Jen staticky čitelná schémata.} Kompilátor schéma čte, nespouští ho
     (kapitola~\ref{sec:kompilator}). Schéma sestavené dynamicky za běhu proto zkompilovat nejde
     a~zůstane interpretované.
@@ -381,9 +339,7 @@ AOT má i~svou cenu:
 \section{Knihovna @pcvl/schema}
 \label{sec:knihovna}
 
-Knihovna \kod{@pcvl/schema} je samostatně použitelná validační knihovna. Kompilátor ji
-nepotřebuje k~tomu, aby fungovala, a~ona na kompilátoru nezávisí. Závislost vede jen opačným
-směrem.
+Knihovna \kod{@pcvl/schema} je samostatně použitelná validační knihovna, na kompilátoru nezávisí.
 
 \subsection{API}
 
@@ -393,8 +349,7 @@ Všechna schémata se vytvářejí přes objekt \kod{pvl}. Ten obsahuje jednu to
 žádné volby, jen argument svého typu, například tvar objektu. Vše ostatní se přidává řetězenými
 modifikátory (ukázka~\ref{lst:api}).
 
-\begin{lstlisting}[float=ht,caption={Schéma uživatele a~jeho validace. \kod{pvl.compile} schéma označí ke
-kompilaci, bez kompilátoru se chová jako identita.},label={lst:api}]
+\begin{lstlisting}[float=ht,caption={Schéma uživatele a~jeho validace.},label={lst:api}]
 import { pvl } from '@pcvl/schema';
 
 export const user = pvl.compile(pvl.object({
@@ -435,26 +390,24 @@ Kroky každého seznamu běží v~pořadí, v~jakém byly zřetězeny. Na pořad
 zatímco \kod{pvl.string().optional().coerce()} hodnotu \kod{undefined} přijme beze změny.
 Obrázek~\ref{fig:pipeline} ukazuje celý průběh.
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \begin{tikzpicture}[node distance=7mm]
   \node[box] (in) {vstupní\\hodnota};
   \node[stage,right=of in] (pre) {pre-modifikátory\\\footnotesize optional, nullable, coerce};
   \node[accent,right=of pre] (type) {kontrola typu\\\footnotesize \kod{_checkType}};
   \node[stage,right=of type] (post) {post-modifikátory\\\footnotesize omezení, refine, strict};
-  \node[stage,below=12mm of post] (tr) {\kod{.transform()}\\\footnotesize jen bez chyb};
-  \node[box,left=22mm of tr] (res) {výsledek\\\footnotesize \kod{{ value }} / \kod{{ issues }}};
+  \node[stage,below=16mm of post] (tr) {\kod{.transform()}\\\footnotesize jen bez chyb};
+  \node[box] (res) at (tr -| type) {výsledek\\\footnotesize \kod{{ value }} / \kod{{ issues }}};
   \draw[arr] (in) -- (pre);
   \draw[arr] (pre) -- (type);
   \draw[arr] (type) -- (post);
   \draw[arr] (post) -- (tr);
   \draw[arr] (tr) -- (res);
-  \draw[arr,dashed] (pre.south) |- node[lbl,pos=0.25,left] {zkratka:\\\kod{undefined}/\kod{null}} ([yshift=2mm]res.east);
-  \draw[arr,dashed,draw=varovani] (type.south) |- node[lbl,pos=0.3,right,text=varovani] {špatný typ:\\konec} ([yshift=-2mm]res.east);
+  \draw[arr,dashed] (pre.south) |- node[lbl,pos=0.25,left] {zkratka:\\\kod{undefined}/\kod{null}} (res.west);
+  \draw[arr,dashed,draw=varovani] (type.south) -- node[lbl,pos=0.5,right,text=varovani] {špatný typ:\\konec} (res.north);
 \end{tikzpicture}
-\caption{Validační pipeline jednoho schématu. Zkratka \kod{.optional()}/\kod{.nullable()} hodnotu
-přijme a~přeskočí vše kromě transformace. Selhání kontroly typu validaci ukončí, takže žádný
-post-modifikátor nedostane hodnotu špatného typu.}
+\caption{Validační pipeline jednoho schématu.}
 \label{fig:pipeline}
 \end{figure}
 
@@ -473,8 +426,7 @@ vlastní celou pipeline: oba seznamy modifikátorů, metodu \kod{validate} a~roz
 Schema. Mezivrstva \kod{ChainableInterpretedSchema} přidává čtyři sdílené modifikátory.
 Konkrétní třída (např. \kod{StringInterpretedSchema}) dodá jen konstruktor, kontrolu typu
 \kod{_checkType} a~své lokální modifikátory. Výchozí texty chybových zpráv jsou exportované
-funkce, které volá interpretované schéma za běhu i~kompilátor při generování kódu. Zprávy proto
-zní v~obou cestách stejně.
+funkce, které volá interpretované schéma za běhu i~kompilátor při generování kódu.
 
 % ---------------------------------------------------------------------------
 \section{Které typy JavaScriptu validovat}
@@ -484,7 +436,7 @@ Validační knihovna musí rozhodnout, pro které hodnoty JavaScriptu nabídne s
 pozná. Obojí je méně zřejmé, než se zdá: řada intuitivních kontrol (\kod{typeof}, \kod{instanceof})
 má okrajové případy, kvůli kterým přijme hodnotu, kterou přijmout nemá. Tato kapitola shrnuje
 rozbor, který jsem k~tomu provedl proti návrhu specifikace ECMA-262 (ES2027)~\cite{ecma262},
-dokumentaci MDN~\cite{mdn} a~řešení existujících knihoven. Čísla oddílů odkazují na tento návrh.
+dokumentaci MDN~\cite{mdn} a~řešení existujících knihoven.
 
 Část závěrů odpovídá dnešnímu stavu knihovny (primitivní typy, objekt, pole). Zbytek, tedy schémata
 pro \kod{Date}, \kod{Map}, \kod{Set}, \kod{RegExp} a~\kod{pvl.instance(Class)} a~zpřísnění
@@ -555,22 +507,21 @@ nebo jiný zdroj, pokud důvod ve specifikaci není.
 Specifikační typy (Record, List, Completion Record\dots) & Podle §6.2 je nelze uložit do proměnné ani vlastnosti objektu, k~validátoru se tedy nedostanou. & \spec{sec-ecmascript-specification-types}{6.2} \\
 For-In iterátor & Podle §14.7.5.10 není kódu nikdy přímo přístupný. & \spec{sec-for-in-iterator-objects}{14.7.5.10} \\
 Intrinsics (\kod{Math}, \kod{JSON}, \kod{Reflect}\dots) & Jsou to konkrétní objekty, ne typy hodnot (§6.1.7.4). & \spec{sec-well-known-intrinsic-objects}{6.1.7.4} \\
-Promise & Vstup se má nejdřív počkat (\kod{await}) a~validovat až jeho hodnota. Zod~4 to doporučuje také: \uv{If you have an input that may be a \kod{Promise}, just \kod{await} it before parsing it with Zod}. & \spec{sec-promise-objects}{27.5}, \cite{zodmigr} \\
+Promise & Na vstup se má nejdřív počkat (\kod{await}) a~měla by se validovat až jeho hodnota. Zod~4 to doporučuje také: \uv{If you have an input that may be a \kod{Promise}, just \kod{await} it before parsing it with Zod}. & \spec{sec-promise-objects}{27.5}, \cite{zodmigr} \\
 WeakMap, WeakSet & Obsah nelze vyjmenovat (§24.3, §24.4), a~tedy ani zkontrolovat. & \spec{sec-weakmap-objects}{24.3}, \spec{sec-weakset-objects}{24.4} \\
 Obalové objekty (\kod{new String}\dots) & V~datech se vyskytují jen jako chyba. Google JS Style Guide i~příručka TypeScriptu je zakazují. & \cite{gjsguide}, \cite{tshandbook} \\
 WeakRef, FinalizationRegistry & Obsah závisí na garbage collectoru, výsledek validace by nebyl deterministický. & \spec{sec-weak-ref-objects}{26.1}, \spec{sec-finalization-registry-objects}{26.2}, \spec{sec-weakref-processing-model}{9.9} \\
 Iterátory a~generátory & Iterátor poskytuje hodnoty jen voláním \kod{next()} (§27.1.1.2). U~generátoru každé volání pokračuje ve spuštěném těle funkce (§27.8.3.3), takže prvek nejde přečíst bez posunutí. & \spec{sec-iterator-interface}{27.1.1.2}, \spec{sec-generatorresume}{27.8.3.3} \\
 SharedArrayBuffer & Obsah mohou současně měnit jiná vlákna, takže výsledek validace nemusí platit ani v~okamžiku použití. & \spec{sec-data-blocks}{6.2.9}, \spec{sec-memory-model}{29} \\
 DisposableStack & Kontejner na uvolňovací funkce, ne data. Zaregistrované zdroje nejde přečíst (§27.3). & \spec{sec-disposablestack-objects}{27.3} \\
-Proxy & Ve specifikaci žádná operace \uv{je to Proxy?} není (v~textu se nevyskytuje \kod{IsProxy}). \kod{[[Call]]} a~\kod{[[Construct]]} dostane Proxy jen tehdy, když je má cíl (§10.5.15), takže se operace \kod{typeof} chová jako u~cíle (§13.5.3.1). Knihovna ho validuje jako objekt, který obaluje. & \spec{sec-proxycreate}{10.5.15}, \spec{sec-typeof-operator-runtime-semantics-evaluation}{13.5.3.1} \\
+Proxy & Ve specifikaci žádná operace \uv{je to Proxy?} není. \kod{[[Call]]} a~\kod{[[Construct]]} dostane Proxy jen tehdy, když je má cíl (§10.5.15), takže se operace \kod{typeof} chová jako u~cíle (§13.5.3.1). Knihovna ho validuje jako objekt, který obaluje. & \spec{sec-proxycreate}{10.5.15}, \spec{sec-typeof-operator-runtime-semantics-evaluation}{13.5.3.1} \\
 DataView & Je to jen pohled na \kod{ArrayBuffer}, validovat se má buffer. & \spec{sec-properties-of-dataview-instances}{25.3.5} \\
 \kod{arguments} & V~moderním kódu ho nahrazují zbytkové parametry: \uv{In modern code, rest parameters should be preferred}~\cite{mdnargs}. & \spec{sec-arguments-exotic-objects}{10.4.4} \\
 \end{longtable}
 
 Z~rozboru plyne i~jedno pravidlo pro samotnou knihovnu: validátor nesmí místo vstupu vracet Proxy
 (např. pro sledování přístupů). Proxy má vlastní identitu, takže by změnil význam porovnání
-\kod{===} v~programu uživatele. Keil a~kol.~\cite{keil} formulují obecný princip, že monitor nesmí
-zasahovat do programu, který sledovanou vlastnost splňuje.
+\kod{===} v~programu uživatele.
 
 % ---------------------------------------------------------------------------
 \section{Kompilátor @pcvl/compiler}
@@ -580,7 +531,7 @@ Kompilátor je nástroj příkazové řádky \kod{pvl compile}. Načte konfigura
 projde zdrojové soubory projektu, najde schémata označená \kod{pvl.compile(...)} a~zapíše jejich
 zkompilovanou podobu. Obrázek~\ref{fig:architektura} ukazuje celý průběh.
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \begin{tikzpicture}[node distance=5mm and 9mm]
   \node[box,minimum width=2.6cm] (src) {\kod{src/}\\\footnotesize zdrojové soubory\\\footnotesize se schématy};
@@ -605,8 +556,7 @@ zkompilovanou podobu. Obrázek~\ref{fig:architektura} ukazuje celý průběh.
   \node[warn,below=of s5,minimum width=3.7cm] (diag) {diagnostiky\\\footnotesize chyba = nic se nezapíše};
   \draw[arr,draw=varovani] (s5) -- (diag);
 \end{tikzpicture}
-\caption{Průběh kompilace. Aplikace během vývoje importuje schémata ze \kod{src/} a~validuje
-interpretovaně. Produkční sestavení přesměruje stejný alias na zrcadlo \kod{.pvl/}.}
+\caption{Průběh kompilace.}
 \label{fig:architektura}
 \end{figure}
 
@@ -633,7 +583,7 @@ nekompilují. Zkompilované schéma je jen volá.
 Kompilátor kontroluje syntaxi, ne typy. Typovou kontrolu ponechává překladači aplikace. Každý
 problém ohlásí jako diagnostiku se stabilním kódem, například:
 \begin{itemize}
-  \item \kod{COMPILE_ARGUMENT_UNRESOLVABLE}: argument nejde přečíst staticky,
+  \item \kod{COMPILE_ARGUMENT_UNRESOLVABLE}: argument nelze přečíst staticky,
   \item \kod{COMPILE_ARGUMENT_CYCLE}: konstanta odkazuje sama na sebe,
   \item \kod{UNSUPPORTED_SCHEMA}: schéma používá něco, co kompilátor zatím neumí (dnes sjednocení).
 \end{itemize}
@@ -647,16 +597,8 @@ schématu metodu se stejným jménem, která vrací \emph{zdrojový text} odpov�
 Emittery nic neskládají. Jen vrátí části: kontrolu typu, podmínky pre-modifikátorů,
 kontroly post-modifikátorů a~u~složených schémat i~kontroly potomků.
 
-Skládání má na starosti rámec. Jeho čisté funkce části seřadí a~obalí je \emph{branami}
-(\emph{Gates}), tedy podmínkami, že od určitého okamžiku nepřibyla žádná chyba. Transformace se
-například provede jen tehdy, když validace jejího schématu nenahlásila chybu. Rámec skládá kořen
-i~vnořená schémata stejně, takže výsledkem je jediná funkce \kod{_validate}, která obsahuje kontroly
-celého stromu. Vnořená schémata se do ní vkládají, nevolají se. Proč právě takto, vysvětluje
-kapitola~\ref{sec:v8}.
-
-Mapování \uv{jedna metoda schématu~= jedna metoda emitteru} je záměrné. Metoda, kterou emitter
-nemá, se nezkompiluje a~kompilátor ji ohlásí. Mezi tím, co knihovna umí, a~tím, co kompilátor
-umí přeložit, tak nevzniká tichý rozdíl.
+Skládání má na starosti rámec.
+Rámec zpracuje kořenové i~vnořená schémata stejným způsobem. Výsledkem je jediná funkce \kod{_validate}, která obsahuje kontroly celého stromu. Kód vnořených schémat se do ní vkládá přímo (\emph{inlining}), takže se nevolají jako samostatné funkce. Důvody tohoto řešení popisuje kapitola~\ref{sec:v8}.
 
 \subsection{Výstup: zrcadlo zdrojového adresáře}
 
@@ -667,17 +609,12 @@ zkompilovaným schématem. Zbytek souboru zůstane beze změny, jen se upraví c
 vedly ze zrcadla na správné soubory. Zrcadlo exportuje přesně totéž co zdroj.
 
 Zkompilované schéma je instance třídy, která implementuje stejné rozhraní \kod{Schema} jako
-interpretované schéma. Zbytek aplikace proto nepozná rozdíl. Aplikace pak během vývoje míří
-aliasem importu na \kod{src/} a~validuje interpretovaně, bez jakéhokoli kroku navíc. Kompilátor
-proto nemá ani režim sledování změn (\emph{watch}). Produkční build stejný alias přesměruje na
-\kod{.pvl/}. CI spouští \kod{pvl compile} a~poté typovou kontrolu a~testy s~produkčním aliasem,
-takže se testuje přesně ten kód, který se nasazuje.
+interpretované schéma. Zbytek aplikace proto nepozná rozdíl.
 
 Zápis je atomický. Kompilátor zapíše nové zrcadlo do dočasného sourozeneckého adresáře a~teprve
 pak ho přejmenováním vymění za staré. Při chybě v~kterémkoli kroku vrátí původní stav. Adresář,
-který nenese jeho značku \kod{.pvl-generated}, nikdy nesmaže, takže omylem nastavený cíl nemůže
-přepsat skutečný zdrojový kód. Výstup je stabilní po bajtech: stejný vstup dá stejné soubory, což
-je podmínka smysluplného porovnávání v~systému pro správu verzí.
+který nenese značku \kod{.pvl-generated}, nikdy nesmaže, takže omylem nastavený cíl nemůže
+přepsat skutečný zdrojový kód.
 
 \subsection{Stav implementace}
 
@@ -706,7 +643,7 @@ překladačům, které potřebují víc času na překlad, ale vytvářejí rych
 (základní překladač bez optimalizací), Maglev (rychlý optimalizující překladač) a~TurboFan
 (nejvýkonnější optimalizující překladač)~\cite{maglev}.
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \begin{tikzpicture}[node distance=4mm]
   \node[stage,minimum width=2.4cm] (ig) {Ignition\\\footnotesize interpret};
@@ -754,8 +691,7 @@ ale vkládání omezuje. Žádná oficiální stránka tato pravidla nepopisuje,
 
 Důležité je, že rozpočet 920~B patří \emph{optimalizované} funkci, ne každému volajícímu zvlášť.
 Kandidáti se zkoušejí podle skóre, tedy frekvence volání dělené velikostí, takže mezi stejně často
-volanými funkcemi přijdou na řadu nejdřív nejmenší. Výjimka pro funkce do 27~B kódu validátoru
-nepomůže, protože už jediné přidání chyby do seznamu je větší.
+volanými funkcemi přijdou na řadu nejdřív nejmenší. 
 
 \paragraph{Příklad.} Obrázek~\ref{fig:rozpocet} ukazuje skutečný případ změřený příznakem
 \kod{--trace-turbo-inlining}. Schéma \kod{flat} (objekt s~deseti primitivními klíči) bylo ve
@@ -763,7 +699,7 @@ variantě s~jednou funkcí pro každý klíč rozdělené do deseti funkcí o~ve
 vložilo devět nejmenších, celkem 769~B. Desátá by se počítala jako $202 \times 1{,}2 \approx 242$~B
 a~$769 + 242 = 1\,011 > 920$, takže zůstala skutečným voláním.
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \begin{tikzpicture}
 \begin{axis}[
@@ -805,19 +741,15 @@ rozpočtu nevejde a~zůstane skutečným voláním.}
 \subsection{Limit optimalizace: funkce nad 60~KB}
 
 Druhý limit se týká opačného extrému. Funkci s~více než 61\,440~B bytecodu TurboFan nikdy
-nepřeloží. V8 to hlídá na třech místech: při rozhodování o~optimalizaci
-(\kod{TieringManager::ShouldOptimize}), při plánování další kontroly (funkce nad limitem dostane
-téměř nekonečný rozpočet přerušení) a~v~samotné pipeline TurboFanu, která překlad ukončí s~důvodem
-\uv{Function is too big to be optimized}. Maglev žádný limit velikosti nemá: rozhodnutí o~Maglevu
+nepřeloží. Maglev žádný limit velikosti nemá: rozhodnutí o~Maglevu
 padne dřív, než se velikost kontroluje. Velká funkce proto zůstane natrvalo na Maglevu, který je
-rychlejší než interpret, ale pomalejší než TurboFan. Při zapnutém TurboFanu navíc Maglev vkládá
-jen funkce do 100~B a~jen do hloubky jedné úrovně.
+rychlejší než interpret, ale pomalejší než TurboFan.
 
 \subsection{Tři varianty generovaného kódu}
 
 Abych otázku z~úvodu kapitoly rozhodl měřením, porovnal jsem tři varianty kódu
 (obrázek~\ref{fig:varianty}). Všechny provádějí stejné kontroly, hlásí stejné chyby a~vracejí
-stejný výsledek. Benchmark to před každým měřením ověřuje. Liší se jen rozdělením do funkcí:
+stejný výsledek. Liší se jen rozdělením do funkcí:
 
 \begin{itemize}
   \item \textbf{V1, vše v~jedné funkci}: to, co generuje \kod{pvl compile}. Každé schéma je jediná
@@ -868,8 +800,7 @@ funkcí. Rychlé jsou jen tehdy, když je V8 vloží zpět do volajícího.}
 \label{fig:varianty}
 \end{figure}
 
-Z~limitů plyne předpověď, kterou měření v~kapitole~\ref{sec:benchmarky} potvrdila. V1 nemá co
-vkládat, takže limity vkládání se jí netýkají. Omezuje ji jen limit 60~KB. V2 a~V3 jsou stejně
+Z~limitů plyne předpověď, kterou měření v~kapitole~\ref{sec:benchmarky} potvrdila. V1 nemá žádné funkce ke vkládání, takže limity vkládání se jí netýkají. Omezuje ji jen limit 60~KB. V2 a~V3 jsou stejně
 rychlé jako V1 jen tehdy, když V8 jejich funkce vloží zpět. To se nestane, pokud je funkce větší než
 460~B nebo pokud se nevejde do sdíleného rozpočtu 920~B, což odpovídá zhruba deseti jednoduchým
 klíčům.
@@ -977,9 +908,7 @@ nejrychlejší nebo srovnatelná. U~\kod{huge} je naopak o~třetinu pomalejší.
 
 \paragraph{Interpretace pro běžná schémata.} V1 vyhrála 6 z~12 případů a~ve zbytku remizovala. V2
 ani V3 nevyhrály žádný. Nejvýraznější je případ \kod{list}: funkce pro položku pole má ve V2
-518~B, tedy víc než limit 460~B, a~V8 ji odmítne vložit
-(\kod{Cannot consider _check for inlining (reason: 5)}, kde 5 znamená
-\kod{kExceedsBytecodeLimit}). Validace pole o~1\,000 prvcích tak provede 1\,000 skutečných volání
+518~B, tedy víc než limit 460~B, a~V8 ji odmítne vložit. Validace pole o~1\,000 prvcích tak provede 1\,000 skutečných volání
 a~je o~31--33~\% pomalejší. Ve V3 jsou funkce menší a~V8 je vloží všechny, přesto zůstane V3
 o~9~\% pomalejší. Případ \kod{flat} ve V3 (o~44~\% pomalejší) odpovídá rozpočtu
 z~obrázku~\ref{fig:rozpocet}, kde poslední funkce zůstala skutečným voláním. Tuto příčinu jsem
@@ -988,9 +917,8 @@ ale izolovaně neověřoval.
 \paragraph{Velmi velká schémata.} Schéma \kod{huge} pořadí obrací. Funkce \kod{_validate} ve V1 má
 95\,845~B bytecodu, tedy 1,56násobek limitu (obrázek~\ref{fig:bytecode}). Výpis
 \kod{--trace-opt} ukazuje, že ji V8 označí jen pro Maglev a~pro TurboFan nikdy. Ve V2 a~V3 má
-kořen jen 335~B a~práci dělají menší funkce, které TurboFan přeloží (14krát ve V2, 16krát ve V3).
-V1 je proto o~třetinu pomalejší. Že není pomalejší několikanásobně, je zásluha Maglevu, který
-velikost neomezuje.
+kořen jen 335~B a~práci dělají menší funkce, které TurboFan přeloží.
+V1 je proto o~třetinu pomalejší.
 
 \begin{figure}[ht]
 \centering
@@ -1024,18 +952,13 @@ překročí a~TurboFan ho nepřeloží.}
 \label{fig:bytecode}
 \end{figure}
 
-\paragraph{Cena při startu.} Větší kód V1 se projeví i~jednorázově. V~rychlém běhu benchmarku
-(všechna schémata v~jednom modulu včetně \kod{huge}) trval import modulu asi 3~ms proti 1,6~ms u~V2
-a~první validace všech schémat asi 8~ms proti 3~ms, protože V8 překládá do bytecodu víc kódu. Tato
-cena se platí jednou za proces. U~dlouho běžícího serveru proto nerozhoduje, u~serverless funkcí
-a~CLI ano. Výstup V2 je o~34~\% menší než výstup V1 (o~38~\% po kompresi gzip).
+\paragraph{Cena při startu.} Větší kód V1 zpomaluje i~start: import modulu trval asi 3~ms proti 1,6~ms u~V2 a~první validace všech schémat asi 8~ms proti 3~ms, protože V8 překládá do bytecodu víc kódu. Platí se to jednou za proces, takže u~dlouho běžícího serveru to nerozhoduje, u~serverless funkcí a~CLI ano. Výstup V2 je navíc o~34~\% menší (o~38~\% po kompresi gzip).
 
 \paragraph{Závěr měření.} Pro schémata běžné velikosti, zhruba do velikosti \kod{complex} (asi
 čtvrtina limitu 60~KB), je V1 nejlepší volba. Proto ji kompilátor používá. Nad limitem
 optimalizace ztrácí asi třetinu výkonu. Optimální je proto \textbf{hybrid}: vše vkládat do jedné
 funkce a~samostatnou funkci vyčlenit jen tehdy, když by se \kod{_validate} přiblížila limitu
-\kod{max_optimized_bytecode_size}. Hybrid by zároveň zmenšil výstup u~velkých schémat, protože
-schéma použité vícekrát by se vygenerovalo jen jednou. Zatím ho kompilátor neimplementuje.
+\kod{max_optimized_bytecode_size}.
 
 \subsection{Plán: srovnání s~jinými validačními knihovnami}
 \label{sec:plan-bench}
@@ -1062,11 +985,11 @@ každou kombinaci, 10 běhů v~náhodném pořadí, medián a~pravidlo 5~\%. Sch
 Všechny knihovny se nastaví tak, aby hlásily všechny chyby (ne jen první), protože jinak by
 neplatné vstupy nebyly srovnatelné. Před měřením se ověří, že všechny knihovny u~každého vstupu
 shodně rozhodnou platný / neplatný. Formát chyb se u~knihoven liší, proto se porovná jen toto
-rozhodnutí. Prostředí se uvede (stroj, verze Node.js a~knihoven).
+rozhodnutí.
 
 \paragraph{Měřené veličiny.} (1) čas jedné zahřáté validace, (2) cena studeného startu: import
 modulu a~první validace, kde se projeví generování kódu u~JIT knihoven, (3) velikost výstupu
-a~(4) chování pod CSP bez \kod{'unsafe-eval'}, kde JIT knihovny musí přejít na pomalejší cestu.
+a~(4) chování pod CSP bez \kod{'unsafe-eval'}, kde JIT knihovny musí přejít na pomalejší variantu.
 
 \paragraph{Hypotézy.} Očekávám, že zkompilované \pvl{} bude výrazně rychlejší než interpretované
 validátory (\pvl{} interpretovaně, Valibot, Zod \kod{jitless}), protože neprochází strukturu
@@ -1126,7 +1049,7 @@ Integrační testy ověří knihovnu jako celek přes její veřejné rozhraní:
   \item \textbf{zkompilovaná proti interpretované cestě}: interpretovaná knihovna slouží jako
     referenční implementace. Pro každé schéma musí zkompilované schéma vrátit pro stejný vstup
     stejný výsledek jako interpretované. Vstupy budou kromě ručně zvolených případů generovány
-    i~náhodně (property-based testy, knihovna fast-check), aby test pokryl i~okrajové hodnoty,
+    i~náhodně (knihovna fast-check), aby test pokryl i~okrajové hodnoty,
     na které by autor testu nepomyslel.
 \end{itemize}
 
@@ -1139,8 +1062,8 @@ referenční implementaci takový rozdíl odhalí.
 \label{sec:zaver}
 
 \pvl{} je validační knihovna pro TypeScript s~API ve stylu Zodu, jejíž schémata lze ahead-of-time
-přeložit do obyčejného JavaScriptu. Zkompilovaný kód nedělá nic navíc: neprochází strukturu
-schématu, nevolá metody jednotlivých uzlů a~nepotřebuje \kod{eval}. Na rozdíl od kompilace v~Zodu,
+přeložit do obyčejného TypeScriptu. Zkompilovaný kód nedělá nic navíc: neprochází strukturu
+schématu, nevolá metody jednotlivých uzlů a~nepotřebuje funkci \kod{eval}. Na rozdíl od kompilace v~Zodu,
 která probíhá až za běhu aplikace a~jejíž výsledek existuje jen v~paměti, vzniká kód \pvl{} při
 sestavení a~leží v~projektu jako čitelné soubory, které si uživatel může prohlédnout a~ověřit.
 
