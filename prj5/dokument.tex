@@ -92,7 +92,7 @@
 \begin{abstract}
 \noindent
 \pvl{} (\emph{Precompiled Validation Library}) je knihovna pro validaci dat v~jazyce TypeScript.
-Vývojář v~ní popíše tvar dat schématem, podobně jako v~rozšířené knihovně Zod. Schéma ale
+Vývojář v~ní popíše tvar dat schématem, podobně jako v~rozšířené knihovně Zod. Schéma se ale
 nemusí za běhu procházet: samostatný kompilátor ho ještě před spuštěním aplikace přeloží do
 obyčejného JavaScriptu, tedy do posloupnosti podmínek a~cyklů, které kontrolují přesně to, co schéma
 předepisuje, a~nic navíc. Vygenerovaný kód leží jako čitelné soubory v~projektu, takže si ho
@@ -109,7 +109,7 @@ generovaného kódu. Na závěr uvádí plán srovnávacích benchmarků a~plán
 \section*{Pojmy}
 \addcontentsline{toc}{section}{Pojmy}
 
-Projekt používá ustálené anglické názvy, které se objevují i~v~jeho zdrojovém kódu. V~textu
+Projekt používá ustálené anglické názvy, které se objevují i~ve zdrojovém kódu. V~textu
 používám české termíny z~následující tabulky. Identifikátory z~kódu (např. \kod{pvl.compile})
 ponechávám beze změny.
 
@@ -158,7 +158,7 @@ anotace \kod{const user: User = await response.json()} je jen tvrzení programá
 překladač nemá jak ověřit. Proto se na hranici důvěry (\emph{trust boundary}) data validují za
 běhu: program zkontroluje, že hodnota má očekávaný tvar, a~teprve pak s~ní pracuje.
 
-K~tomu slouží validační knihovny. Jedna z nejrozšířenější validačních knihoven, Zod~\cite{zod}, popisuje tvar dat
+K~tomu slouží validační knihovny. Jedna z nejrozšířenějších validačních knihoven, Zod~\cite{zod}, popisuje tvar dat
 schématem složeným z~volání funkcí a~řetězených metod. Ze schématu zároveň odvodí statický typ, takže
 popis dat existuje jen jednou. Většina těchto knihoven ale při každé validaci
 \emph{interpretuje} schéma: prochází strom objektů, které schéma tvoří, a~pro každý uzel volá jeho
@@ -211,7 +211,7 @@ specializovaný kód. Rozlišuji tři přístupy (obrázek~\ref{fig:kdy}).
   \draw[arr] (0.1,2.75) -- (11.9,2.75) node[right,font=\footnotesize,text=seda] {čas};
   % řádky
   \node[anchor=east,font=\small\bfseries,align=right] at (0.1,1.9) {Interpretace\\\footnotesize\mdseries (Valibot)};
-  \node[anchor=east,font=\small\bfseries,align=right] at (0.1,0.6) {JIT\\\footnotesize\mdseries (Zod, AJV, TypeBox)};
+  \node[anchor=east,font=\small\bfseries,align=right] at (0.1,0.6) {JIT\\\footnotesize\mdseries (Zod, AJV)};
   \node[anchor=east,font=\small\bfseries,align=right] at (0.1,-0.7) {AOT\\\footnotesize\mdseries (PVL, typia)};
   % interpretace
   \node[box,cell] at (1.6,1.9) {schéma};
@@ -279,18 +279,18 @@ Oba přístupy provedou stejné kontroly. AOT kód ale za běhu nepracuje s~žá
 
 Některé knihovny se interpretaci vyhýbají tak, že ze schématu vygenerují zdrojový text funkce
 a~za běhu ho přeloží konstruktorem \kod{Function} (obdoba \kod{eval}). Tak pracuje AJV~\cite{ajv}
-(validátor JSON Schema), \kod{TypeCompiler} knihovny TypeBox~\cite{typebox} a~od verze~4 i~Zod:
+(validátor JSON Schema) a~od verze~4 i~Zod:
 
-Zod sice umí kód generovat přes \kod{new Function} (u \kod{z.object} při prvním parsování, u \kod{z.compile()} při jeho volání), ale vždy až za běhu aplikace~\cite{zodsrc}. Vygenerovaný kód tak existuje jen v~paměti procesu, takže z~pohledu této práce to není ahead-of-time, ale \emph{just-in-time}. Uživatel ho nevidí při code review ani v~systému pro správu verzí a~nemůže před nasazením ověřit, co se kontroluje.
+Zod sice umí kód generovat přes \kod{new Function} (u~\kod{z.object} při prvním parsování, u~\kod{z.compile()} při jeho volání), ale vždy až za běhu aplikace~\cite{zodsrc}. Vygenerovaný kód tak existuje jen v~paměti procesu, takže z~pohledu této práce to není \emph{ahead-of-time}, ale \emph{just-in-time}. Uživatel ho nevidí při code review ani v~systému pro správu verzí a~nemůže před nasazením ověřit, co se kontroluje.
 
 JIT má ještě dvě praktické nevýhody:
 \begin{enumerate}
   \item \textbf{Content Security Policy.} Stránka s~CSP bez direktivy \kod{'unsafe-eval'}
-    zakazuje \kod{eval} i~\kod{new Function}~\cite{mdncsp}. JIT knihovna tam musí běžet
+    zakazuje \kod{eval} i~\kod{new Function}~\cite{mdncsp}. JIT knihovna (konkrétně ZOD) tam musí běžet
     v~pomalejším interpretovaném režimu. Totéž platí pro některá serverless prostředí, např. Zod
     výslovně detekuje Cloudflare Workers a~JIT v~nich vypíná~\cite{zodsrc}.
   \item \textbf{Cena při startu.} Generování a~překlad kódu stojí čas při každém spuštění procesu.
-    U~dlouho běžícího serveru se ztratí, to ale nepsatí u~serverless funkcí, CLI nástrojů a~testů.
+    U~dlouho běžícího serveru se tento čas ztratí, to ale neplatí u~serverless funkcí, CLI nástrojů a~testů.
 \end{enumerate}
 
 \subsection{AOT: generování kódu při sestavení}
@@ -301,8 +301,6 @@ negeneruje ani neinterpretuje. Kromě \pvl{} takto pracují:
   \item \textbf{typia}~\cite{typia}: generuje validátory z~\emph{typů} TypeScriptu.
   \item \textbf{AJV v~režimu standalone}~\cite{ajvstandalone}: z~JSON Schema vygeneruje modul
     s~validačním kódem, který lze uložit do souboru a~používat bez generování za běhu.
-  \item \textbf{TypeBox}: metoda \kod{TypeCompiler.Code()} vrátí zdrojový text validátoru, který si
-    uživatel může sám zapsat do souboru~\cite{typebox}.
 \end{itemize}
 
 \pvl{} se od nich liší zdrojem schématu a~prací s~výstupem. Schéma je běžný TypeScriptový kód ve
@@ -509,11 +507,11 @@ For-In iterátor & Podle §14.7.5.10 není kódu nikdy přímo přístupný. & \
 Intrinsics (\kod{Math}, \kod{JSON}, \kod{Reflect}\dots) & Jsou to konkrétní objekty, ne typy hodnot (§6.1.7.4). & \spec{sec-well-known-intrinsic-objects}{6.1.7.4} \\
 Promise & Na vstup se má nejdřív počkat (\kod{await}) a~měla by se validovat až jeho hodnota. Zod~4 to doporučuje také: \uv{If you have an input that may be a \kod{Promise}, just \kod{await} it before parsing it with Zod}. & \spec{sec-promise-objects}{27.5}, \cite{zodmigr} \\
 WeakMap, WeakSet & Obsah nelze vyjmenovat (§24.3, §24.4), a~tedy ani zkontrolovat. & \spec{sec-weakmap-objects}{24.3}, \spec{sec-weakset-objects}{24.4} \\
-Obalové objekty (\kod{new String}\dots) & V~datech se vyskytují jen jako chyba. Google JS Style Guide i~příručka TypeScriptu je zakazují. & \cite{gjsguide}, \cite{tshandbook} \\
+Obalové objekty (\kod{new String}\dots) & V~datech se vyskytují jen jako chyba. Google JS Style Guide je zakazuje. & \cite{gjsguide} \\
 WeakRef, FinalizationRegistry & Obsah závisí na garbage collectoru, výsledek validace by nebyl deterministický. & \spec{sec-weak-ref-objects}{26.1}, \spec{sec-finalization-registry-objects}{26.2}, \spec{sec-weakref-processing-model}{9.9} \\
 Iterátory a~generátory & Iterátor poskytuje hodnoty jen voláním \kod{next()} (§27.1.1.2). U~generátoru každé volání pokračuje ve spuštěném těle funkce (§27.8.3.3), takže prvek nejde přečíst bez posunutí. & \spec{sec-iterator-interface}{27.1.1.2}, \spec{sec-generatorresume}{27.8.3.3} \\
 SharedArrayBuffer & Obsah mohou současně měnit jiná vlákna, takže výsledek validace nemusí platit ani v~okamžiku použití. & \spec{sec-data-blocks}{6.2.9}, \spec{sec-memory-model}{29} \\
-DisposableStack & Kontejner na uvolňovací funkce, ne data. Zaregistrované zdroje nejde přečíst (§27.3). & \spec{sec-disposablestack-objects}{27.3} \\
+DisposableStack & Kontejner na uvolňovací funkce, ne data. Zaregistrované zdroje nelze přečíst (§27.3). & \spec{sec-disposablestack-objects}{27.3} \\
 Proxy & Ve specifikaci žádná operace \uv{je to Proxy?} není. \kod{[[Call]]} a~\kod{[[Construct]]} dostane Proxy jen tehdy, když je má cíl (§10.5.15), takže se operace \kod{typeof} chová jako u~cíle (§13.5.3.1). Knihovna ho validuje jako objekt, který obaluje. & \spec{sec-proxycreate}{10.5.15}, \spec{sec-typeof-operator-runtime-semantics-evaluation}{13.5.3.1} \\
 DataView & Je to jen pohled na \kod{ArrayBuffer}, validovat se má buffer. & \spec{sec-properties-of-dataview-instances}{25.3.5} \\
 \kod{arguments} & V~moderním kódu ho nahrazují zbytkové parametry: \uv{In modern code, rest parameters should be preferred}~\cite{mdnargs}. & \spec{sec-arguments-exotic-objects}{10.4.4} \\
@@ -562,7 +560,7 @@ zkompilovanou podobu. Obrázek~\ref{fig:architektura} ukazuje celý průběh.
 
 \subsection{Statické čtení místo spouštění}
 
-Kompilátor kód uživatele nikdy nespouští ani neimportuje. Zdrojové soubory parsuje knihovnou
+Kompilátor kód uživatele nikdy nespouští ani neimportuje. Zdrojové soubory parsuje pomocí knihovny
 ts-morph~\cite{tsmorph}, která obaluje překladač TypeScriptu, a~schéma čte z~jeho syntaktického
 stromu (AST). Má to dva důvody. Soubor se schématy může importovat cokoli (klienta databáze,
 konfiguraci prostředí) a~jeho spuštění při buildu by mělo vedlejší efekty. A~statické čtení se
@@ -598,7 +596,7 @@ Emittery nic neskládají. Jen vrátí části: kontrolu typu, podmínky pre-mod
 kontroly post-modifikátorů a~u~složených schémat i~kontroly potomků.
 
 Skládání má na starosti rámec.
-Rámec zpracuje kořenové i~vnořená schémata stejným způsobem. Výsledkem je jediná funkce \kod{_validate}, která obsahuje kontroly celého stromu. Kód vnořených schémat se do ní vkládá přímo (\emph{inlining}), takže se nevolají jako samostatné funkce. Důvody tohoto řešení popisuje kapitola~\ref{sec:v8}.
+Rámec zpracuje kořenová i~vnořená schémata stejným způsobem. Výsledkem je jediná funkce \kod{_validate}, která obsahuje kontroly celého stromu. Kód vnořených schémat se do ní vkládá přímo (\emph{inlining}), takže se nevolají jako samostatné funkce. Důvody tohoto řešení popisuje kapitola~\ref{sec:v8}.
 
 \subsection{Výstup: zrcadlo zdrojového adresáře}
 
@@ -741,9 +739,7 @@ rozpočtu nevejde a~zůstane skutečným voláním.}
 \subsection{Limit optimalizace: funkce nad 60~KB}
 
 Druhý limit se týká opačného extrému. Funkci s~více než 61\,440~B bytecodu TurboFan nikdy
-nepřeloží. Maglev žádný limit velikosti nemá: rozhodnutí o~Maglevu
-padne dřív, než se velikost kontroluje. Velká funkce proto zůstane natrvalo na Maglevu, který je
-rychlejší než interpret, ale pomalejší než TurboFan.
+nepřeloží. Limit velikosti se u Maglevu při rozhodování o povýšení nekontroluje: V8 funkci na Maglev povýší dřív, než se velikost bytecodu testuje. Teprve při povýšení na TurboFan platí limit 60~KB. Příliš velká funkce proto zůstane natrvalo na Maglevu, který je rychlejší než interpret, ale pomalejší než TurboFan.
 
 \subsection{Tři varianty generovaného kódu}
 
@@ -915,7 +911,7 @@ z~obrázku~\ref{fig:rozpocet}, kde poslední funkce zůstala skutečným volán�
 ale izolovaně neověřoval.
 
 \paragraph{Velmi velká schémata.} Schéma \kod{huge} pořadí obrací. Funkce \kod{_validate} ve V1 má
-95\,845~B bytecodu, tedy 1,56násobek limitu (obrázek~\ref{fig:bytecode}). Výpis
+95\,845~B bytecodu, tedy 1,56 násobek limitu (obrázek~\ref{fig:bytecode}). Výpis
 \kod{--trace-opt} ukazuje, že ji V8 označí jen pro Maglev a~pro TurboFan nikdy. Ve V2 a~V3 má
 kořen jen 335~B a~práci dělají menší funkce, které TurboFan přeloží.
 V1 je proto o~třetinu pomalejší.
@@ -952,7 +948,7 @@ překročí a~TurboFan ho nepřeloží.}
 \label{fig:bytecode}
 \end{figure}
 
-\paragraph{Cena při startu.} Větší kód V1 zpomaluje i~start: import modulu trval asi 3~ms proti 1,6~ms u~V2 a~první validace všech schémat asi 8~ms proti 3~ms, protože V8 překládá do bytecodu víc kódu. Platí se to jednou za proces, takže u~dlouho běžícího serveru to nerozhoduje, u~serverless funkcí a~CLI ano. Výstup V2 je navíc o~34~\% menší (o~38~\% po kompresi gzip).
+\paragraph{Cena při startu.} Větší kód V1 zpomaluje i~start: import modulu trval asi 3~ms proti 1,6~ms u~V2 a~první validace všech schémat asi 8~ms proti 3~ms, protože V8 překládá do bytecodu víc kódu. Toto platí jen jednou za proces, takže u~dlouho běžícího serveru to nerozhoduje, u~serverless funkcí a~CLI ano. Výstup V2 je navíc o~34~\% menší.
 
 \paragraph{Závěr měření.} Pro schémata běžné velikosti, zhruba do velikosti \kod{complex} (asi
 čtvrtina limitu 60~KB), je V1 nejlepší volba. Proto ji kompilátor používá. Nad limitem
@@ -1047,10 +1043,9 @@ Integrační testy ověří knihovnu jako celek přes její veřejné rozhraní:
     zdrojové soubory, očekávané zrcadlo nebo diagnostiky) přes programové rozhraní i~přes příkazovou
     řádku \kod{pvl compile},
   \item \textbf{zkompilovaná proti interpretované cestě}: interpretovaná knihovna slouží jako
-    referenční implementace. Pro každé schéma musí zkompilované schéma vrátit pro stejný vstup
-    stejný výsledek jako interpretované. Vstupy budou kromě ručně zvolených případů generovány
-    i~náhodně (knihovna fast-check), aby test pokryl i~okrajové hodnoty,
-    na které by autor testu nepomyslel.
+    referenční implementace. Pro každé schéma musí jeho zkompilovaná verze vrátit pro stejný vstup
+    stejný výsledek jako interpretovaná. Vstupy budou kromě ručně zvolených případů generovány
+    i~náhodně (knihovna fast-check).
 \end{itemize}
 
 Poslední bod je nejdůležitější. Každé pravidlo validace je zapsané dvakrát, jednou jako běžící kód
@@ -1111,8 +1106,6 @@ přes prototyp nebo \kod{typeof}.
 \bibitem{gjsguide} Google. \emph{Google JavaScript Style Guide}, část 5.11.5 \uv{Wrapper objects for primitive types}.
   Dostupné z: \url{https://google.github.io/styleguide/jsguide.html\#5115-wrapper-objects-for-primitive-types} [cit. 2026-12-04].
 
-\bibitem{tshandbook} Microsoft. \emph{TypeScript Handbook: Do's and Don'ts}, část \uv{General Types}.
-  Dostupné z: \url{https://www.typescriptlang.org/docs/handbook/declaration-files/do-s-and-don-ts.html\#general-types} [cit. 2026-12-04].
 
 \bibitem{mdnargs} Mozilla. \emph{The arguments object}. MDN Web Docs.
   Dostupné z: \url{https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/arguments} [cit. 2026-12-04].
@@ -1130,14 +1123,13 @@ přes prototyp nebo \kod{typeof}.
 \bibitem{ajvstandalone} \emph{Ajv: Standalone validation code}.
   Dostupné z: \url{https://ajv.js.org/standalone.html} [cit. 2026-12-02].
 
-\bibitem{typebox} Paterson, H. \emph{TypeBox: JSON Schema Type Builder with Static Type Resolution for TypeScript}.
+\bibitem{typebox} sinclairzx81. \emph{TypeBox: JSON Schema Type Builder with Static Type Resolution for TypeScript}.
   Dostupné z: \url{https://github.com/sinclairzx81/typebox} [cit. 2026-12-02].
 
-\bibitem{typia} Nam, J. \emph{typia: Super-fast/easy runtime validators and serializers via transformation}.
+\bibitem{typia} Nam, J. \emph{Typia: Superfast type framework}.
   Dostupné z: \url{https://typia.io} [cit. 2026-12-02].
 
-\bibitem{standardschema} \emph{Standard Schema: A common interface for TypeScript validation libraries}.
-  Dostupné z: \url{https://standardschema.dev} [cit. 2026-12-02].
+\bibitem{standardschema} \emph{Standard Schema: A family of specs for interoperable TypeScript}. Dostupné z: \url{https://standardschema.dev} [cit. 2026-12-02].
 
 \bibitem{tsmorph} Sherret, D. \emph{ts-morph: TypeScript Compiler API wrapper}.
   Dostupné z: \url{https://github.com/dsherret/ts-morph} [cit. 2026-12-02].
@@ -1147,7 +1139,7 @@ přes prototyp nebo \kod{typeof}.
   \kod{src/execution/tiering-manager.cc}, \kod{src/compiler/pipeline.cc}.
   Dostupné z: \url{https://github.com/v8/v8/tree/13.6.233.17} [cit. 2026-12-02].
 
-\bibitem{maglev} The V8 Team. \emph{Maglev -- V8's Fastest Optimizing JIT}. V8 blog, 5.~12.~2023.
+\bibitem{maglev} Verwaest, T., Swirski, L., Gomes, V., Flückiger, O., Mercadier, D., Bruni, C. \emph{Maglev -- V8's Fastest Optimizing JIT}. V8 blog, 5.~12.~2023.
   Dostupné z: \url{https://v8.dev/blog/maglev} [cit. 2026-12-02].
 
 \bibitem{mitata} \emph{mitata: benchmark tooling that loves you}, verze 1.0.34.
