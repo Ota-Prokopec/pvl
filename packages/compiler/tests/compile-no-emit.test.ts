@@ -1,11 +1,16 @@
-// `runCompilation({ emit: false })`: the same diagnostics as a writing run,
+// `runCompilation()` under `noEmit`: the same diagnostics as a writing run,
 // and nothing on disk changed.
 import * as fsPromises from 'node:fs/promises';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { runCompilation } from '../src/compilation/runCompilation.js';
 import { SCHEMA_FILE } from './consts.js';
-import { configJson, createFixture, type FixtureFiles, schemaFile } from './helpers.js';
+import {
+  compileProject,
+  configJson,
+  createFixture,
+  type FixtureFiles,
+  schemaFile,
+} from './helpers.js';
 
 /** Every directory and file under `root`, each file with its contents. */
 const snapshotTree = async (root: string): Promise<Record<string, string>> => {
@@ -72,23 +77,42 @@ const CASES: ReadonlyArray<{ name: string; files: FixtureFiles; writtenBefore?: 
   },
 ];
 
-describe('runCompilation({ emit: false })', () => {
+describe('runCompilation(): noEmit', () => {
   it.each(CASES)(
     '$name: changes nothing on disk and reports what a writing run reports',
     async ({ files, writtenBefore }) => {
       const root = await createFixture({ 'pvlconfig.json': configJson({}), ...files });
       if (writtenBefore === true) {
-        await runCompilation({ cwd: root });
+        await compileProject({ cwd: root });
       }
       const before = await snapshotTree(root);
 
-      const payload = await runCompilation({ cwd: root, emit: false });
+      const payload = await compileProject({ cwd: root, overrides: { noEmit: true } });
 
       expect(await snapshotTree(root)).toEqual(before);
       expect(payload.written).toBe(false);
       // Nothing changed, so a writing run on the same fixture sees what this one saw.
-      const { diagnostics, settings, destination } = await runCompilation({ cwd: root });
-      expect(payload).toEqual({ diagnostics, settings, destination, written: false });
+      const { diagnostics, settings, destination } = await compileProject({ cwd: root });
+      expect(payload).toEqual({
+        diagnostics,
+        settings: settings && { ...settings, noEmit: true },
+        destination,
+        written: false,
+      });
     },
   );
+});
+
+describe('pvlconfig.json: noEmit', () => {
+  it('writes nothing when the config file sets it', async () => {
+    const root = await createFixture({
+      'pvlconfig.json': configJson({ noEmit: true }),
+      'src/schemas/user.ts': SCHEMA_FILE,
+    });
+
+    const payload = await compileProject({ cwd: root });
+
+    expect(payload).toMatchObject({ diagnostics: [], written: false });
+    expect(await snapshotTree(root)).not.toHaveProperty('.pvl');
+  });
 });

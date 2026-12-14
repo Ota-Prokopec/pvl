@@ -7,7 +7,13 @@ import * as path from 'node:path';
 import * as url from 'node:url';
 import type { Issue, Result, Schema } from '@pcvl/schema';
 import { afterEach, expect } from 'vitest';
-import { SEVERITY, type CompilationOutput, type DiagnosticCode } from '../src/index.js';
+import {
+  resolveConfig,
+  runCompilation,
+  SEVERITY,
+  type CompilationOutput,
+  type DiagnosticCode,
+} from '../src/index.js';
 
 /** A fixture project's files, keyed by path relative to its root: each one's text, or where a symlink there points. */
 export type FixtureFiles = Readonly<Record<string, string | { symlinkTo: string }>>;
@@ -189,4 +195,26 @@ export const expectFailure = (
     })),
   );
   expect(payload.written).toBe(false);
+};
+
+/**
+ * Resolves the settings as `pvl compile` does and runs `runCompilation()`
+ * with them, or returns the resolver's diagnostics when they don't resolve.
+ *
+ * ```ts
+ * await compileProject({ cwd: root, overrides: { strict: true } });
+ * ```
+ */
+export const compileProject = async (
+  args: Parameters<typeof resolveConfig>[0],
+): Promise<CompilationOutput> => {
+  const config = await resolveConfig(args);
+  return config.isResolved
+    ? runCompilation(config)
+    : {
+        diagnostics: config.diagnostics,
+        settings: undefined,
+        destination: undefined,
+        written: false,
+      };
 };

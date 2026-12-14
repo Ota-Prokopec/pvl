@@ -3,9 +3,10 @@
 import * as fsPromises from 'node:fs/promises';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { runCompilation, DIAGNOSTIC_CODE, SEVERITY } from '../src/index.js';
+import { DIAGNOSTIC_CODE, SEVERITY } from '../src/index.js';
 import { SCHEMA_FILE } from './consts.js';
 import {
+  compileProject,
   configJson,
   createFixture,
   diagnosticCodes,
@@ -19,7 +20,7 @@ describe('runCompilation(): diagnostics', () => {
   it('NO_CONFIG: no config file and no overrides', async () => {
     const root = await createFixture({ 'src/schemas/user.ts': SCHEMA_FILE });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(payload, [{ code: DIAGNOSTIC_CODE.NO_CONFIG }]);
   });
@@ -27,7 +28,7 @@ describe('runCompilation(): diagnostics', () => {
   it('CONFIG_UNREADABLE: an explicit config path that does not exist', async () => {
     const root = await createFixture({ 'src/schemas/user.ts': SCHEMA_FILE });
 
-    const payload = await runCompilation({ cwd: root, configPath: 'missing.json' });
+    const payload = await compileProject({ cwd: root, configPath: 'missing.json' });
 
     expectFailure(payload, [
       { code: DIAGNOSTIC_CODE.CONFIG_UNREADABLE, file: path.join(root, 'missing.json') },
@@ -40,7 +41,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/schemas/user.ts': SCHEMA_FILE,
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(payload, [
       { code: DIAGNOSTIC_CODE.CONFIG_UNREADABLE, file: path.join(root, 'pvlconfig.json') },
@@ -53,7 +54,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/schemas/user.ts': SCHEMA_FILE,
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     const file = path.join(root, 'pvlconfig.json');
     expectFailure(payload, [
@@ -76,7 +77,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/schemas/user.ts': SCHEMA_FILE,
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(payload, [
       { code: DIAGNOSTIC_CODE.INVALID_CONFIG, file: path.join(root, 'pvlconfig.json') },
@@ -91,7 +92,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/schemas/user.ts': SCHEMA_FILE,
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(payload, [
       { code: DIAGNOSTIC_CODE.INVALID_CONFIG, file: path.join(root, 'pvlconfig.json') },
@@ -101,7 +102,7 @@ describe('runCompilation(): diagnostics', () => {
   it('INVALID_CONFIG: an override of the wrong type, with no file', async () => {
     const root = await createFixture({ 'src/schemas/user.ts': SCHEMA_FILE });
 
-    const payload = await runCompilation({
+    const payload = await compileProject({
       cwd: root,
       overrides: { destination: 42 as unknown as string },
     });
@@ -115,7 +116,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/schemas/user.ts': SCHEMA_FILE,
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(payload, [{ code: DIAGNOSTIC_CODE.NO_INPUT_FILES }]);
     expect(await listFixtureFiles(root, '.pvl')).toBe(undefined);
@@ -127,7 +128,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/schemas/user.ts': SCHEMA_FILE,
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(payload, [{ code: DIAGNOSTIC_CODE.NO_INPUT_FILES }]);
   });
@@ -138,7 +139,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/schemas/user.ts': SCHEMA_FILE,
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(payload, [
       { code: DIAGNOSTIC_CODE.DESTINATION_INSIDE_INCLUDE, file: path.join(root, 'src/compiled') },
@@ -156,7 +157,7 @@ describe('runCompilation(): diagnostics', () => {
       'shared/user.ts': SCHEMA_FILE,
     });
 
-    const payload = await runCompilation({ cwd: path.join(root, 'app') });
+    const payload = await compileProject({ cwd: path.join(root, 'app') });
 
     expectFailure(payload, [
       { code: DIAGNOSTIC_CODE.DESTINATION_INSIDE_INCLUDE, file: path.join(root, 'shared/out') },
@@ -170,7 +171,7 @@ describe('runCompilation(): diagnostics', () => {
       out: 'notes',
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(payload, [
       { code: DIAGNOSTIC_CODE.DESTINATION_UNWRITABLE, file: path.join(root, 'out') },
@@ -185,7 +186,7 @@ describe('runCompilation(): diagnostics', () => {
       'notes.txt': '',
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(payload, [
       { code: DIAGNOSTIC_CODE.DESTINATION_UNWRITABLE, file: path.join(root, 'notes.txt/out') },
@@ -202,7 +203,7 @@ describe('runCompilation(): diagnostics', () => {
     await fsPromises.chmod(path.join(root, 'locked'), 0o555);
 
     try {
-      const payload = await runCompilation({ cwd: root });
+      const payload = await compileProject({ cwd: root });
 
       expectFailure(payload, [
         {
@@ -223,7 +224,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/app/main.ts': 'start();\n',
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(payload, [
       { code: DIAGNOSTIC_CODE.DESTINATION_NOT_EMPTY, file: path.join(root, 'src/app') },
@@ -238,7 +239,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/schemas/user.ts': SCHEMA_FILE,
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(payload, [
       { code: DIAGNOSTIC_CODE.TSCONFIG_UNREADABLE, file: path.join(root, 'tsconfig.json') },
@@ -253,7 +254,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/schemas/user.ts': SCHEMA_FILE,
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(payload, [
       { code: DIAGNOSTIC_CODE.TSCONFIG_UNREADABLE, file: path.join(root, 'tsconfig.json') },
@@ -269,7 +270,7 @@ describe('runCompilation(): diagnostics', () => {
     await fsPromises.chmod(path.join(root, 'tsconfig.json'), 0o000);
 
     try {
-      const payload = await runCompilation({ cwd: root });
+      const payload = await compileProject({ cwd: root });
 
       expectFailure(payload, [
         { code: DIAGNOSTIC_CODE.TSCONFIG_UNREADABLE, file: path.join(root, 'tsconfig.json') },
@@ -286,7 +287,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/schemas/user.ts': SCHEMA_FILE,
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
   });
@@ -299,7 +300,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/schemas/broken.ts': 'export const = pvl.object({;\n',
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(payload, [
       { code: DIAGNOSTIC_CODE.DESTINATION_INSIDE_INCLUDE, file: path.join(root, 'src/compiled') },
@@ -314,7 +315,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/schemas/broken.ts': 'export const = pvl.object({;\n',
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(payload, [
       { code: DIAGNOSTIC_CODE.PARSE_FAILED, file: path.join(root, 'src/schemas/broken.ts') },
@@ -329,7 +330,7 @@ describe('runCompilation(): diagnostics', () => {
       'lib/helpers.ts': 'export const label = 1;\n',
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(payload, [
       { code: DIAGNOSTIC_CODE.FILE_OUTSIDE_ROOT_DIR, file: path.join(root, 'lib/helpers.ts') },
@@ -345,7 +346,7 @@ describe('runCompilation(): diagnostics', () => {
       'shared/team.ts': SCHEMA_FILE,
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics.map((diagnostic) => ({ ...diagnostic }))).toStrictEqual(
       ['src/schemas/dangling.ts', 'src/schemas/linked.ts'].map((symlinkPath) => ({
@@ -370,7 +371,7 @@ describe('runCompilation(): diagnostics', () => {
       'shared/deep/admin.ts': SCHEMA_FILE,
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics.map((diagnostic) => ({ ...diagnostic }))).toStrictEqual([
       {
@@ -390,7 +391,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/schemas/linked.ts': { symlinkTo: 'user.ts' },
     });
 
-    const payload = await runCompilation({ cwd: root, strict: true });
+    const payload = await compileProject({ cwd: root, overrides: { strict: true } });
 
     expectFailure(payload, [
       { code: DIAGNOSTIC_CODE.SYMLINK_SKIPPED, file: path.join(root, 'src/schemas/linked.ts') },
@@ -405,7 +406,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/schemas/setup.ts': 'const internal = 1;\n',
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics.map((diagnostic) => ({ ...diagnostic }))).toStrictEqual([
       {
@@ -429,7 +430,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/schemas/e.ts': 'const e = 1;\nexport = e;\n',
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics.map((diagnostic) => ({ ...diagnostic }))).toStrictEqual(
       ['a', 'b', 'c', 'd', 'e'].map((name) => ({
@@ -450,7 +451,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/schemas/a.ts': "export { default as legacy } from '../lib/legacy.js';\n",
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
   });
@@ -461,7 +462,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/schemas/user.ts': `${SCHEMA_FILE}export default user;\n`,
     });
 
-    const payload = await runCompilation({ cwd: root, strict: true });
+    const payload = await compileProject({ cwd: root, overrides: { strict: true } });
 
     expectFailure(payload, [
       { code: DIAGNOSTIC_CODE.DEFAULT_EXPORT, file: path.join(root, 'src/schemas/user.ts') },
@@ -475,7 +476,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/schemas/user.ts': `${SCHEMA_FILE}\nif (process.env.DEBUG) {\n  console.log(user);\n}\n`,
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics.map((diagnostic) => ({ ...diagnostic }))).toStrictEqual([
       {
@@ -495,7 +496,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/schemas/user.ts': `${SCHEMA_FILE}console.log(user);\n`,
     });
 
-    const payload = await runCompilation({ cwd: root, strict: true });
+    const payload = await compileProject({ cwd: root, overrides: { strict: true } });
 
     expectFailure(payload, [
       { code: DIAGNOSTIC_CODE.SIDE_EFFECT_COPIED, file: path.join(root, 'src/schemas/user.ts') },
@@ -509,7 +510,7 @@ describe('runCompilation(): diagnostics', () => {
       'src/schemas/user.ts': `'use strict';\n${SCHEMA_FILE}`,
     });
 
-    const payload = await runCompilation({ cwd: root, strict: true });
+    const payload = await compileProject({ cwd: root, overrides: { strict: true } });
 
     expect(payload.diagnostics).toStrictEqual([]);
     expect(payload.written).toBe(true);
@@ -523,7 +524,7 @@ describe('runCompilation(): diagnostics', () => {
       '.pvl/index.ts': 'previous output',
     });
 
-    const payload = await runCompilation({ cwd: root, strict: true });
+    const payload = await compileProject({ cwd: root, overrides: { strict: true } });
 
     expectFailure(payload, [
       { code: DIAGNOSTIC_CODE.FILE_EXPORTS_NOTHING, file: path.join(root, 'src/schemas/setup.ts') },
@@ -564,7 +565,7 @@ describe('runCompilation(): diagnostics', () => {
       ].join('\n'),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(
       payload,
@@ -602,7 +603,7 @@ describe('runCompilation(): diagnostics', () => {
       ),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(payload, [
       {
@@ -627,7 +628,7 @@ describe('runCompilation(): diagnostics', () => {
       ].join('\n'),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(
       payload,
@@ -654,7 +655,7 @@ describe('runCompilation(): diagnostics', () => {
       ].join('\n'),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(
       payload,
@@ -680,7 +681,7 @@ describe('runCompilation(): diagnostics', () => {
       ].join('\n'),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(payload.written).toBe(true);
@@ -718,7 +719,7 @@ describe('runCompilation(): diagnostics', () => {
       ].join('\n'),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(
       payload,
@@ -744,7 +745,7 @@ describe('runCompilation(): diagnostics', () => {
       ].join('\n'),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(
       payload,
@@ -769,7 +770,7 @@ describe('runCompilation(): diagnostics', () => {
       ].join('\n'),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(
       payload,
@@ -792,7 +793,7 @@ describe('runCompilation(): diagnostics', () => {
       ].join('\n'),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expectFailure(payload, [
       {
@@ -807,7 +808,7 @@ describe('runCompilation(): diagnostics', () => {
       'pvlconfig.json': configJson({ include: ['src/**/*.ts'], destination: 'src/out' }),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(diagnosticCodes(payload)).toEqual([
       DIAGNOSTIC_CODE.DESTINATION_INSIDE_INCLUDE,
@@ -824,7 +825,7 @@ describe('runCompilation(): diagnostics', () => {
       'lib/helpers.ts': 'export const label = 1;\n',
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(
       payload.diagnostics.map(({ code, severity, file }) => ({ code, severity, file })),
@@ -862,7 +863,7 @@ describe('runCompilation(): diagnostics', () => {
       ].join('\n'),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(
       payload.diagnostics.map(({ code, severity, file }) => ({ code, severity, file })),
@@ -904,7 +905,7 @@ describe('runCompilation(): diagnostics', () => {
       ].join('\n'),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(diagnosticCodes(payload)).toEqual([
       DIAGNOSTIC_CODE.SIDE_EFFECT_COPIED,

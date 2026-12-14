@@ -10,6 +10,10 @@ const CONFIG_KEYS = {
   include: true,
   rootDir: true,
   destination: true,
+  noEmit: true,
+  tty: true,
+  strict: true,
+  json: true,
 } as const satisfies Record<keyof PvlConfigFilePayload, true>;
 
 describe('json-schema.json', () => {
@@ -38,10 +42,30 @@ describe('json-schema.json', () => {
             },
             "type": "array",
           },
+          "json": {
+            "default": false,
+            "description": "Prints the result of pvl compile as JSON on stdout, as --json does.",
+            "type": "boolean",
+          },
+          "noEmit": {
+            "default": false,
+            "description": "Runs every check and writes nothing, as --no-emit does.",
+            "type": "boolean",
+          },
           "rootDir": {
             "default": "src",
             "description": "The source root the Destination Directory mirrors, relative to this file: a scanned file at <rootDir>/schemas/user.ts is mirrored to <destination>/schemas/user.ts. Every scanned file must sit under it.",
             "type": "string",
+          },
+          "strict": {
+            "default": false,
+            "description": "Treats every warning as an error, as --strict does.",
+            "type": "boolean",
+          },
+          "tty": {
+            "default": true,
+            "description": "Draws the progress UI of pvl compile; false prints plain lines, as --tty false does. --json turns it off whatever this says.",
+            "type": "boolean",
           },
         },
         "title": "pvlconfig.json",
@@ -58,10 +82,21 @@ describe('json-schema.json', () => {
   });
 
   it('has the defaults the compiler runs with', () => {
-    const { include, rootDir } = configJsonSchema.properties;
-    expect([include.default, rootDir.default]).toEqual([
+    const { include, rootDir, noEmit, tty, strict, json } = configJsonSchema.properties;
+    expect([
+      include.default,
+      rootDir.default,
+      noEmit.default,
+      tty.default,
+      strict.default,
+      json.default,
+    ]).toEqual([
       defaultConfig.include,
       defaultConfig.rootDir,
+      defaultConfig.noEmit,
+      defaultConfig.tty,
+      defaultConfig.strict,
+      defaultConfig.json,
     ]);
   });
 });

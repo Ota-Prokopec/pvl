@@ -8,4 +8,8 @@ export const defaultConfig = {
   include: ['src/schemas/**/*.ts'],
   rootDir: 'src',
   destination: '.pvl',
+  noEmit: false,
+  tty: true,
+  strict: false,
+  json: false,
 } satisfies PvlConfig;

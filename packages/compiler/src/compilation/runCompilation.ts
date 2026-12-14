@@ -1,10 +1,9 @@
-// The programmatic entry point: one compilation run, from settings to the
-// written Destination Directory. It prepares the run and collects every
+// The programmatic entry point: one compilation run, from resolved settings
+// to the written Destination Directory. It prepares the run and collects every
 // diagnostic, hands the scanned modules to `compileAll`, then writes what it
 // returns. The CLI and any future bundler plugin wrap it.
 import * as path from 'node:path';
-import { resolveConfig } from '../config/configResolver.js';
-import type { PvlConfigOverrides } from '../config/types.js';
+import type { ResolvedConfig } from '../config/types.js';
 import { DestinationWriter } from '../destination/destinationWriter.js';
 import { Diagnostic } from '../diagnostics/diagnostic.js';
 import { isErrorInDiagnostics, promoteAllDiagnostics } from '../diagnostics/utils.js';
@@ -34,42 +33,32 @@ const isRunStoppedBy = (diagnostics: ReadonlyArray<Diagnostic>, strict: boolean)
 };
 
 /**
- * What {@link runCompilation} runs with.
+ * What {@link runCompilation} runs with: the settings {@link resolveConfig}
+ * resolved, and the UI the run reports its progress to.
  *
  * @example
  * ```ts
- * import { runCompilation, type RunCompilationArgs } from '@pcvl/compiler';
+ * import { resolveConfig, runCompilation } from '@pcvl/compiler';
  *
- * const args: RunCompilationArgs = { cwd: process.cwd(), configPath: 'apps/web/pvlconfig.json' };
- * await runCompilation(args);
+ * const config = await resolveConfig({ cwd: process.cwd() });
+ * if (config.isResolved) await runCompilation(config);
  * ```
  */
-type RunCompilationArgs = {
-  /** The working directory: where `pvlconfig.json` is looked for, and the base directory without one. */
-  cwd: string;
-  /** The config file, relative to `cwd`. Defaults to `pvlconfig.json` in `cwd`, which may be absent. */
-  configPath?: string;
-  /** Settings that win over the config file. */
-  overrides?: PvlConfigOverrides;
-  /** Promotes every warning to an error. */
-  strict?: boolean;
-  /** Writes the Destination Directory; `false` runs every check and drops the output. Defaults to `true`. */
-  emit?: boolean;
-  /** The UI (if enabled) */
+type RunCompilationArgs = ResolvedConfig & {
+  /** The UI the run reports its progress to. */
   ui?: CompilationUi;
 };
 
 /**
- * Runs one compilation:
+ * Runs one compilation with the settings {@link resolveConfig} resolved:
  *
- * 1. resolves the settings (overrides, then `pvlconfig.json`, then defaults),
- *    the Destination Directory and the Root Directory;
+ * 1. resolves the Root Directory;
  * 2. creates the ts-morph project and reads into it the files `include` selects;
  * 3. collects the destination checks' diagnostics and each scanned module's
  *    precheck, and stops there when the precheck stops the run;
  * 4. reads each scanned module's `pvl.compile(...)` calls;
  * 5. unless an error fired, compiles every scanned module with `compileAll`
- *    and, unless `emit` is `false`, writes the Destination Directory.
+ *    and, unless `noEmit` is set, writes the Destination Directory.
  *
  * Nothing is written when any error fired, or under `strict` any warning,
  * which then comes back as an error. Problems come back as diagnostics; it
@@ -77,12 +66,10 @@ type RunCompilationArgs = {
  *
  * @example
  * ```ts
- * import { runCompilation, isErrorInDiagnostics } from '@pcvl/compiler';
+ * import { resolveConfig, runCompilation, isErrorInDiagnostics } from '@pcvl/compiler';
  *
- * const { diagnostics } = await runCompilation({
- *   cwd: process.cwd(),
- *   overrides: { destination: 'src/generated' },
- * });
+ * const config = await resolveConfig({ cwd: process.cwd(), overrides: { destination: 'src/generated' } });
+ * const { diagnostics } = config.isResolved ? await runCompilation(config) : config;
  * const failed = isErrorInDiagnostics(diagnostics);
  * ```
  */
@@ -90,7 +77,7 @@ export const runCompilation = async (args: RunCompilationArgs): Promise<Compilat
   const payload = await runCompilationWithoutPromoting(args);
   // Promoted here, once, so every warning comes back as an error whichever
   // step the run returned from.
-  return args.strict === true
+  return args.rawSettings.strict
     ? { ...payload, diagnostics: promoteAllDiagnostics(payload.diagnostics) }
     : payload;
 };
@@ -103,37 +90,19 @@ export const runCompilation = async (args: RunCompilationArgs): Promise<Compilat
  *
  * ```ts
  * // src/schemas/setup.ts exports nothing
- * runCompilationWithoutPromoting({ cwd, strict: false })
+ * runCompilationWithoutPromoting(config) // rawSettings.strict: false
  * // { diagnostics: [FILE_EXPORTS_NOTHING, a warning], written: true, … }
- * runCompilationWithoutPromoting({ cwd, strict: true })
+ * runCompilationWithoutPromoting(config) // rawSettings.strict: true
  * // { diagnostics: [FILE_EXPORTS_NOTHING, a warning], written: false, … }
  * ```
  */
 const runCompilationWithoutPromoting = async ({
-  cwd,
-  configPath,
-  overrides = {},
-  strict = false,
-  emit = true,
+  rawSettings,
+  baseDirectory,
+  destination,
   ui,
 }: RunCompilationArgs): Promise<CompilationOutput> => {
-  const resolvedSettingsPayload = await resolveConfig({
-    cwd: path.resolve(cwd),
-    configPath,
-    overrides,
-  });
-
-  if (!resolvedSettingsPayload.isResolved) {
-    //TODO: this will throw an error in the future
-    return {
-      diagnostics: resolvedSettingsPayload.diagnostics,
-      settings: undefined,
-      destination: undefined,
-      written: false,
-    };
-  }
-
-  const { rawSettings, baseDirectory, destination } = resolvedSettingsPayload;
+  const { strict } = rawSettings;
   const rootDirectory = path.resolve(baseDirectory, rawSettings.rootDir);
 
   ui?.onProgress('scanning');
@@ -202,14 +171,14 @@ const runCompilationWithoutPromoting = async ({
 
   const mirroredFiles = compileAll(compilations);
 
-  if (emit) {
+  if (!rawSettings.noEmit) {
     ui?.onProgress('writing');
   }
-  // Without `emit`, the mirrored files are still generated, so a failure there
+  // Under `noEmit`, the mirrored files are still generated, so a failure there
   // surfaces, and are dropped here.
-  const { isWritten, diagnostics: writeDestinationDiagnostics } = emit
-    ? await DestinationWriter.writeDestination({ destination, mirroredFiles })
-    : { isWritten: false, diagnostics: [] };
+  const { isWritten, diagnostics: writeDestinationDiagnostics } = rawSettings.noEmit
+    ? { isWritten: false, diagnostics: [] }
+    : await DestinationWriter.writeDestination({ destination, mirroredFiles });
 
   return {
     diagnostics: [...diagnostics, ...writeDestinationDiagnostics],

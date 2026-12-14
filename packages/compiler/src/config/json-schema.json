@@ -24,6 +24,26 @@
     "destination": {
       "description": "The Destination Directory to write, relative to this file. Unset, it is .pvl, which also gets a .gitignore. The compiler only replaces a directory it wrote itself.",
       "type": "string"
+    },
+    "noEmit": {
+      "description": "Runs every check and writes nothing, as --no-emit does.",
+      "type": "boolean",
+      "default": false
+    },
+    "tty": {
+      "description": "Draws the progress UI of pvl compile; false prints plain lines, as --tty false does. --json turns it off whatever this says.",
+      "type": "boolean",
+      "default": true
+    },
+    "strict": {
+      "description": "Treats every warning as an error, as --strict does.",
+      "type": "boolean",
+      "default": false
+    },
+    "json": {
+      "description": "Prints the result of pvl compile as JSON on stdout, as --json does.",
+      "type": "boolean",
+      "default": false
     }
   },
   "additionalProperties": false

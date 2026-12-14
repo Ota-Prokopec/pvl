@@ -119,6 +119,10 @@ describe('pvl compile: settings from flags', () => {
       include: ['schemas/*.ts', 'more/*.ts'],
       rootDir: '.',
       destination: 'flag',
+      noEmit: false,
+      tty: true,
+      strict: false,
+      json: true,
     });
   });
 
@@ -134,6 +138,10 @@ describe('pvl compile: settings from flags', () => {
       include: ['src/schemas/**/*.ts'],
       rootDir: 'src',
       destination: 'out',
+      noEmit: false,
+      tty: true,
+      strict: false,
+      json: true,
     });
   });
 
@@ -298,7 +306,7 @@ const crashNextRun = (error: Error): void => {
 
 describe('pvl compile: a crash inside the compiler', () => {
   it('draws INTERNAL_ERROR after the phases it reached', async () => {
-    const root = await createFixture({});
+    const root = await createFixture({ 'pvlconfig.json': configJson({}) });
     crashNextRun(new Error('bug inside runCompilation'));
 
     const { exitCode, stdout, stderr } = await runUi(root, ['compile']);
@@ -311,7 +319,7 @@ describe('pvl compile: a crash inside the compiler', () => {
   });
 
   it('reports INTERNAL_ERROR with the stack', async () => {
-    const root = await createFixture({});
+    const root = await createFixture({ 'pvlconfig.json': configJson({}) });
     crashNextRun(new Error('bug inside runCompilation'));
 
     const { exitCode, payload } = await runJson(root, ['compile']);
@@ -324,6 +332,30 @@ describe('pvl compile: a crash inside the compiler', () => {
 });
 
 describe('pvl compile: plain output (--tty false)', () => {
+  it('prints plain lines when the config file sets tty: false', async () => {
+    const root = await createFixture({
+      'pvlconfig.json': configJson({ destination: 'out', tty: false }),
+      'src/schemas/user.ts': SCHEMA_FILE,
+    });
+
+    const { exitCode, stdout } = await run(root, ['compile']);
+
+    expect(exitCode).toBe(0);
+    expect(stdout).toBe(`Wrote ${path.join(root, 'out')}\n`);
+  });
+
+  it('lets --tty win over tty: false in the config file', async () => {
+    const root = await createFixture({
+      'pvlconfig.json': configJson({ destination: 'out', tty: false }),
+      'src/schemas/user.ts': SCHEMA_FILE,
+    });
+
+    const { exitCode, stdout } = await runUi(root, ['compile', '--tty']);
+
+    expect(exitCode).toBe(0);
+    expect(stdout).toContain('📁 Written to out');
+  });
+
   it('reports the written directory on stdout and nothing on stderr', async () => {
     const root = await createFixture({ 'src/schemas/user.ts': SCHEMA_FILE });
 
@@ -631,6 +663,19 @@ describe('pvl compile: warnings', () => {
 });
 
 describe('pvl compile --no-emit', () => {
+  it('closes the progress UI as --no-emit does when the config file sets noEmit', async () => {
+    const root = await createFixture({
+      'pvlconfig.json': configJson({ destination: 'out', noEmit: true }),
+      'src/schemas/user.ts': SCHEMA_FILE,
+    });
+
+    const { exitCode, stdout } = await runUi(root, ['compile']);
+
+    expect(exitCode).toBe(0);
+    expect(stdout).toContain('✅ No errors. Nothing written (--no-emit)');
+    expect(await listFixtureFiles(root, 'out')).toBe(undefined);
+  });
+
   it('prints nothing on a clean run, exits zero and writes nothing', async () => {
     const root = await createFixture({ 'src/schemas/user.ts': SCHEMA_FILE });
 

@@ -4,8 +4,9 @@
 import { intro, log, outro } from '@clack/prompts';
 import { pluralize } from '@repo/utils';
 import * as path from 'node:path';
-import type { CliOptions, CompileFlags } from '../cli/types.js';
+import type { CliOptions } from '../cli/types.js';
 import type { CompilationOutput } from '../compilation/types.js';
+import type { PvlConfig } from '../config/types.js';
 import type { Diagnostic } from '../diagnostics/diagnostic.js';
 import type { CompilationProgress } from './types.js';
 
@@ -14,7 +15,7 @@ import type { CompilationProgress } from './types.js';
  * phase, `drawDiagnostic` draws one diagnostic, `finish` closes the frame.
  *
  * ```ts
- * const ui = CompileUi.start({ json: false, tty: true, emit: true }, { cwd, stdout, stderr }); // ┌  pvl compile
+ * const ui = CompileUi.start({ json: false, tty: true, noEmit: false }, { cwd, stdout, stderr }); // ┌  pvl compile
  * ui?.onProgress('scanning'); // ◇  Scanning
  * ui?.drawDiagnostic(diagnostic); // ■  error PARSE_FAILED: …
  * ui?.finish(payload); // └  📁 Written to .pvl
@@ -22,23 +23,23 @@ import type { CompilationProgress } from './types.js';
  */
 export class CompileUi {
   private readonly cliOptions: CliOptions;
-  private readonly emit: boolean;
+  private readonly noEmit: boolean;
 
-  private constructor(options: CliOptions, emit: boolean) {
+  private constructor(options: CliOptions, noEmit: boolean) {
     this.cliOptions = options;
-    this.emit = emit;
+    this.noEmit = noEmit;
     intro('pvl compile', { output: options.stdout });
   }
 
   /**
-   * The UI for a run with `flags`, or `undefined` when `--json` or
-   * `--tty false` asks for the plain output.
+   * The UI for a run with `settings`, or `undefined` when `json` or
+   * `tty: false` asks for the plain output.
    */
   public static start(
-    flags: Pick<CompileFlags, 'json' | 'tty' | 'emit'>,
+    settings: Pick<PvlConfig, 'json' | 'tty' | 'noEmit'>,
     options: CliOptions,
   ): CompileUi | undefined {
-    return flags.json || !flags.tty ? undefined : new CompileUi(options, flags.emit);
+    return settings.json || !settings.tty ? undefined : new CompileUi(options, settings.noEmit);
   }
 
   /** Draws the phase the run is entering. */
@@ -63,7 +64,7 @@ export class CompileUi {
       outro(`📁 Written to ${path.relative(cwd, destination) || '.'}${warned}`, { output: stdout });
       return;
     }
-    if (!this.emit && errors === 0) {
+    if (this.noEmit && errors === 0) {
       outro(`✅ No errors. Nothing written (--no-emit)${warned}`, { output: stdout });
       return;
     }

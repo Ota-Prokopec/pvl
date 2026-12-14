@@ -2,8 +2,8 @@
 // path a failure at any depth is reported at.
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { runCompilation } from '../src/index.js';
 import {
+  compileProject,
   configJson,
   createFixture,
   describeResult,
@@ -58,7 +58,7 @@ const compileDeepFixture = async (
     'pvlconfig.json': configJson({}),
     'src/schemas/deep.ts': schemaFile(`export const deep = pvl.compile(${deepSchema(depth)});`),
   });
-  const payload = await runCompilation({ cwd: root });
+  const payload = await compileProject({ cwd: root });
   return { root, payload, emitted: await readFixtureFile(root, '.pvl/schemas/deep.ts') };
 };
 

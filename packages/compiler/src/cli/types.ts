@@ -13,10 +13,6 @@ export type CliOptions = {
 // and only the CLI's own flags are listed here.
 export type CompileFlags = PvlConfigOverrides & {
   config: string | undefined;
-  strict: boolean;
-  /** `--no-emit` sets it to `false`: every check runs and nothing is written. */
-  emit: boolean;
-  json: boolean;
-  /** Draws the progress UI; `false` prints plain lines. `--json` turns it off too. */
-  tty: boolean;
+  /** `--no-emit` sets it to `false`, which sets `noEmit`. */
+  emit: boolean | undefined;
 };
