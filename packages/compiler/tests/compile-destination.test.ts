@@ -5,9 +5,10 @@ import * as fsPromises from 'node:fs/promises';
 import * as path from 'node:path';
 import type { Schema } from '@pcvl/schema';
 import { describe, expect, it } from 'vitest';
-import { runCompilation, DIAGNOSTIC_CODE } from '../src/index.js';
+import { DIAGNOSTIC_CODE } from '../src/index.js';
 import { SCHEMA_FILE } from './consts.js';
 import {
+  compileProject,
   configJson,
   createFixture,
   diagnosticCodes,
@@ -45,7 +46,7 @@ describe('runCompilation(): writing the Destination Directory', () => {
       ].join('\n'),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(payload.written).toBe(true);
@@ -80,7 +81,7 @@ describe('runCompilation(): writing the Destination Directory', () => {
       'src/schemas/user.ts': user,
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/user.ts')).toBe(
@@ -96,7 +97,7 @@ describe('runCompilation(): writing the Destination Directory', () => {
     });
     await linkSchemaPackage(root);
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
     const source = (await import(path.join(root, 'src/schemas/order.ts'))) as OrderModule;
     const mirrored = (await import(path.join(root, '.pvl/schemas/order.ts'))) as OrderModule;
 
@@ -117,7 +118,7 @@ describe('runCompilation(): writing the Destination Directory', () => {
     });
     await linkSchemaPackage(root);
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
     const source = (await import(path.join(root, 'src/schemas/user.ts'))) as DefaultModule;
     const mirrored = (await import(path.join(root, '.pvl/schemas/user.ts'))) as DefaultModule;
 
@@ -150,7 +151,7 @@ describe('runCompilation(): writing the Destination Directory', () => {
       ].join('\n'),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, 'generated/schemas/user.ts')).toMatchInlineSnapshot(`
@@ -186,7 +187,7 @@ describe('runCompilation(): writing the Destination Directory', () => {
       ].join('\n'),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/order.ts')).toMatchInlineSnapshot(`
@@ -219,7 +220,7 @@ describe('runCompilation(): writing the Destination Directory', () => {
       ].join('\n'),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/order.ts')).toMatchInlineSnapshot(`
@@ -253,7 +254,7 @@ describe('runCompilation(): writing the Destination Directory', () => {
       ].join('\n'),
     );
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/order.ts')).toMatchInlineSnapshot(`
@@ -277,7 +278,7 @@ describe('runCompilation(): writing the Destination Directory', () => {
       'src/schemas/other-user.ts': SCHEMA_FILE,
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await listFixtureFiles(root, '.pvl')).toEqual([
@@ -301,7 +302,7 @@ describe('runCompilation(): writing the Destination Directory', () => {
       'src/schemas/b.ts': b,
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/a.ts')).toContain(a);
@@ -318,7 +319,7 @@ describe('runCompilation(): writing the Destination Directory', () => {
       'app/models/user.ts': SCHEMA_FILE,
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await listFixtureFiles(root, 'compiled')).toEqual(['.pvl-generated', 'models/user.ts']);
@@ -331,9 +332,9 @@ describe('runCompilation(): writing the Destination Directory', () => {
       'src/schemas/order.ts': ORDER_FILE,
     });
 
-    await runCompilation({ cwd: root });
+    await compileProject({ cwd: root });
     const first = await readFixtureFile(root, '.pvl/schemas/order.ts');
-    await runCompilation({ cwd: root });
+    await compileProject({ cwd: root });
 
     expect(await readFixtureFile(root, '.pvl/schemas/order.ts')).toBe(first);
   });
@@ -344,10 +345,10 @@ describe('runCompilation(): writing the Destination Directory', () => {
       'src/schemas/user.ts': SCHEMA_FILE,
       'src/schemas/order.ts': ORDER_FILE,
     });
-    await runCompilation({ cwd: root });
+    await compileProject({ cwd: root });
     await fsPromises.rm(path.join(root, 'src/schemas/order.ts'));
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.written).toBe(true);
     expect(await listFixtureFiles(root, '.pvl')).toEqual([
@@ -368,7 +369,7 @@ describe('runCompilation(): writing the Destination Directory', () => {
     });
     await linkSchemaPackage(root);
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/user.ts')).toContain(
@@ -402,7 +403,7 @@ describe('runCompilation(): writing the Destination Directory', () => {
       ].join('\n'),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/user.ts')).toContain(
@@ -418,7 +419,7 @@ describe('runCompilation(): writing the Destination Directory', () => {
       'gen.pvl-old/schemas/user.ts': SCHEMA_FILE,
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(diagnosticCodes(payload)).toEqual([DIAGNOSTIC_CODE.DESTINATION_INSIDE_INCLUDE]);
   });
@@ -434,7 +435,7 @@ describe('runCompilation(): writing the Destination Directory', () => {
       'gen.pvl-old/older.ts': 'export const older = 1;\n',
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await listFixtureFiles(root, 'gen')).toEqual(['.pvl-generated', 'schemas/user.ts']);
@@ -449,7 +450,7 @@ describe('runCompilation(): writing the Destination Directory', () => {
     });
     await fsPromises.mkdir(path.join(root, 'generated'));
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await listFixtureFiles(root, 'generated')).toEqual([

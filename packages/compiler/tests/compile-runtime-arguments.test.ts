@@ -3,8 +3,8 @@
 import * as path from 'node:path';
 import type { Schema } from '@pcvl/schema';
 import { describe, expect, it } from 'vitest';
-import { runCompilation } from '../src/index.js';
 import {
+  compileProject,
   configJson,
   createFixture,
   describeResult,
@@ -91,7 +91,7 @@ describe('runCompilation(): Runtime Arguments', () => {
       'src/schemas/runtime.ts': RUNTIME_ARGUMENTS_FILE,
     });
     await linkSchemaPackage(root);
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
     const interpreted = (await import(
       path.join(root, 'src/schemas/runtime.ts')
     )) as RuntimeArgumentsModule;
@@ -131,7 +131,7 @@ describe('runCompilation(): Runtime Arguments', () => {
       'src/schemas/cycle.ts': SELF_REFERENCING_CONST_FILE,
     });
     await linkSchemaPackage(root);
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     const interpreted = (await import(

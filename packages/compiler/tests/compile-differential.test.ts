@@ -5,8 +5,8 @@ import * as path from 'node:path';
 import fc from 'fast-check';
 import { Project, ts } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
-import { runCompilation } from '../src/index.js';
 import {
+  compileProject,
   configJson,
   createFixture,
   describeResult,
@@ -410,7 +410,7 @@ const compileDifferentialFixture = async (): Promise<CompiledFixture> => {
     'src/shared/user.ts': SHARED_FILE,
   });
   await linkSchemaPackage(root);
-  return { root, payload: await runCompilation({ cwd: root }) };
+  return { root, payload: await compileProject({ cwd: root }) };
 };
 
 // A file asserting, for every case, that the compiled export's inferred

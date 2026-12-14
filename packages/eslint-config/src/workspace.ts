@@ -16,7 +16,15 @@ const GITIGNORE = url.fileURLToPath(new URL('../../../.gitignore', import.meta.u
 export const config: Linter.Config[] = defineConfig(
   includeIgnoreFile(GITIGNORE),
   {
-    ignores: ['.agents/**', '.claude/**', '**/node_modules/**', '**/dist/**', '**/.turbo/**'],
+    ignores: [
+      '.agents/**',
+      '.claude/**',
+      // A VS Code extension (GitHub Copilot App Modernization) writes its agent hooks here.
+      '.github/modernize/**',
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/.turbo/**',
+    ],
   },
   {
     linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'off' },

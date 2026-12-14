@@ -9,7 +9,12 @@ import { errorMessage } from '../errorMessage.js';
 import { pvlConfigSchema } from './configValidationSchemas.js';
 import { DEFAULT_CONFIG_FILE_NAME } from './consts.js';
 import { defaultConfig } from './defaultConfig.js';
-import type { PvlConfig, PvlConfigFilePayload, PvlConfigOverrides } from './types.js';
+import type {
+  PvlConfig,
+  PvlConfigFilePayload,
+  PvlConfigOverrides,
+  ResolvedConfig,
+} from './types.js';
 import {
   createConfigFileUnreadableDiagnostic,
   definedOnlyKeys,
@@ -19,20 +24,36 @@ import {
 } from './utils.js';
 
 type ResolveSettingsPayload =
-  | { rawSettings: PvlConfig; baseDirectory: string; destination: Destination; isResolved: true }
-  | { diagnostics: Diagnostic[]; isResolved: false };
+  (ResolvedConfig & { isResolved: true }) | { diagnostics: Diagnostic[]; isResolved: false };
 
 type ResolveSettingsArgs = {
+  /** The working directory: where `pvlconfig.json` is looked for, and the base directory without one. */
   cwd: string;
-  configPath: string | undefined;
-  overrides: PvlConfigOverrides;
+  /** The config file, relative to `cwd`. Defaults to `pvlconfig.json` in `cwd`, which may be absent. */
+  configPath?: string;
+  /** Settings that win over the config file. */
+  overrides?: PvlConfigOverrides;
 };
 
+/**
+ * Resolves the settings a run uses (`overrides`, then the config file, then
+ * the defaults), the base directory and the Destination Directory, or the
+ * diagnostics saying why they can't be. {@link runCompilation} runs with what it resolves.
+ *
+ * @example
+ * ```ts
+ * import { resolveConfig, runCompilation } from '@pcvl/compiler';
+ *
+ * const config = await resolveConfig({ cwd: process.cwd() });
+ * if (config.isResolved) await runCompilation(config);
+ * ```
+ */
 export const resolveConfig = async ({
-  cwd,
+  cwd: givenCwd,
   configPath,
-  overrides,
+  overrides = {},
 }: ResolveSettingsArgs): Promise<ResolveSettingsPayload> => {
+  const cwd = path.resolve(givenCwd);
   const givenOverrides = definedOnlyKeys(overrides);
   const overrideIssues = pvlConfigSchema.validate(givenOverrides).issues;
   if (overrideIssues) {
@@ -60,7 +81,9 @@ export const resolveConfig = async ({
 
   let config: PvlConfigFilePayload = {};
   if (text === undefined) {
-    if (Object.keys(givenOverrides).length === 0) {
+    // `emit`, `tty`, `strict` and `json` say how to run, not what to compile, so they don't stand in for a config file.
+    const { include, rootDir, destination } = givenOverrides;
+    if ((include ?? rootDir ?? destination) === undefined) {
       return {
         diagnostics: [
           new Diagnostic({
@@ -82,15 +105,19 @@ export const resolveConfig = async ({
   const baseDirectory = text === undefined ? cwd : path.dirname(file);
 
   // `destination` has no default here: unset, the Destination Directory goes to `defaultConfig.destination`.
-  const rawSettings: PvlConfig = {
+  const settings: PvlConfig = {
     include: givenOverrides.include ?? config.include ?? [...defaultConfig.include],
     rootDir: givenOverrides.rootDir ?? config.rootDir ?? defaultConfig.rootDir,
     destination: givenOverrides.destination ?? config.destination,
+    emit: givenOverrides.emit ?? config.emit ?? defaultConfig.emit,
+    tty: givenOverrides.tty ?? config.tty ?? defaultConfig.tty,
+    strict: givenOverrides.strict ?? config.strict ?? defaultConfig.strict,
+    json: givenOverrides.json ?? config.json ?? defaultConfig.json,
   };
 
   return {
-    rawSettings,
-    destination: Destination.resolveDestination(baseDirectory, rawSettings),
+    settings,
+    destination: Destination.resolveDestination(baseDirectory, settings),
     baseDirectory,
     isResolved: true,
   };

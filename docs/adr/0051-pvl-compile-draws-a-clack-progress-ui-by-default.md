@@ -4,7 +4,7 @@
 
 - On by default, with no TTY or `CI` detection: the UI is what a person running the command sees, and one flag turns it off.
 - Diagnostics stay on stderr in their documented `<severity> <code>: <message> (<file>)` text, drawn as clack's red error or yellow warn lines, so redirecting stdout never hides one.
-- `--tty false` (or `--no-tty`) prints the plain output that came before the UI, byte for byte, for scripts and CI logs.
+- `--tty false` (or `--no-tty`, or `"tty": false` in `pvlconfig.json`, which the flag wins over) prints the plain output that came before the UI, byte for byte, for scripts and CI logs.
 - `--json` turns the UI off by itself, so stdout stays one JSON document without a second flag.
 - `@clack/prompts` draws the frame and log lines, rather than a hand-rolled renderer.
 - `runCompilation` reports each phase it enters to a `ui` argument's `onProgress`, tagged `@internal`, so TypeDoc leaves it out of the reference and it isn't documented API yet. A phase is a line written synchronously, so the run never yields to the event loop for the UI.

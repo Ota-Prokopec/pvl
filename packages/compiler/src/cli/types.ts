@@ -13,8 +13,4 @@ export type CliOptions = {
 // and only the CLI's own flags are listed here.
 export type CompileFlags = PvlConfigOverrides & {
   config: string | undefined;
-  strict: boolean;
-  json: boolean;
-  /** Draws the progress UI; `false` prints plain lines. `--json` turns it off too. */
-  tty: boolean;
 };

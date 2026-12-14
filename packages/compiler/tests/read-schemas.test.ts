@@ -4,8 +4,9 @@
 // on an argument that can't be read being the one diagnostic of its call.
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { runCompilation, DIAGNOSTIC_CODE, type DiagnosticCode } from '../src/index.js';
+import { DIAGNOSTIC_CODE, type DiagnosticCode } from '../src/index.js';
 import {
+  compileProject,
   configJson,
   createFixture,
   expectFailure,
@@ -32,7 +33,7 @@ const compileClassHeads = async (source: string, files: FixtureFiles = {}): Prom
     'pvlconfig.json': configJson({}),
     [PATH]: schemaFile(source),
   });
-  const payload = await runCompilation({ cwd: root });
+  const payload = await compileProject({ cwd: root });
   expect(payload.diagnostics).toEqual([]);
   const mirrored = await readFixtureFile(root, '.pvl/schemas/compiled.ts');
   return [
@@ -52,7 +53,7 @@ const expectCompileFailure = async (
     [PATH]: schemaFile(source),
   });
   expectFailure(
-    await runCompilation({ cwd: root }),
+    await compileProject({ cwd: root }),
     codes.map((code) => ({ code, file: path.join(root, PATH) })),
   );
 };
@@ -269,7 +270,7 @@ describe('an Imported Schema', () => {
       'pvlconfig.json': configJson({}),
       [PATH]: "import { pvl } from '@pvl/schema';\n\nexport const a = pvl.compile(pvl.string());\n",
     });
-    expect((await runCompilation({ cwd: root })).diagnostics).toEqual([]);
+    expect((await compileProject({ cwd: root })).diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/compiled.ts')).not.toContain(
       'PvlCompiledSchema',
     );

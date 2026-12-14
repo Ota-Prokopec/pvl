@@ -4,7 +4,7 @@ How a user drives `@pcvl/compiler`. Read this before you change `pvlconfig.json`
 
 ## `pvlconfig.json`
 
-`pvlconfig.json` carries `$schema`, `include` (default `["src/schemas/**/*.ts"]`), `rootDir` (default `"src"`: the source root the Destination Directory mirrors) and `destination` (a directory, default `.pvl`). Every key is optional, and an unknown key is an error, so a typo is reported rather than ignored. Its own schema is `configSchema`, defined with `@pcvl/schema`. The shipped JSON Schema is written by hand in `src/config/json-schema.json`, copied to `dist/json-schema.json` at build time and exported as `@pcvl/compiler/json-schema`, so a change to `configSchema` needs the same change there. The two can drift; `tests/json-schema.test.ts` fails when their keys or defaults differ. Point `$schema` at `./node_modules/@pcvl/compiler/dist/json-schema.json` for autocomplete.
+`pvlconfig.json` carries `$schema`, `include` (default `["src/schemas/**/*.ts"]`), `rootDir` (default `"src"`: the source root the Destination Directory mirrors), `destination` (a directory, default `.pvl`), `emit` (default `true`; `false` is [`--no-emit`](#--no-emit)), `tty` (default `true`: whether the CLI draws its progress UI), `strict` (default `false`: every warning becomes an error) and `json` (default `false`: the CLI prints its `CompilationOutput` as JSON). Every key is optional, and an unknown key is an error, so a typo is reported rather than ignored. Its own schema is `configSchema`, defined with `@pcvl/schema`. The shipped JSON Schema is written by hand in `src/config/json-schema.json`, copied to `dist/json-schema.json` at build time and exported as `@pcvl/compiler/json-schema`, so a change to `configSchema` needs the same change there. The two can drift; `tests/json-schema.test.ts` fails when their keys or defaults differ. Point `$schema` at `./node_modules/@pcvl/compiler/dist/json-schema.json` for autocomplete.
 
 `node_modules` and the destination path are always excluded from `include`, so the compiler can't read its own output. A symlink `include` matches is never followed, whether it points to a file, a directory or nothing: it isn't mirrored, and gets `SYMLINK_SKIPPED`. Nor is a file a pattern reaches through a symlinked directory, as one naming it (`src/linked/*.ts`) does, or `src/**/*` one level in: nothing under it is scanned, and the symlink gets one `SYMLINK_SKIPPED` ([ADR-0044](../../adr/0044-include-never-follows-a-symlink-and-warns-on-it.md)).
 
@@ -14,26 +14,36 @@ Every relative path (`include`, `rootDir`, `destination`, and the same settings 
 
 ## `pvl compile`
 
-The CLI is `pvl compile`, built with yargs. Every setting is also a flag (`--include <glob...>`, `--root-dir <path>`, `--destination <path>`), plus:
+The CLI is `pvl compile`, built with yargs. Every setting is also a flag (`--include <glob...>`, `--root-dir <path>`, `--destination <path>`, `--emit`, `--tty`, `--strict`, `--json`), plus:
 
-| Flag              | Effect                                                                                           |
-| ----------------- | ------------------------------------------------------------------------------------------------ |
-| `--config <path>` | The config file to read, relative to the working directory                                       |
-| `--strict`        | Promotes every warning to an error                                                               |
-| `--json`          | Prints the run's `CompilationOutput` as one JSON document on stdout only, a usage error included |
-| `--tty`           | Draws the progress UI (default `true`); `--tty false` or `--no-tty` prints plain lines instead   |
+| Flag              | Effect                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `--config <path>` | The config file to read, relative to the working directory                                                               |
+| `--strict`        | Promotes every warning to an error                                                                                       |
+| `--emit`          | Writes the Destination Directory (default `true`); `--no-emit` runs every check and writes nothing ([below](#--no-emit)) |
+| `--json`          | Prints the run's `CompilationOutput` as one JSON document on stdout only, a usage error included                         |
+| `--tty`           | Draws the progress UI (default `true`); `--tty false` or `--no-tty` prints plain lines instead                           |
 
-Precedence is flags, then the config file, then defaults. A run with no config file at all is valid as long as at least one setting is passed as a flag; with neither, it fails with `NO_CONFIG`.
+Precedence is flags, then the config file, then defaults. A run with no config file at all is valid as long as `--include`, `--root-dir` or `--destination` is passed; with neither, it fails with `NO_CONFIG`, as `--emit`, `--tty`, `--strict` and `--json` say how to run, not what to compile. A usage error is reported before any config file is read, so only `--tty` and `--json` decide how it is drawn.
 
 Every diagnostic's text is `<severity> <code>: <message> (<file>)`, the severity in lower case. The output has three modes ([ADR-0051](../../adr/0051-pvl-compile-draws-a-clack-progress-ui-by-default.md)):
 
-- **The UI** (the default): a `@clack/prompts` frame on stdout, with a line as the run enters each phase (`Scanning` before the scan, `Compiling` once every scanned file passed the precheck, `Writing` before the Destination Directory is written), and a closing line. Every diagnostic is drawn on stderr, errors in red and warnings in yellow. A written run closes with `📁 Written to <destination, relative to the working directory>`, plus `(⚠️ N warnings)` when any fired; any other run with `❌ N errors, M warnings. Nothing written`. A run that stops in a phase draws no phase after it.
+- **The UI** (the default): a `@clack/prompts` frame on stdout, with a line as the run enters each phase (`Scanning` before the scan, `Compiling` once every scanned file passed the precheck, `Writing` before the Destination Directory is written), and a closing line. Every diagnostic is drawn on stderr, errors in red and warnings in yellow. A written run closes with `📁 Written to <destination, relative to the working directory>`, plus `(⚠️ N warnings)` when any fired; a `--no-emit` run with no error with `✅ No errors. Nothing written (--no-emit)`, plus the same warning count; any other run with `❌ N errors, M warnings. Nothing written`. A run that stops in a phase draws no phase after it.
 - **`--tty false`**: each diagnostic as a plain line on stderr, and `Wrote <absolute destination>` on stdout once written.
 - **`--json`**: the `CompilationOutput` on stdout and nothing else, whatever `--tty` says.
 
 A run exits `1` when any error fired (an unknown flag included) and `0` otherwise, warnings included unless `--strict`. **Nothing is written when any error fired**: a partially written Destination Directory that still typechecks is worse than no output.
 
-The programmatic entry point is `runCompilation({ cwd, configPath, overrides, strict })` from `@pcvl/compiler`; the CLI is a thin wrapper over it, and a bundler plugin would be another.
+### `--no-emit`
+
+`pvl compile --no-emit` runs everything a normal run does except the write ([ADR-0052](../../adr/0052-pvl-compile-no-emit-checks-diagnostics-and-writes-nothing.md)): it resolves the settings, scans and prechecks every file, compiles every Marked-to-Compile Schema and generates every mirrored module in memory, then drops the output. It reports every diagnostic a normal run would and exits as one would, `--strict` included, except where a diagnostic is found only by writing. For the destination, that means:
+
+- **Still reported**, as the destination checks run before anything is written: `DESTINATION_NOT_EMPTY` (a directory holding files but no `.pvl-generated` marker), `DESTINATION_INSIDE_INCLUDE`, and `DESTINATION_UNWRITABLE` when `destination` is a file.
+- **Never reported**: `DESTINATION_UNWRITABLE` when a parent of `destination` is a file or a directory is read-only. A normal run finds these only when its write fails, so a clean `--no-emit` run doesn't promise the write will succeed.
+
+Nothing on disk changes: no Destination Directory, temporary sibling, marker or `.gitignore` is created, and a crashed run's siblings are left alone. Its payload has `written: false` and the resolved `destination`; with `--tty false`, a clean run prints nothing. It is also the `pvlconfig.json` key `emit: false`, and `--emit` turns a config file's `emit: false` back on; it doesn't compare the existing Destination Directory with what it would write.
+
+The programmatic entry point is `runCompilation(config)` from `@pcvl/compiler`, where `config` is what `resolveConfig({ cwd, configPath, overrides })` resolves (`overrides: { emit: false }` is `--no-emit`); `runCompilation` reads no config itself. The CLI resolves the settings, its flags as the overrides, creates its UI from them and calls `runCompilation`; a bundler plugin would do the same.
 
 ## Diagnostics
 
@@ -46,7 +56,7 @@ Every diagnostic carries a stable, publicly documented code, so users and tests 
 | `INVALID_CONFIG`                      | `ERROR`   | A setting, from the config file or a flag, fails `pvlConfigFilePayloadSchema`, or as a flag `pvlConfigSchema` (wrong type, or an unknown key in the file); one diagnostic per failing setting                                                                                                                                |
 | `NO_INPUT_FILES`                      | `ERROR`   | `include` matched no file                                                                                                                                                                                                                                                                                                    |
 | `SYMLINK_SKIPPED`                     | `WARNING` | `include` matched a symlink, or a file through a symlinked directory, which the compiler doesn't follow, so nothing reached through it is mirrored or compiled, though a Schema it leads to can still be nested through an import ([compilation.md](./compilation.md#what-reads-statically)); one per symlink                |
-| `DESTINATION_UNWRITABLE`              | `ERROR`   | `destination` is a file, or it can't be created or written (a parent is a file, a directory is read-only); only a file is found up front, the rest when the run writes                                                                                                                                                       |
+| `DESTINATION_UNWRITABLE`              | `ERROR`   | `destination` is a file, or it can't be created or written (a parent is a file, a directory is read-only); only a file is found up front, the rest when the run writes, so never under `--no-emit`                                                                                                                           |
 | `DESTINATION_NOT_EMPTY`               | `ERROR`   | `destination` is a directory holding files but no `.pvl-generated` marker, so it wasn't written by the compiler and won't be replaced                                                                                                                                                                                        |
 | `DESTINATION_INSIDE_INCLUDE`          | `ERROR`   | An `include` pattern matches the destination or could match anything inside it, so the compiler would read its own output, inside the base directory or not                                                                                                                                                                  |
 | `TSCONFIG_UNREADABLE`                 | `ERROR`   | `<baseDirectory>/tsconfig.json` can't be read or parsed, or a file it extends can't, so alias imports can't be resolved; reported before any file is read, so no scanned file gets a diagnostic                                                                                                                              |

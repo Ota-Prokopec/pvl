@@ -13,12 +13,14 @@ flowchart LR
     READ --> CHECK{"any error?"}
     CHECK -- yes --> STOP["report the Diagnostics,<br/>write nothing"]
     CHECK -- no --> EMIT["emit each Compiled Schema<br/>into a mirror of the file"]
-    EMIT --> WRITE["write the<br/>Destination Directory"]
+    EMIT --> NOEMIT{"--no-emit?"}
+    NOEMIT -- yes --> DROP["report the Diagnostics,<br/>drop the output"]
+    NOEMIT -- no --> WRITE["write the<br/>Destination Directory"]
 ```
 
 ## The whole run
 
-`pvl compile` (`bin.ts` → `runCli`) parses the flags and calls `runCompilation`, the programmatic entry point. Every step that can fail adds a [Diagnostic](./Concepts.md#diagnostic) and keeps going, so one run lists every problem at once. Only when there are none is anything written.
+`pvl compile` (`bin.ts` → `runCli` → `runCompile`) parses the flags, resolves the settings with `resolveConfig`, the flags winning over the config file, and calls `runCompilation`, the programmatic entry point, with them. Every step that can fail adds a [Diagnostic](./Concepts.md#diagnostic) and keeps going, so one run lists every problem at once. Only when there are none is anything written.
 
 By default the CLI draws each phase as it enters it, on stdout, and every Diagnostic on stderr at the end ([ADR-0051](../adr/0051-pvl-compile-draws-a-clack-progress-ui-by-default.md)). `--tty false` prints plain lines instead, and `--json` only the result:
 
@@ -36,11 +38,11 @@ By default the CLI draws each phase as it enters it, on stdout, and every Diagno
 
 ```mermaid
 flowchart TD
-    CLI["pvl compile --flags<br/>runCli"] --> RC["runCompilation"]
-    RC --> CR["ConfigResolver.resolveConfig<br/>flags, then pvlconfig.json, then defaults;<br/>finds the base directory"]
+    CLI["pvl compile --flags<br/>runCli → runCompile"] --> CR["resolveConfig<br/>flags, then pvlconfig.json, then defaults;<br/>finds the base directory"]
     CR --> CRD{"settings valid?"}
     CRD -- no --> E1["NO_CONFIG, CONFIG_UNREADABLE,<br/>INVALID_CONFIG"]
-    CRD -- yes --> PAR["in parallel"]
+    CRD -- yes --> RC["runCompilation"]
+    RC --> PAR["in parallel"]
     PAR --> DW["DestinationWriter.checkDestination<br/>DESTINATION_UNWRITABLE, DESTINATION_NOT_EMPTY"]
     PAR --> SC["Scanner.scan<br/>the files include matches;<br/>NO_INPUT_FILES, DESTINATION_INSIDE_INCLUDE"]
     DW --> TSP["TsMorphProject.create<br/>reads tsconfig.json for alias paths;<br/>TSCONFIG_UNREADABLE"]
@@ -50,7 +52,9 @@ flowchart TD
     PC --> ERR{"any error?<br/>(or any warning with --strict)"}
     ERR -- yes --> NOWRITE["print the Diagnostics, exit 1,<br/>write nothing"]
     ERR -- no --> CA["compileAll<br/>Module.compile for each file"]
-    CA --> WD["DestinationWriter.writeDestination<br/>into .pvl.pvl-tmp, then swapped in"]
+    CA --> NE{"--no-emit?"}
+    NE -- yes --> SKIP["skip the write; exit 0"]
+    NE -- no --> WD["DestinationWriter.writeDestination<br/>into .pvl.pvl-tmp, then swapped in"]
     WD --> DONE["exit 0"]
 ```
 

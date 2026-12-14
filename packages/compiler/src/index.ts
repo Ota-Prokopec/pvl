@@ -2,6 +2,7 @@
 // the diagnostics it reports.
 export * from './compilation/runCompilation.js';
 export * from './compilation/types.js';
+export * from './config/configResolver.js';
 export * from './config/configValidationSchemas.js';
 export * from './config/types.js';
 export * from './config/consts.js';

@@ -1,8 +1,13 @@
 // The Compiled Schemas `runCompilation()` writes into a mirrored module,
 // pinned by an inline snapshot of each, at the root and nested.
 import { describe, expect, it } from 'vitest';
-import { runCompilation } from '../src/index.js';
-import { configJson, createFixture, readFixtureFile, schemaFile } from './helpers.js';
+import {
+  compileProject,
+  configJson,
+  createFixture,
+  readFixtureFile,
+  schemaFile,
+} from './helpers.js';
 
 describe('runCompilation(): emitting Compiled Schemas', () => {
   it('compiles a flat object to straight-line code in its mirrored module', async () => {
@@ -13,7 +18,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
       ),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/user.ts')).toMatchInlineSnapshot(`
@@ -80,7 +85,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
       ),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/user.ts')).toMatchInlineSnapshot(`
@@ -144,7 +149,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
       ),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/user.ts')).toMatchInlineSnapshot(`
@@ -239,7 +244,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
       ),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/user.ts')).toMatchInlineSnapshot(`
@@ -299,7 +304,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
       ),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/limits.ts')).toMatchInlineSnapshot(`
@@ -366,7 +371,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
       ),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/user.ts')).toMatchInlineSnapshot(`
@@ -467,7 +472,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
       ),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/lists.ts')).toMatchInlineSnapshot(`
@@ -580,7 +585,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
       ),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/order.ts')).toMatchInlineSnapshot(`
@@ -675,7 +680,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
       'src/schemas/code.ts': schemaFile('export const code = pvl.compile(pvl.string().max(2));'),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/code.ts')).toMatchInlineSnapshot(`
@@ -726,7 +731,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
       ),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/values.ts')).toMatchInlineSnapshot(`
@@ -797,7 +802,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
       ),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/optional.ts')).toMatchInlineSnapshot(`
@@ -895,7 +900,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
       ),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/modifiers.ts')).toMatchInlineSnapshot(`
@@ -1003,7 +1008,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
       ),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/narrowed.ts')).toMatchInlineSnapshot(`
@@ -1078,7 +1083,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
       ),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/user.ts')).toMatchInlineSnapshot(`
@@ -1356,7 +1361,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
       ),
     });
 
-    const payload = await runCompilation({ cwd: root });
+    const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/user.ts')).toMatchInlineSnapshot(`
