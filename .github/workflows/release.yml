@@ -1,4 +1,4 @@
-# Publishes both packages when `release` is pushed (ADR-0049, docs/agents/releasing.md).
+# Publishes the @pcvl packages when `release` is pushed (ADR-0049, docs/agents/releasing.md).
 # Each step is a script in .github/release/.
 name: Release
 

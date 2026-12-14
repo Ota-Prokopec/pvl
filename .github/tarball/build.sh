@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
-# Builds only the two published packages.
+# Builds only the published packages.
 set -euo pipefail
-pnpm build --filter=@pcvl/schema --filter=@pcvl/compiler
+pnpm build --filter="@pcvl/*"
