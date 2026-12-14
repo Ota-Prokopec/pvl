@@ -22,6 +22,7 @@
 - [BigInt](./BigInt-Schema.md)
 - [Boolean](./Boolean-Schema.md)
 - [Symbol](./Symbol-Schema.md)
+- [Date](./Date-Schema.md)
 - [Literal](./Literal-Schema.md)
 - [Enum](./Enum-Schema.md)
 - [Object](./Object-Schema.md)

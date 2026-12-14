@@ -98,6 +98,15 @@ const DIFFERENTIAL_CASES: Readonly<Record<string, string>> = {
     "  id: pvl.symbol().refine((value) => value.description === 'id').transform((value) => value.description),",
     '})',
   ].join('\n'),
+  rootDate: 'pvl.date()',
+  dateConstraints: [
+    'pvl.object({',
+    '  at: pvl.date().min(EARLIEST).max(new Date(1000)).optional(),',
+    "  on: pvl.date().exact(new Date(1000), { message: 'not then' }).nullable(),",
+    '  list: pvl.array(pvl.date().optional().coerce().exact(EARLIEST, OPTIONS)).max(2),',
+    '  id: pvl.date().coerce().min(new Date(999)).refine((value) => value.getTime() % 2 === 0).transform((value) => value.getTime()),',
+    '})',
+  ].join('\n'),
   rootLiteral: "pvl.literal('user')",
   rootEnum: "pvl.enum({ A: 'a', B: 1 })",
   optionalString: "pvl.string().max(2, { message: 'long' }).optional()",
@@ -285,6 +294,7 @@ const DIFFERENTIAL_FILE = schemaFile(
     'const hoistedBase = pvl.string().max(LIMIT + 1);',
     "const isNotUser = (value: string): boolean => value !== 'user';",
     "const isAhoj = (value: string) => value === 'ahoj';",
+    'const EARLIEST = new Date(0);',
     ...Object.entries(DIFFERENTIAL_CASES).map(
       ([exportName, source]) => `export const ${exportName} = pvl.compile(${source});`,
     ),
@@ -316,6 +326,8 @@ const KEYS = [
   'negativeZero',
   'big',
   'yes',
+  'at',
+  'on',
   'extra',
 ];
 
@@ -343,6 +355,8 @@ const primitiveValue: fc.Arbitrary<unknown> = fc.oneof(
     true,
     Symbol('id'),
     Symbol.iterator,
+    1000,
+    '1970-01-01T00:00:01.000Z',
   ),
 );
 
@@ -360,6 +374,11 @@ const { fieldValue } = fc.letrec<{ fieldValue: unknown }>((tie) => {
       fc.array(tie('fieldValue'), { maxLength: 3 }).map((items) => new Set(items)),
       fc.constantFrom(
         new Date(0),
+        new Date(999),
+        new Date(1000),
+        new Date(Number.NaN),
+        new Proxy(new Date(0), {}),
+        vm.runInNewContext('new Date(1000)') as unknown,
         new Map(),
         new (class User {})(),
         Object.create({ name: 'ada' }) as object,

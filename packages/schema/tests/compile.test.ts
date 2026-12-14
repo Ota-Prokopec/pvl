@@ -38,6 +38,11 @@ describe('pvl.compile()', () => {
     expect(pvl.compile(schema)).toBe(schema);
   });
 
+  it('returns the given date schema unchanged pre-compilation', () => {
+    const schema = pvl.date().min(new Date(0)).coerce();
+    expect(pvl.compile(schema)).toBe(schema);
+  });
+
   it('returns the given union schema unchanged pre-compilation', () => {
     const schema = pvl.union([pvl.string(), pvl.number()]);
     expect(pvl.compile(schema)).toBe(schema);

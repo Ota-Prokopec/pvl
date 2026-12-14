@@ -73,7 +73,7 @@ The options a check takes as its last argument, a check being any step that repo
 _Avoid_: Issue options, Modifier options.
 
 **Coercion**:
-An explicit, opt-in conversion of an input value to a Schema's target type _before_ that value is checked against the Schema (e.g. the string `"5"` becomes the number `5`, which is then validated as a number). It is opted into by `.coerce()`, a Local Modifier of the four primitives and `literal`, the Schemas with one target type to convert to ([ADR-0041](./docs/adr/0041-coerce-is-a-local-modifier-of-the-primitives-and-literal.md)).
+An explicit, opt-in conversion of an input value to a Schema's target type _before_ that value is checked against the Schema (e.g. the string `"5"` becomes the number `5`, which is then validated as a number). It is opted into by `.coerce()`, a Local Modifier of the four primitives, `literal` and `date`, the Schemas with one target type to convert to ([ADR-0041](./docs/adr/0041-coerce-is-a-local-modifier-of-the-primitives-and-literal.md)).
 _Avoid_: Cast, Transform.
 
 **Transform**:

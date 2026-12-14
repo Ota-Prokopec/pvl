@@ -133,6 +133,28 @@ const iterator = pvl.symbol().refine((value) => value === Symbol.iterator);
 [How `symbol` works](https://github.com/Ota-Prokopec/pvl/wiki/Symbol-Schema), interpreted and compiled, graphed step by step.
 :::
 
+## `date`
+
+Accepts a valid `Date`, from any realm, and hands back the same instance. It recognises a Date by its internal time value, not its prototype, so a duck-typed object or a Proxy of a Date is rejected with `INVALID_TYPE`, and an invalid Date (`new Date('x')`) with `INVALID_VALUE`.
+
+```ts
+pvl.date().validate(new Date()); // { value: <the same Date> }
+pvl.date().validate(new Date('x')); // { issues: [{ code: 'INVALID_VALUE', message: 'Invalid date', ... }] }
+```
+
+`.min(date)`, `.max(date)` and `.exact(date)` compare time values, inclusively, and name their bound in ISO form in their default message. `.coerce()` turns a string or a number into `new Date(value)` first, so a JSON timestamp validates:
+
+```ts
+const booking = pvl.date().coerce().min(new Date('2027-01-01'));
+
+booking.validate('2027-03-01T10:00:00.000Z'); // { value: 2027-03-01T10:00:00.000Z }
+booking.validate('not a date'); // { issues: [{ code: 'INVALID_VALUE', message: 'Invalid date', ... }] }
+```
+
+::: info Behind the scenes
+[How `date` works](https://github.com/Ota-Prokopec/pvl/wiki/Date-Schema), interpreted and compiled, graphed step by step.
+:::
+
 ## `literal`
 
 Matches exactly one constant value: a `string`, `number`, `boolean` or `bigint`.

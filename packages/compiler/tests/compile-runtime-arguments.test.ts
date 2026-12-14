@@ -104,6 +104,36 @@ type DefaultsModule = {
   addTag: () => void;
 };
 
+// A scanned file whose date bounds are Dates an export moves after the
+// Schema is built.
+const DATE_BOUNDS_FILE = schemaFile(
+  [
+    'const EARLIEST = new Date(1000);',
+    'const LATEST = new Date(2000);',
+    'export const window = pvl.compile(pvl.date().min(EARLIEST).max(LATEST).exact(LATEST));',
+    'export const moveBounds = (): void => {',
+    '  EARLIEST.setTime(3000);',
+    '  LATEST.setTime(4000);',
+    '};',
+  ].join('\n'),
+);
+
+type DateBoundsModule = {
+  window: Pick<Schema<unknown>, 'validate'>;
+  moveBounds: () => void;
+};
+
+/** What the compiled and the interpreted `window` both make of `value`, asserted alike. */
+const describeBothWindows = (
+  compiled: DateBoundsModule,
+  interpreted: DateBoundsModule,
+  value: unknown,
+): unknown => {
+  const result = describeResult(compiled.window.validate(value));
+  expect(result).toStrictEqual(describeResult(interpreted.window.validate(value)));
+  return result;
+};
+
 describe('runCompilation(): Runtime Arguments', () => {
   it('evaluates each one once, where it is written, and binds each name in its own scope, as the interpreted path does', async () => {
     const root = await createFixture({
@@ -199,5 +229,41 @@ describe('runCompilation(): Runtime Arguments', () => {
       describeResult(interpreted.tags.validate(undefined)),
     );
     expect(compiled.tags.validate(undefined)).toStrictEqual({ value: ['a', 'b'] });
+  });
+
+  it("reads a date Constraint's bound when it validates, and builds its message from the bound's toISOString() when it fails, as the interpreted path does", async () => {
+    const root = await createFixture({
+      'pvlconfig.json': configJson({}),
+      'src/schemas/dates.ts': DATE_BOUNDS_FILE,
+    });
+    await linkSchemaPackage(root);
+    const payload = await compileProject({ cwd: root });
+    const interpreted = (await import(path.join(root, 'src/schemas/dates.ts'))) as DateBoundsModule;
+    const compiled = (await import(path.join(root, '.pvl/schemas/dates.ts'))) as DateBoundsModule;
+
+    expect(payload.diagnostics).toEqual([]);
+    expect(describeBothWindows(compiled, interpreted, new Date(2000))).toMatchObject({
+      value: new Date(2000),
+    });
+    expect(describeBothWindows(compiled, interpreted, new Date(999))).toMatchObject({
+      issues: [
+        {
+          code: 'TOO_SMALL',
+          message: 'Date must be greater than or equal to 1970-01-01T00:00:01.000Z',
+        },
+        { code: 'INVALID_VALUE', message: 'Date must be exactly 1970-01-01T00:00:02.000Z' },
+      ],
+    });
+    interpreted.moveBounds();
+    compiled.moveBounds();
+    expect(describeBothWindows(compiled, interpreted, new Date(4000))).toMatchObject({
+      value: new Date(4000),
+    });
+    expect(describeBothWindows(compiled, interpreted, new Date(4001))).toMatchObject({
+      issues: [
+        { code: 'TOO_BIG', message: 'Date must be less than or equal to 1970-01-01T00:00:04.000Z' },
+        { code: 'INVALID_VALUE', message: 'Date must be exactly 1970-01-01T00:00:04.000Z' },
+      ],
+    });
   });
 });

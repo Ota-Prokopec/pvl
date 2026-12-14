@@ -2,6 +2,7 @@ import { ArrayInterpretedSchema } from './schemas/arrayInterpretedSchema.js';
 import type { Schema, StandaloneMarkerOf } from './schemas/schema.js';
 import { BigintInterpretedSchema } from './schemas/bigintInterpretedSchema.js';
 import { BooleanInterpretedSchema } from './schemas/booleanInterpretedSchema.js';
+import { DateInterpretedSchema } from './schemas/dateInterpretedSchema.js';
 import { EnumInterpretedSchema, type EnumSource } from './schemas/enumInterpretedSchema.js';
 import {
   LiteralInterpretedSchema,
@@ -131,6 +132,23 @@ export const pvl = {
    * ```
    */
   symbol: (): SymbolInterpretedSchema => new SymbolInterpretedSchema(),
+
+  /**
+   * A schema accepting a valid JavaScript `Date`, from any realm, recognised
+   * by its internal time value rather than its prototype. Bound it with
+   * `.min()`, `.max()` and `.exact()`, and accept a string or a number with
+   * `.coerce()`.
+   *
+   * @example
+   * ```ts
+   * import { pvl } from '@pcvl/schema';
+   *
+   * pvl.date().validate(new Date(0)); // { value: <the same Date> }
+   * pvl.date().validate(new Date('x')); // { issues: [{ code: 'INVALID_VALUE', ... }] }
+   * pvl.date().coerce().validate('2026-12-14'); // { value: 2026-12-14T00:00:00.000Z }
+   * ```
+   */
+  date: (): DateInterpretedSchema => new DateInterpretedSchema(),
 
   /**
    * A schema matching exactly one constant value, compared with `Object.is`.

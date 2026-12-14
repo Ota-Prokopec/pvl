@@ -63,6 +63,18 @@ describe('the modifier pipeline', () => {
     expect(result.value).toBeUndefined();
   });
 
+  it('leaves undefined alone for .optional() when a date .coerce() is chained first', () => {
+    const result = pvl.date().coerce().optional().validate(undefined);
+    assertSuccess(result);
+    expect(result.value).toBeUndefined();
+  });
+
+  it('converts a defined value when .optional() is chained before a date .coerce()', () => {
+    const result = pvl.date().optional().coerce().validate(0);
+    assertSuccess(result);
+    expect(result.value).toEqual(new Date(0));
+  });
+
   it('still runs a .transform() after .nullable() short-circuits', () => {
     const transform = vi.fn((value: string | null) => (value === null ? 'none' : value));
     const result = pvl.string().nullable().transform(transform).validate(null);

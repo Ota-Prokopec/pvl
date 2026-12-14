@@ -92,6 +92,22 @@ describe('type inference', () => {
     expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<string | undefined>();
   });
 
+  it("infers pvl.date()'s input/output as Date, its coerced input as unknown", () => {
+    const schema = pvl.date().min(new Date(0)).exact(new Date(0)).nullable();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<Date | null>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<Date | null>();
+
+    const coerced = pvl.date().coerce().optional();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof coerced>>().toEqualTypeOf<unknown>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof coerced>>().toEqualTypeOf<Date | undefined>();
+  });
+
+  it("infers a transformed pvl.date()'s differing input/output", () => {
+    const schema = pvl.date().transform((value) => value.getTime());
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<Date>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<number>();
+  });
+
   it("infers pvl.literal()'s input/output as the literal type", () => {
     const schema = pvl.literal('OWNER');
     expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<'OWNER'>();

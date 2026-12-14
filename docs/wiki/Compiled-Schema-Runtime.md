@@ -120,6 +120,7 @@ classDiagram
     ChainableSchemaEmitter <|-- BigintSchemaEmitter
     ChainableSchemaEmitter <|-- BooleanSchemaEmitter
     ChainableSchemaEmitter <|-- SymbolSchemaEmitter
+    ChainableSchemaEmitter <|-- DateSchemaEmitter
     ChainableSchemaEmitter <|-- LiteralSchemaEmitter
     ChainableSchemaEmitter <|-- EnumSchemaEmitter
     ChainableSchemaEmitter <|-- ObjectSchemaEmitter
@@ -187,7 +188,7 @@ flowchart TD
 
 ## Runtime Arguments
 
-A method argument that isn't a literal written in place is a [Runtime Argument](./Concepts.md#runtime-argument). The class takes it through its constructor, so it is evaluated once, where the `pvl.compile(...)` call was, and the checks read the stored field. A default message naming it is built once, in the constructor, rather than on every failure.
+A method argument that isn't a literal written in place is a [Runtime Argument](./Concepts.md#runtime-argument). The class takes it through its constructor, so it is evaluated once, where the `pvl.compile(...)` call was, and the checks read the stored field. A default message naming it is built once, in the constructor, rather than on every failure. A [date](./Date-Schema.md) bound's is the exception: it is built from the bound's `toISOString()` when its Issue is reported, as a Date is mutable.
 
 <!-- prettier-ignore -->
 ```ts

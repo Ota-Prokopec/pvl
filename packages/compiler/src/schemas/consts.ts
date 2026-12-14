@@ -4,6 +4,7 @@ import { PVL_FACTORY_NAMES_ENUM, type PvlFactoryName } from '@pcvl/schema';
 import { ArraySchema } from './arraySchema.js';
 import { BigintSchema } from './bigintSchema.js';
 import { BooleanSchema } from './booleanSchema.js';
+import { DateSchema } from './dateSchema.js';
 import { EnumSchema } from './enumSchema.js';
 import { LiteralSchema } from './literalSchema.js';
 import { NumberSchema } from './numberSchema.js';
@@ -21,6 +22,7 @@ export const SCHEMA_CLASS_BY_FACTORY = {
   [PVL_FACTORY_NAMES_ENUM.BOOLEAN]: BooleanSchema,
   [PVL_FACTORY_NAMES_ENUM.BIGINT]: BigintSchema,
   [PVL_FACTORY_NAMES_ENUM.SYMBOL]: SymbolSchema,
+  [PVL_FACTORY_NAMES_ENUM.DATE]: DateSchema,
   [PVL_FACTORY_NAMES_ENUM.LITERAL]: LiteralSchema,
   [PVL_FACTORY_NAMES_ENUM.ENUM]: EnumSchema,
   [PVL_FACTORY_NAMES_ENUM.OBJECT]: ObjectSchema,
