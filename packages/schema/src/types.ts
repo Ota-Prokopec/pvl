@@ -51,6 +51,20 @@ export type InferOutput<TSchema extends StandardSchemaV1> = StandardSchemaV1.Inf
 export type CheckOptions = IssueEditableProps;
 
 /**
+ * Any function, its arguments and return value unknown: the Input and
+ * Output of `pvl.function()`, which can be called but not trusted.
+ *
+ * @example
+ * ```ts
+ * import { pvl, type UnknownFunction } from '@pcvl/schema';
+ *
+ * const result = pvl.function().validate(() => 1);
+ * const callback: UnknownFunction | undefined = result.value;
+ * ```
+ */
+export type UnknownFunction = (...args: unknown[]) => unknown;
+
+/**
  * What the pre-modifiers hand on to `_checkType` and the post-modifiers: the
  * current value, every Issue collected so far, and whether a `SHORT_CIRCUIT`
  * step accepted the value.

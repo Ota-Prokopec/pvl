@@ -5,6 +5,7 @@ import { BigintInterpretedSchema } from './schemas/bigintInterpretedSchema.js';
 import { BooleanInterpretedSchema } from './schemas/booleanInterpretedSchema.js';
 import { DateInterpretedSchema } from './schemas/dateInterpretedSchema.js';
 import { EnumInterpretedSchema, type EnumSource } from './schemas/enumInterpretedSchema.js';
+import { FunctionInterpretedSchema } from './schemas/functionInterpretedSchema.js';
 import {
   LiteralInterpretedSchema,
   type PossibleLiteralValue,
@@ -172,6 +173,23 @@ export const pvl = {
    * ```
    */
   any: (): AnyInterpretedSchema => new AnyInterpretedSchema(),
+
+  /**
+   * A schema accepting any callable value: an arrow, a bound, an async or a
+   * generator function, a class, or a Proxy of a function. Bound the number
+   * of parameters it declares (`fn.length`) with `.min()`, `.max()` and
+   * `.length()`.
+   *
+   * @example
+   * ```ts
+   * import { pvl } from '@pcvl/schema';
+   *
+   * pvl.function().validate((a: number) => a); // { value: [Function] }
+   * pvl.function().max(0).validate((a: number) => a); // { issues: [{ code: 'TOO_BIG', ... }] }
+   * pvl.function().validate('f'); // { issues: [{ code: 'INVALID_TYPE', ... }] }
+   * ```
+   */
+  function: (): FunctionInterpretedSchema => new FunctionInterpretedSchema(),
 
   /**
    * A schema accepting a valid JavaScript `Date`, from any realm, recognised

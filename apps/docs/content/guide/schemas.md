@@ -155,6 +155,28 @@ booking.validate('not a date'); // { issues: [{ code: 'INVALID_VALUE', message: 
 [How `date` works](https://github.com/Ota-Prokopec/pvl/wiki/Date-Schema), interpreted and compiled, graphed step by step.
 :::
 
+## `function`
+
+Accepts any callable value: an arrow, a bound, an async or a generator function, a class, or a Proxy of a function. Its output type is `(...args: unknown[]) => unknown`, so you can call it, and check what it returns.
+
+```ts
+pvl.function().validate((a: number) => a); // { value: <the same function> }
+pvl.function().validate('f'); // { issues: [{ code: 'INVALID_TYPE', message: 'Expected function', ... }] }
+```
+
+`.min(n)`, `.max(n)` and `.length(n)` bound the number of parameters it declares, `fn.length`. That count leaves out a rest parameter and every parameter from the first defaulted one onwards, and a function can override it, so `(a, b = 1, ...rest) => {}` counts as 1:
+
+```ts
+const reducer = pvl.function().min(2);
+
+reducer.validate((sum: number, item: number) => sum + item); // { value: <the same function> }
+reducer.validate(() => 0); // { issues: [{ code: 'TOO_SMALL', ... }] }
+```
+
+::: info Behind the scenes
+[How `function` works](https://github.com/Ota-Prokopec/pvl/wiki/Function-Schema), interpreted and compiled, graphed step by step.
+:::
+
 ## `never`
 
 Accepts no value at all. Its Modifiers make it the schema of `undefined` or `null` alone, so there is no `pvl.undefined()` or `pvl.null()`: `.optional()` accepts only `undefined`, `.nullable()` only `null`, and both chained accept either. Its output type is `never`, widened to `undefined` or `null` by those Modifiers.

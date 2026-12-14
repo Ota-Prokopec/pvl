@@ -121,6 +121,7 @@ classDiagram
     ChainableSchemaEmitter <|-- BooleanSchemaEmitter
     ChainableSchemaEmitter <|-- SymbolSchemaEmitter
     ChainableSchemaEmitter <|-- DateSchemaEmitter
+    ChainableSchemaEmitter <|-- FunctionSchemaEmitter
     ChainableSchemaEmitter <|-- NeverSchemaEmitter
     ChainableSchemaEmitter <|-- AnySchemaEmitter
     ChainableSchemaEmitter <|-- LiteralSchemaEmitter

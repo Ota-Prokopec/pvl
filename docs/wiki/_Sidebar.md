@@ -23,6 +23,7 @@
 - [Boolean](./Boolean-Schema.md)
 - [Symbol](./Symbol-Schema.md)
 - [Date](./Date-Schema.md)
+- [Function](./Function-Schema.md)
 - [Never](./Never-Schema.md)
 - [Any](./Any-Schema.md)
 - [Literal](./Literal-Schema.md)

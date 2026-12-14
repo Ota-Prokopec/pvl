@@ -40,20 +40,21 @@ Every schema has these six. Each page shows the Modifier interpreted and compile
 
 ## Schemas
 
-| Schema                         | Accepts                                    | Compiles? |
-| ------------------------------ | ------------------------------------------ | --------- |
-| [String](./String-Schema.md)   | a `string`                                 | yes       |
-| [Number](./Number-Schema.md)   | a `number` that isn't `NaN`                | yes       |
-| [BigInt](./BigInt-Schema.md)   | a `bigint`                                 | yes       |
-| [Boolean](./Boolean-Schema.md) | `true` or `false`                          | yes       |
-| [Symbol](./Symbol-Schema.md)   | a `symbol`                                 | yes       |
-| [Date](./Date-Schema.md)       | a valid `Date`, from any realm             | yes       |
-| [Never](./Never-Schema.md)     | nothing, `undefined`/`null` by Modifier    | yes       |
-| [Any](./Any-Schema.md)         | every value, typed `unknown`               | yes       |
-| [Literal](./Literal-Schema.md) | exactly one value                          | yes       |
-| [Enum](./Enum-Schema.md)       | one of a set of strings and numbers        | yes       |
-| [Object](./Object-Schema.md)   | an object whose fields match their schemas | yes       |
-| [Array](./Array-Schema.md)     | an array whose elements match one schema   | yes       |
-| [Set](./Set-Schema.md)         | a `Set` whose items match one schema       | yes       |
-| [Map](./Map-Schema.md)         | a `Map` whose keys and values match theirs | yes       |
-| [Union](./Union-Schema.md)     | a value one of several schemas accepts     | not yet   |
+| Schema                           | Accepts                                    | Compiles? |
+| -------------------------------- | ------------------------------------------ | --------- |
+| [String](./String-Schema.md)     | a `string`                                 | yes       |
+| [Number](./Number-Schema.md)     | a `number` that isn't `NaN`                | yes       |
+| [BigInt](./BigInt-Schema.md)     | a `bigint`                                 | yes       |
+| [Boolean](./Boolean-Schema.md)   | `true` or `false`                          | yes       |
+| [Symbol](./Symbol-Schema.md)     | a `symbol`                                 | yes       |
+| [Date](./Date-Schema.md)         | a valid `Date`, from any realm             | yes       |
+| [Function](./Function-Schema.md) | any callable                               | yes       |
+| [Never](./Never-Schema.md)       | nothing, `undefined`/`null` by Modifier    | yes       |
+| [Any](./Any-Schema.md)           | every value, typed `unknown`               | yes       |
+| [Literal](./Literal-Schema.md)   | exactly one value                          | yes       |
+| [Enum](./Enum-Schema.md)         | one of a set of strings and numbers        | yes       |
+| [Object](./Object-Schema.md)     | an object whose fields match their schemas | yes       |
+| [Array](./Array-Schema.md)       | an array whose elements match one schema   | yes       |
+| [Set](./Set-Schema.md)           | a `Set` whose items match one schema       | yes       |
+| [Map](./Map-Schema.md)           | a `Map` whose keys and values match theirs | yes       |
+| [Union](./Union-Schema.md)       | a value one of several schemas accepts     | not yet   |

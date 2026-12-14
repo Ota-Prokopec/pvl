@@ -58,6 +58,11 @@ describe('pvl.compile()', () => {
     expect(pvl.compile(schema)).toBe(schema);
   });
 
+  it('returns the given function schema unchanged pre-compilation', () => {
+    const schema = pvl.function().min(1).max(2);
+    expect(pvl.compile(schema)).toBe(schema);
+  });
+
   it('returns the given union schema unchanged pre-compilation', () => {
     const schema = pvl.union([pvl.string(), pvl.number()]);
     expect(pvl.compile(schema)).toBe(schema);

@@ -141,6 +141,24 @@ describe('type inference', () => {
     expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<number>();
   });
 
+  it("infers pvl.function()'s input/output as a callable of unknown arguments and result", () => {
+    const schema = pvl.function().min(1).length(2).optional();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<
+      ((...args: unknown[]) => unknown) | undefined
+    >();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<
+      ((...args: unknown[]) => unknown) | undefined
+    >();
+  });
+
+  it("infers a transformed pvl.function()'s differing input/output", () => {
+    const schema = pvl.function().transform((value) => value.length);
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<
+      (...args: unknown[]) => unknown
+    >();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<number>();
+  });
+
   it("infers pvl.literal()'s input/output as the literal type", () => {
     const schema = pvl.literal('OWNER');
     expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<'OWNER'>();
