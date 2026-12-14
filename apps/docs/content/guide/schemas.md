@@ -410,6 +410,20 @@ const eitherWay = pvl.string().nullable().optional();
 [How `.nullable()` works](https://github.com/Ota-Prokopec/pvl/wiki/Nullable), interpreted and compiled, graphed step by step.
 :::
 
+### `.default()`
+
+Replaces `undefined`, an omitted object key included, with a value, and accepts `undefined` on its own. The default is then validated like any input, so one breaking the schema's own constraints is reported. As an object field, the key may be left out of the input and is always there in the output. Modifiers run in chain order, so an `.optional()` chained before it accepts `undefined` first.
+
+```ts
+const user = pvl.object({ name: pvl.string(), role: pvl.string().default('guest') });
+
+user.validate({ name: 'Ada' }); // { value: { name: 'Ada', role: 'guest' } }
+```
+
+::: info Behind the scenes
+[How `.default()` works](https://github.com/Ota-Prokopec/pvl/wiki/Default), interpreted and compiled, graphed step by step.
+:::
+
 ### `.refine()`
 
 Attaches a custom check that runs **after** the schema's type check passes, so the predicate only ever sees a value of the right type. It never changes the value; returning `false` produces a `CUSTOM` issue. It is skipped for a value `.optional()` or `.nullable()` accepted.

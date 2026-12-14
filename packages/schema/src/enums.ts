@@ -53,6 +53,7 @@ export const PVL_SCHEMA_PROPERTY_NAMES_ENUM = {
   STANDALONE: 'standalone',
   OPTIONAL: 'optional',
   NULLABLE: 'nullable',
+  DEFAULT: 'default',
   COERCE: 'coerce',
   MIN: 'min',
   MAX: 'max',
@@ -94,6 +95,7 @@ export const PVL_SCHEMA_PRE_MODIFIER_METHOD_NAMES_ENUM = pick(
   PVL_SCHEMA_METHOD_NAME_ENUM,
   'OPTIONAL',
   'NULLABLE',
+  'DEFAULT',
   'COERCE',
 );
 

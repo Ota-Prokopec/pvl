@@ -1,7 +1,8 @@
 // The code the Shared Modifiers held in `ChainableSchemaEmitter`'s tables
 // compile to: `.optional()` and `.nullable()`, each writing the condition
 // under which a value short-circuits, since a value it accepts skips every
-// later check, `.refine()`, which calls the user's own predicate, and
+// later check, `.default()`, a conversion replacing `undefined`,
+// `.refine()`, which calls the user's own predicate, and
 // `.transform()`, which calls the user's own function.
 import {
   ISSUE_CODE,
@@ -11,9 +12,15 @@ import {
 import { emitConstraintIssue } from '../../issue/utils.js';
 import type { EmitterMethodOf } from '../types/methodTables.js';
 import type { EmittedPreModifierStep } from '../types/schemaParts.js';
+import { RuntimeArgument } from '../../runtimeArgument/runtimeArgument.js';
 import { emitFunctionCall } from './arguments.js';
-import { emitCheck, emitShortCircuitCondition, emitTransform } from './emittedText.js';
-import { js } from './js.js';
+import {
+  emitCheck,
+  emitCoercion,
+  emitShortCircuitCondition,
+  emitTransform,
+} from './emittedText.js';
+import { composeBlock, js } from './js.js';
 
 /** `.optional()` → `field0 === undefined`, which short-circuits. */
 export const optional: EmitterMethodOf<
@@ -29,6 +36,24 @@ export const nullable: EmitterMethodOf<
   EmittedPreModifierStep
 > = ({ target: { value } }) => ({
   shortCircuitCondition: emitShortCircuitCondition({ acceptsWhen: js`${value} === null` }),
+});
+
+/**
+ * `.default(value)` → `if (field0 === undefined) { field0 = this.arg0; }`, a
+ * conversion, so the value is then checked like any other. Its value is
+ * always a Runtime Argument, evaluated once where it is written, as the
+ * interpreted path holds it (`readMethodArguments`).
+ */
+export const defaultModifier: EmitterMethodOf<
+  ChainableInterpretedSchema['default'],
+  EmittedPreModifierStep
+> = ({ target: { value }, args: [defaultValue] }) => ({
+  coercion: emitCoercion({
+    statement: composeBlock({
+      head: js`if (${value} === undefined)`,
+      body: js`${value} = ${RuntimeArgument.assert(defaultValue).emitReading()};`,
+    }),
+  }),
 });
 
 /**

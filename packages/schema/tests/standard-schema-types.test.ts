@@ -142,6 +142,29 @@ describe('type inference', () => {
     }>();
   });
 
+  it('infers a .default() schema as accepting undefined and never outputting it', () => {
+    const schema = pvl.string().default('x');
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<string | undefined>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<string>();
+  });
+
+  it('infers a .default() field as an optional input key and a required output key', () => {
+    const schema = pvl.object({ role: pvl.string().default('guest') });
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<{
+      role?: string | undefined;
+    }>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<{ role: string }>();
+  });
+
+  it("types .default()'s value as the Output at its place in the chain", () => {
+    expectTypeOf(pvl.string().refine(isAhoj).default).parameter(0).toEqualTypeOf<'ahoj'>();
+    expectTypeOf(pvl.string().nullable().default).parameter(0).toEqualTypeOf<string | null>();
+    // @ts-expect-error -- a default outside the narrowed type
+    pvl.string().refine(isAhoj).default('hi');
+    // @ts-expect-error -- the value is required
+    pvl.string().default();
+  });
+
   it("infers a nested pvl.object()'s composed type", () => {
     const schema = pvl.object({
       user: pvl.object({ name: pvl.string() }),

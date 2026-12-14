@@ -128,4 +128,73 @@ describe('the modifier pipeline', () => {
     expect(issueCodes(result)).toEqual(['TOO_SMALL']);
     expect(transform).not.toHaveBeenCalled();
   });
+  it('replaces undefined with the .default() value', () => {
+    const result = pvl.string().default('x').validate(undefined);
+    assertSuccess(result);
+    expect(result.value).toBe('x');
+  });
+  it('defaults a union, validating the default against its members', () => {
+    const schema = pvl.union([pvl.string(), pvl.number()]).default(0);
+    expect(schema.validate(undefined)).toEqual({ value: 0 });
+    const refined = pvl
+      .union([pvl.string(), pvl.number()])
+      .refine((value) => value !== 0)
+      .default(0);
+    expect(issueCodes(refined.validate(undefined))).toEqual(['CUSTOM']);
+  });
+
+  it('validates the .default() value, by a post-modifier chained before it too', () => {
+    const result = pvl.string().min(5).default('').validate(undefined);
+    expect(issueCodes(result)).toEqual(['TOO_SMALL']);
+  });
+
+  it('short-circuits before .default() runs when .optional() is chained first', () => {
+    const result = pvl.string().optional().default('x').validate(undefined);
+    assertSuccess(result);
+    expect(result.value).toBeUndefined();
+  });
+
+  it('defaults before .optional() can short-circuit when chained first', () => {
+    const result = pvl.string().default('x').optional().validate(undefined);
+    assertSuccess(result);
+    expect(result.value).toBe('x');
+  });
+
+  it('coerces undefined before .default() sees it when .coerce() is chained first', () => {
+    const result = pvl.string().coerce().default('x').validate(undefined);
+    assertSuccess(result);
+    expect(result.value).toBe('undefined');
+  });
+
+  it('hands the .default() value to .transform()', () => {
+    const transform = vi.fn((value: string) => value.length);
+    const result = pvl.string().default('xyz').transform(transform).validate(undefined);
+    assertSuccess(result);
+    expect(transform).toHaveBeenCalledWith('xyz');
+    expect(result.value).toBe(3);
+  });
+
+  it('leaves null to the type check under .default()', () => {
+    const result = pvl.string().default('x').validate(null);
+    expect(issueCodes(result)).toEqual(['INVALID_TYPE']);
+  });
+
+  it('hands back a fresh copy of an array or object .default() value, built by its type check', () => {
+    const tags = ['a'];
+    const meta = { id: 'a' };
+    const list = pvl.array(pvl.string()).default(tags);
+    const object = pvl.object({ id: pvl.string() }).default(meta);
+    const [first, second] = [list.validate(undefined), list.validate(undefined)];
+    const [third, fourth] = [object.validate(undefined), object.validate(undefined)];
+    assertSuccess(first);
+    assertSuccess(second);
+    assertSuccess(third);
+    assertSuccess(fourth);
+    const values = [first.value, second.value, third.value, fourth.value];
+    expect(values).toEqual([tags, tags, meta, meta]);
+    expect(values[0]).not.toBe(tags);
+    expect(values[0]).not.toBe(values[1]);
+    expect(values[2]).not.toBe(meta);
+    expect(values[2]).not.toBe(values[3]);
+  });
 });

@@ -6,6 +6,7 @@ Every Modifier on a `@pcvl/schema` Schema is one `Modifier` value pushed onto on
 | -------------------------------------------------------------------- | ---------------------- | ------------------------------------------------- |
 | `.optional()`, `.nullable()`                                         | pre                    | `SHORT_CIRCUIT`                                   |
 | `.coerce()`                                                          | pre                    | none                                              |
+| `.default()`                                                         | pre                    | none                                              |
 | Constraints (`.min()`, `.max()`, `.length()`, `.int()`), `.refine()` | post                   | none                                              |
 | `object`'s `.strict()`                                               | post                   | none                                              |
 | `.transform()`                                                       | post (always the last) | `REQUIRES_ALL_PASSED`, `RUNS_AFTER_SHORT_CIRCUIT` |
@@ -13,7 +14,7 @@ Every Modifier on a `@pcvl/schema` Schema is one `Modifier` value pushed onto on
 A Modifier's `fn` returns `null` (no opinion, continue), `{ issues }` (collect them and continue) or `{ value }` (replace the current value and continue). A `MODIFIER_TAG` changes that reading for one Modifier: `SHORT_CIRCUIT` makes a `{ value }` mean "valid, stop here"; `REQUIRES_ALL_PASSED` skips the step once any `Issue` has been collected; `RUNS_AFTER_SHORT_CIRCUIT` keeps the step running after a short-circuit. `Schema._validate(value, path)` is then exactly:
 
 1. Start with no issues and `current = value`.
-2. Run the pre-modifiers in chain order. A `{ value }` from a `SHORT_CIRCUIT` step is accepted as `current` and jumps to step 5, skipping the remaining pre-modifiers, the type check and step 4. Any other `{ value }` (`.coerce()`) replaces `current`.
+2. Run the pre-modifiers in chain order. A `{ value }` from a `SHORT_CIRCUIT` step is accepted as `current` and jumps to step 5, skipping the remaining pre-modifiers, the type check and step 4. Any other `{ value }` (`.coerce()`, `.default()`) replaces `current`.
 3. Run `_checkType(current, path)`: the type guard, and on a composite every child through the child's own full `_validate`. If it reports anything, return everything collected so far; no post-modifier runs.
 4. Run the post-modifiers in chain order, every one even after another has failed, skipping a `REQUIRES_ALL_PASSED` step once an `Issue` has been collected.
 5. After a short-circuit, run only the post-modifiers tagged `RUNS_AFTER_SHORT_CIRCUIT` (`.transform()`), on the accepted value. `.refine()` and every Constraint are skipped.

@@ -29,10 +29,11 @@ Start with [Concepts](./Concepts.md) if a term is new to you.
 
 ## Shared Modifiers
 
-Every schema has these five. Each page shows the Modifier interpreted and compiled.
+Every schema has these six. Each page shows the Modifier interpreted and compiled.
 
 - [Optional](./Optional.md): `.optional()` accepts `undefined`
 - [Nullable](./Nullable.md): `.nullable()` accepts `null`
+- [Default](./Default.md): `.default()` replaces `undefined` with a value it then validates
 - [Coerce](./Coerce.md): `.coerce()` converts the input before the type check
 - [Refine](./Refine.md): `.refine()` adds your own check
 - [Transform](./Transform.md): `.transform()` turns the accepted value into another one

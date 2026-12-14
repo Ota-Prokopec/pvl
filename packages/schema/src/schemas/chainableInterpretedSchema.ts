@@ -85,6 +85,48 @@ export abstract class ChainableInterpretedSchema<
   }
 
   /**
+   * Replaces `undefined`, an omitted object key included, with `value`, and
+   * accepts `undefined` on its own, so no `.optional()` is needed. `null` is
+   * left as it is. The replaced value is then validated like any other: the
+   * type check, every constraint and `.refine()`, wherever they were chained,
+   * and `.transform()`, so a default breaking this schema's own rules is
+   * reported as an ordinary `Issue`. As an object field, the key may be left
+   * out of the input and is always there in the output.
+   *
+   * Modifiers run in the order you chain them, so an `.optional()` chained
+   * before it accepts `undefined` first and the default never applies.
+   * `value` is evaluated once, where you write it, and held: mutating an
+   * object or array default changes what every later validation defaults
+   * to. An object or array schema's type check builds its output afresh, so
+   * each result holds a copy of it rather than `value` itself.
+   *
+   * The schema comes back as the same type it went in as, so a defaulted
+   * `object` or `array` schema is still one, with its `shape` or `element`.
+   *
+   * @example
+   * ```ts
+   * import { pvl } from '@pcvl/schema';
+   *
+   * const user = pvl.object({ name: pvl.string(), role: pvl.string().default('guest') });
+   * user.validate({ name: 'Ada' }); // { value: { name: 'Ada', role: 'guest' } }
+   *
+   * pvl.string().min(5).default('').validate(undefined); // { issues: [...] } — TOO_SMALL
+   *
+   * // Dead: `.optional()` accepts `undefined` before the default sees it.
+   * pvl.string().optional().default('guest').validate(undefined); // { value: undefined }
+   * ```
+   */
+  // A pre-modifier with no tag, like `.coerce()`: it replaces the value and
+  // the pipeline goes on, so the default is validated rather than trusted.
+  default(value: Output): RetypedSchema<this, Input | undefined, Output> {
+    return this._withPreModifier<unknown, unknown>({
+      fn: (current) => {
+        return current === undefined ? { value } : null;
+      },
+    }) as unknown as RetypedSchema<this, Input | undefined, Output>;
+  }
+
+  /**
    * Attaches a custom check. The predicate never changes the value; returning
    * `false` produces an `Issue` with code `CUSTOM`. This is where constraints
    * the library has no built-in for — a regex, a cross-field rule — belong.
