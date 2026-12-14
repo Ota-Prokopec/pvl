@@ -8,7 +8,6 @@ import {
   type StringInterpretedSchema,
 } from '@pcvl/schema';
 import { ChainableSchemaEmitter } from './chainableSchemaEmitter.js';
-import { STRING_ARGUMENT_MESSAGES } from './consts/argumentMessages.js';
 import type { EmittedCheck } from './types/emittedText.js';
 import type {
   EmitterMethodOf,
@@ -22,7 +21,7 @@ import { emitCoerceToString } from './utils/coercions.js';
 import { emitCheck, emitTypeCheck } from './utils/emittedText.js';
 import { js } from './utils/js.js';
 import type { EmitBaseCheckArgs } from './schemaEmitter.js';
-import { emitConstraintIssue, emitDefaultMessage } from '../issue/utils.js';
+import { emitConstraintIssue } from '../issue/utils.js';
 import { CHECK_OPTIONS_TYPE_STRING } from './consts/checkOptions.js';
 
 /** `.min(3)` → `field0.length < 3`, reporting `TOO_SMALL`. */
@@ -36,7 +35,7 @@ const min: EmitterMethodOf<StringInterpretedSchema['min']> = ({
       code: ISSUE_CODE.TOO_SMALL,
       path: issuePath,
       options,
-      defaultMessage: emitDefaultMessage(STRING_ARGUMENT_MESSAGES.min, minLength),
+      defaultMessage: STRING_SCHEMA_ISSUE_MESSAGE.min,
     }),
   }),
 });
@@ -52,7 +51,7 @@ const max: EmitterMethodOf<StringInterpretedSchema['max']> = ({
       code: ISSUE_CODE.TOO_BIG,
       path: issuePath,
       options,
-      defaultMessage: emitDefaultMessage(STRING_ARGUMENT_MESSAGES.max, maxLength),
+      defaultMessage: STRING_SCHEMA_ISSUE_MESSAGE.max,
     }),
   }),
 });
@@ -68,7 +67,7 @@ const length: EmitterMethodOf<StringInterpretedSchema['length']> = ({
       code: ISSUE_CODE.INVALID_LENGTH,
       path: issuePath,
       options,
-      defaultMessage: emitDefaultMessage(STRING_ARGUMENT_MESSAGES.length, exactLength),
+      defaultMessage: STRING_SCHEMA_ISSUE_MESSAGE.length,
     }),
   }),
 });
@@ -99,8 +98,6 @@ export class StringSchemaEmitter extends ChainableSchemaEmitter {
     length: ['number', CHECK_OPTIONS_TYPE_STRING],
   };
 
-  public static override readonly argumentMessages = STRING_ARGUMENT_MESSAGES;
-
   /**
    * ```ts
    * StringSchemaEmitter._emitBaseCheck({ schema, target: { value: 'field0', path, issuePath } })
@@ -110,7 +107,7 @@ export class StringSchemaEmitter extends ChainableSchemaEmitter {
   public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "string"`,
-      message: STRING_SCHEMA_ISSUE_MESSAGE._checkType(),
+      message: STRING_SCHEMA_ISSUE_MESSAGE._checkType,
       issuePath,
     });
   }

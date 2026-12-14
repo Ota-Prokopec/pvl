@@ -194,7 +194,7 @@ describe('pvl.object()', () => {
       expect(schema.validate({}).issues).toEqual([
         {
           code: 'TOO_SMALL',
-          message: 'String must contain at least 3 character(s)',
+          message: 'String is too short',
           path: ['name'],
         },
       ]);
@@ -317,9 +317,7 @@ describe('pvl.object()', () => {
     it('validates one field on its own, rejecting an invalid value with no key on its path', () => {
       const schema = pvl.object({ name: pvl.string().min(2).standalone(), age: pvl.number() });
       const result = schema.shape.name.validate('a');
-      expect(result.issues).toEqual([
-        { code: 'TOO_SMALL', message: 'String must contain at least 2 character(s)' },
-      ]);
+      expect(result.issues).toEqual([{ code: 'TOO_SMALL', message: 'String is too short' }]);
     });
 
     it("carries the field's own modifiers when validated on its own", () => {
@@ -467,13 +465,13 @@ describe('pvl.object()', () => {
       ]);
     });
 
-    it("reports an unrecognized key at that key's path under .strict()", () => {
+    it("reports an unrecognized key at that key's path, with a default message not naming it, under .strict()", () => {
       const schema = pvl.object({ name: pvl.string() }).strict();
       const result = schema.validate({ name: 'ada', extra: true });
       expect(result.issues).toEqual([
         {
           code: 'UNRECOGNIZED_KEY',
-          message: 'Unrecognized key "extra"',
+          message: 'Unrecognized key',
           path: ['extra'],
         },
       ]);

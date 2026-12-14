@@ -41,7 +41,7 @@ const flatId = {
       if (value < 1) {
         issues.push({
           code: 'TOO_SMALL',
-          message: 'Number must be greater than or equal to 1',
+          message: 'Number is too small',
           path: [...parentPath, key],
         });
       }
@@ -58,14 +58,14 @@ const flatName = {
       if (value.length < 1) {
         issues.push({
           code: 'TOO_SMALL',
-          message: 'String must contain at least 1 character(s)',
+          message: 'String is too short',
           path: [...parentPath, key],
         });
       }
       if (value.length > 64) {
         issues.push({
           code: 'TOO_BIG',
-          message: 'String must contain at most 64 character(s)',
+          message: 'String is too long',
           path: [...parentPath, key],
         });
       }
@@ -81,7 +81,7 @@ const flatEmail = {
     } else if (value.length < 3) {
       issues.push({
         code: 'TOO_SMALL',
-        message: 'String must contain at least 3 character(s)',
+        message: 'String is too short',
         path: [...parentPath, key],
       });
     }
@@ -104,14 +104,14 @@ const flatAge = {
       if (value < 0) {
         issues.push({
           code: 'TOO_SMALL',
-          message: 'Number must be greater than or equal to 0',
+          message: 'Number is too small',
           path: [...parentPath, key],
         });
       }
       if (value > 150) {
         issues.push({
           code: 'TOO_BIG',
-          message: 'Number must be less than or equal to 150',
+          message: 'Number is too big',
           path: [...parentPath, key],
         });
       }
@@ -138,7 +138,7 @@ const flatRole = {
     if (value !== 'admin' && value !== 'editor' && value !== 'viewer') {
       issues.push({
         code: 'INVALID_VALUE',
-        message: 'Expected one of "admin", "editor", "viewer"',
+        message: 'Value matches no enum option',
         path: [...parentPath, key],
       });
     }
@@ -151,7 +151,7 @@ const flatKind = {
     if (!Object.is(value, 'user')) {
       issues.push({
         code: 'INVALID_VALUE',
-        message: 'Expected "user"',
+        message: 'Value does not match the literal',
         path: [...parentPath, key],
       });
     }
@@ -184,7 +184,7 @@ const flatCode = {
     } else if (value.length !== 6) {
       issues.push({
         code: 'INVALID_LENGTH',
-        message: 'String must contain exactly 6 character(s)',
+        message: 'String has the wrong length',
         path: [...parentPath, key],
       });
     }
@@ -561,7 +561,7 @@ const listId = {
       if (value < 1) {
         issues.push({
           code: 'TOO_SMALL',
-          message: 'Number must be greater than or equal to 1',
+          message: 'Number is too small',
           path: [...parentPath, key],
         });
       }
@@ -577,7 +577,7 @@ const listName = {
     } else if (value.length < 1) {
       issues.push({
         code: 'TOO_SMALL',
-        message: 'String must contain at least 1 character(s)',
+        message: 'String is too short',
         path: [...parentPath, key],
       });
     }
@@ -592,7 +592,7 @@ const listPrice = {
     } else if (value < 0) {
       issues.push({
         code: 'TOO_SMALL',
-        message: 'Number must be greater than or equal to 0',
+        message: 'Number is too small',
         path: [...parentPath, key],
       });
     }
@@ -700,7 +700,7 @@ const addressStreet = {
     } else if (value.length < 1) {
       issues.push({
         code: 'TOO_SMALL',
-        message: 'String must contain at least 1 character(s)',
+        message: 'String is too short',
         path: [...parentPath, key],
       });
     }
@@ -715,7 +715,7 @@ const addressCity = {
     } else if (value.length < 1) {
       issues.push({
         code: 'TOO_SMALL',
-        message: 'String must contain at least 1 character(s)',
+        message: 'String is too short',
         path: [...parentPath, key],
       });
     }
@@ -730,7 +730,7 @@ const addressZip = {
     } else if (value.length !== 5) {
       issues.push({
         code: 'INVALID_LENGTH',
-        message: 'String must contain exactly 5 character(s)',
+        message: 'String has the wrong length',
         path: [...parentPath, key],
       });
     }
@@ -743,7 +743,7 @@ const addressCountry = {
     if (value !== 'CZ' && value !== 'SK' && value !== 'DE' && value !== 'AT' && value !== 'PL') {
       issues.push({
         code: 'INVALID_VALUE',
-        message: 'Expected one of "CZ", "SK", "DE", "AT", "PL"',
+        message: 'Value matches no enum option',
         path: [...parentPath, key],
       });
     }
@@ -855,7 +855,7 @@ const wideA2 = {
     } else if (value.length < 1) {
       issues.push({
         code: 'TOO_SMALL',
-        message: 'String must contain at least 1 character(s)',
+        message: 'String is too short',
         path: [...parentPath, key],
       });
     }
@@ -917,7 +917,7 @@ const wideA8 = {
     if (value !== 'x' && value !== 'y' && value !== 'z') {
       issues.push({
         code: 'INVALID_VALUE',
-        message: 'Expected one of "x", "y", "z"',
+        message: 'Value matches no enum option',
         path: [...parentPath, key],
       });
     }
@@ -927,7 +927,11 @@ const wideA8 = {
 const wideA9 = {
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
     if (!Object.is(value, 9)) {
-      issues.push({ code: 'INVALID_VALUE', message: 'Expected 9', path: [...parentPath, key] });
+      issues.push({
+        code: 'INVALID_VALUE',
+        message: 'Value does not match the literal',
+        path: [...parentPath, key],
+      });
     }
     return value;
   },
@@ -939,7 +943,7 @@ const wideA10 = {
     } else if (value.length > 100) {
       issues.push({
         code: 'TOO_BIG',
-        message: 'String must contain at most 100 character(s)',
+        message: 'String is too long',
         path: [...parentPath, key],
       });
     }
@@ -961,7 +965,7 @@ const wideB2 = {
     } else if (value.length < 1) {
       issues.push({
         code: 'TOO_SMALL',
-        message: 'String must contain at least 1 character(s)',
+        message: 'String is too short',
         path: [...parentPath, key],
       });
     }
@@ -1023,7 +1027,7 @@ const wideB8 = {
     if (value !== 'x' && value !== 'y' && value !== 'z') {
       issues.push({
         code: 'INVALID_VALUE',
-        message: 'Expected one of "x", "y", "z"',
+        message: 'Value matches no enum option',
         path: [...parentPath, key],
       });
     }
@@ -1033,7 +1037,11 @@ const wideB8 = {
 const wideB9 = {
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
     if (!Object.is(value, 9)) {
-      issues.push({ code: 'INVALID_VALUE', message: 'Expected 9', path: [...parentPath, key] });
+      issues.push({
+        code: 'INVALID_VALUE',
+        message: 'Value does not match the literal',
+        path: [...parentPath, key],
+      });
     }
     return value;
   },
@@ -1045,7 +1053,7 @@ const wideB10 = {
     } else if (value.length > 100) {
       issues.push({
         code: 'TOO_BIG',
-        message: 'String must contain at most 100 character(s)',
+        message: 'String is too long',
         path: [...parentPath, key],
       });
     }
@@ -1067,7 +1075,7 @@ const wideC2 = {
     } else if (value.length < 1) {
       issues.push({
         code: 'TOO_SMALL',
-        message: 'String must contain at least 1 character(s)',
+        message: 'String is too short',
         path: [...parentPath, key],
       });
     }
@@ -1129,7 +1137,7 @@ const wideC8 = {
     if (value !== 'x' && value !== 'y' && value !== 'z') {
       issues.push({
         code: 'INVALID_VALUE',
-        message: 'Expected one of "x", "y", "z"',
+        message: 'Value matches no enum option',
         path: [...parentPath, key],
       });
     }
@@ -1139,7 +1147,11 @@ const wideC8 = {
 const wideC9 = {
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
     if (!Object.is(value, 9)) {
-      issues.push({ code: 'INVALID_VALUE', message: 'Expected 9', path: [...parentPath, key] });
+      issues.push({
+        code: 'INVALID_VALUE',
+        message: 'Value does not match the literal',
+        path: [...parentPath, key],
+      });
     }
     return value;
   },
@@ -1151,7 +1163,7 @@ const wideC10 = {
     } else if (value.length > 100) {
       issues.push({
         code: 'TOO_BIG',
-        message: 'String must contain at most 100 character(s)',
+        message: 'String is too long',
         path: [...parentPath, key],
       });
     }
@@ -1173,7 +1185,7 @@ const wideD2 = {
     } else if (value.length < 1) {
       issues.push({
         code: 'TOO_SMALL',
-        message: 'String must contain at least 1 character(s)',
+        message: 'String is too short',
         path: [...parentPath, key],
       });
     }
@@ -1235,7 +1247,7 @@ const wideD8 = {
     if (value !== 'x' && value !== 'y' && value !== 'z') {
       issues.push({
         code: 'INVALID_VALUE',
-        message: 'Expected one of "x", "y", "z"',
+        message: 'Value matches no enum option',
         path: [...parentPath, key],
       });
     }
@@ -1245,7 +1257,11 @@ const wideD8 = {
 const wideD9 = {
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
     if (!Object.is(value, 9)) {
-      issues.push({ code: 'INVALID_VALUE', message: 'Expected 9', path: [...parentPath, key] });
+      issues.push({
+        code: 'INVALID_VALUE',
+        message: 'Value does not match the literal',
+        path: [...parentPath, key],
+      });
     }
     return value;
   },
@@ -1257,7 +1273,7 @@ const wideD10 = {
     } else if (value.length > 100) {
       issues.push({
         code: 'TOO_BIG',
-        message: 'String must contain at most 100 character(s)',
+        message: 'String is too long',
         path: [...parentPath, key],
       });
     }
@@ -1279,7 +1295,7 @@ const wideE2 = {
     } else if (value.length < 1) {
       issues.push({
         code: 'TOO_SMALL',
-        message: 'String must contain at least 1 character(s)',
+        message: 'String is too short',
         path: [...parentPath, key],
       });
     }
@@ -1341,7 +1357,7 @@ const wideE8 = {
     if (value !== 'x' && value !== 'y' && value !== 'z') {
       issues.push({
         code: 'INVALID_VALUE',
-        message: 'Expected one of "x", "y", "z"',
+        message: 'Value matches no enum option',
         path: [...parentPath, key],
       });
     }
@@ -1351,7 +1367,11 @@ const wideE8 = {
 const wideE9 = {
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
     if (!Object.is(value, 9)) {
-      issues.push({ code: 'INVALID_VALUE', message: 'Expected 9', path: [...parentPath, key] });
+      issues.push({
+        code: 'INVALID_VALUE',
+        message: 'Value does not match the literal',
+        path: [...parentPath, key],
+      });
     }
     return value;
   },
@@ -1363,7 +1383,7 @@ const wideE10 = {
     } else if (value.length > 100) {
       issues.push({
         code: 'TOO_BIG',
-        message: 'String must contain at most 100 character(s)',
+        message: 'String is too long',
         path: [...parentPath, key],
       });
     }
@@ -1680,7 +1700,7 @@ const moneyAmount = {
       if (value < 0) {
         issues.push({
           code: 'TOO_SMALL',
-          message: 'Number must be greater than or equal to 0',
+          message: 'Number is too small',
           path: [...parentPath, key],
         });
       }
@@ -1694,7 +1714,7 @@ const moneyCurrency = {
     if (value !== 'CZK' && value !== 'EUR' && value !== 'USD') {
       issues.push({
         code: 'INVALID_VALUE',
-        message: 'Expected one of "CZK", "EUR", "USD"',
+        message: 'Value matches no enum option',
         path: [...parentPath, key],
       });
     }
@@ -1735,14 +1755,14 @@ const contactName = {
       if (value.length < 1) {
         issues.push({
           code: 'TOO_SMALL',
-          message: 'String must contain at least 1 character(s)',
+          message: 'String is too short',
           path: [...parentPath, key],
         });
       }
       if (value.length > 128) {
         issues.push({
           code: 'TOO_BIG',
-          message: 'String must contain at most 128 character(s)',
+          message: 'String is too long',
           path: [...parentPath, key],
         });
       }
@@ -1758,7 +1778,7 @@ const contactEmail = {
     } else if (value.length < 3) {
       issues.push({
         code: 'TOO_SMALL',
-        message: 'String must contain at least 3 character(s)',
+        message: 'String is too short',
         path: [...parentPath, key],
       });
     }
@@ -1778,7 +1798,7 @@ const contactPhone = {
       } else if (value.length < 9) {
         issues.push({
           code: 'TOO_SMALL',
-          message: 'String must contain at least 9 character(s)',
+          message: 'String is too short',
           path: [...parentPath, key],
         });
       }
@@ -1827,7 +1847,7 @@ const discountCode = {
     } else if (value.length < 3) {
       issues.push({
         code: 'TOO_SMALL',
-        message: 'String must contain at least 3 character(s)',
+        message: 'String is too short',
         path: [...parentPath, key],
       });
     }
@@ -1899,7 +1919,7 @@ const attributeName = {
     } else if (value.length < 1) {
       issues.push({
         code: 'TOO_SMALL',
-        message: 'String must contain at least 1 character(s)',
+        message: 'String is too short',
         path: [...parentPath, key],
       });
     }
@@ -1943,7 +1963,7 @@ const attribute = {
         if (inputKey !== 'name' && inputKey !== 'value') {
           issues.push({
             code: 'UNRECOGNIZED_KEY',
-            message: `Unrecognized key "${inputKey}"`,
+            message: 'Unrecognized key',
             path: [...path, inputKey],
           });
         }
@@ -1977,14 +1997,14 @@ const lineSku = {
       if (value.length < 4) {
         issues.push({
           code: 'TOO_SMALL',
-          message: 'String must contain at least 4 character(s)',
+          message: 'String is too short',
           path: [...parentPath, key],
         });
       }
       if (value.length > 32) {
         issues.push({
           code: 'TOO_BIG',
-          message: 'String must contain at most 32 character(s)',
+          message: 'String is too long',
           path: [...parentPath, key],
         });
       }
@@ -2008,14 +2028,14 @@ const lineQuantity = {
       if (value < 1) {
         issues.push({
           code: 'TOO_SMALL',
-          message: 'Number must be greater than or equal to 1',
+          message: 'Number is too small',
           path: [...parentPath, key],
         });
       }
       if (value > 999) {
         issues.push({
           code: 'TOO_BIG',
-          message: 'Number must be less than or equal to 999',
+          message: 'Number is too big',
           path: [...parentPath, key],
         });
       }
@@ -2036,7 +2056,7 @@ const lineNote = {
       } else if (value.length > 500) {
         issues.push({
           code: 'TOO_BIG',
-          message: 'String must contain at most 500 character(s)',
+          message: 'String is too long',
           path: [...parentPath, key],
         });
       }
@@ -2098,7 +2118,7 @@ const line = {
         ) {
           issues.push({
             code: 'UNRECOGNIZED_KEY',
-            message: `Unrecognized key "${inputKey}"`,
+            message: 'Unrecognized key',
             path: [...path, inputKey],
           });
         }
@@ -2125,14 +2145,14 @@ const lines = {
       if (output.length < 1) {
         issues.push({
           code: 'TOO_SMALL',
-          message: 'Array must contain at least 1 element(s)',
+          message: 'Array has too few elements',
           path: [...parentPath, key],
         });
       }
       if (output.length > 500) {
         issues.push({
           code: 'TOO_BIG',
-          message: 'Array must contain at most 500 element(s)',
+          message: 'Array has too many elements',
           path: [...parentPath, key],
         });
       }
@@ -2148,7 +2168,7 @@ const refundReason = {
     } else if (value.length < 1) {
       issues.push({
         code: 'TOO_SMALL',
-        message: 'String must contain at least 1 character(s)',
+        message: 'String is too short',
         path: [...parentPath, key],
       });
     }
@@ -2202,7 +2222,7 @@ const paymentMethod = {
     if (value !== 'card' && value !== 'transfer' && value !== 'cash') {
       issues.push({
         code: 'INVALID_VALUE',
-        message: 'Expected one of "card", "transfer", "cash"',
+        message: 'Value matches no enum option',
         path: [...parentPath, key],
       });
     }
@@ -2273,7 +2293,7 @@ const tag = {
     } else if (value.length < 1) {
       issues.push({
         code: 'TOO_SMALL',
-        message: 'String must contain at least 1 character(s)',
+        message: 'String is too short',
         path: [...parentPath, key],
       });
     }
@@ -2297,7 +2317,7 @@ const tags = {
     if (issues.length === issueCount && output.length > 20) {
       issues.push({
         code: 'TOO_BIG',
-        message: 'Array must contain at most 20 element(s)',
+        message: 'Array has too many elements',
         path: [...parentPath, key],
       });
     }
@@ -2377,7 +2397,7 @@ const metadataSource = {
     if (value !== 'web' && value !== 'app' && value !== 'pos') {
       issues.push({
         code: 'INVALID_VALUE',
-        message: 'Expected one of "web", "app", "pos"',
+        message: 'Value matches no enum option',
         path: [...parentPath, key],
       });
     }
@@ -2445,7 +2465,7 @@ const orderId = {
     } else if (value.length !== 36) {
       issues.push({
         code: 'INVALID_LENGTH',
-        message: 'String must contain exactly 36 character(s)',
+        message: 'String has the wrong length',
         path: [...parentPath, key],
       });
     }
@@ -2458,7 +2478,7 @@ const orderKind = {
     if (!Object.is(value, 'order')) {
       issues.push({
         code: 'INVALID_VALUE',
-        message: 'Expected "order"',
+        message: 'Value does not match the literal',
         path: [...parentPath, key],
       });
     }
@@ -2477,7 +2497,7 @@ const orderStatus = {
     ) {
       issues.push({
         code: 'INVALID_VALUE',
-        message: 'Expected one of "new", "paid", "shipped", "delivered", "cancelled"',
+        message: 'Value matches no enum option',
         path: [...parentPath, key],
       });
     }
@@ -2571,7 +2591,7 @@ const order = {
         ) {
           issues.push({
             code: 'UNRECOGNIZED_KEY',
-            message: `Unrecognized key "${inputKey}"`,
+            message: 'Unrecognized key',
             path: [...path, inputKey],
           });
         }
@@ -2671,7 +2691,7 @@ export const complex = new (class {
           ) {
             issues.push({
               code: 'UNRECOGNIZED_KEY',
-              message: `Unrecognized key "${inputKey}"`,
+              message: 'Unrecognized key',
               path: [...path, inputKey],
             });
           }

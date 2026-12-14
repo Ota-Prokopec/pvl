@@ -6,7 +6,6 @@
 import { ARRAY_SCHEMA_ISSUE_MESSAGE, ISSUE_CODE, type ArrayInterpretedSchema } from '@pcvl/schema';
 import type { Schema } from '../schemas/schema.js';
 import { ChainableSchemaEmitter } from './chainableSchemaEmitter.js';
-import { ARRAY_ARGUMENT_MESSAGES } from './consts/argumentMessages.js';
 import type { EmittedCheck } from './types/emittedText.js';
 import type {
   EmitElementPropertyArgs,
@@ -28,7 +27,7 @@ import { emitArgument } from './utils/arguments.js';
 import { emitCheck, emitTypeCheck, emitVariableDeclaration } from './utils/emittedText.js';
 import { composeBlock, js } from './utils/js.js';
 import type { EmitBaseCheckArgs } from './schemaEmitter.js';
-import { emitConstraintIssue, emitDefaultMessage } from '../issue/utils.js';
+import { emitConstraintIssue } from '../issue/utils.js';
 import { CHECK_OPTIONS_TYPE_STRING } from './consts/checkOptions.js';
 import type { Scope } from '../scope.js';
 import type { ArraySchema } from '../schemas/arraySchema.js';
@@ -104,7 +103,7 @@ const min: EmitterMethodOf<ArrayInterpretedSchema['min']> = ({
       code: ISSUE_CODE.TOO_SMALL,
       path: issuePath,
       options,
-      defaultMessage: emitDefaultMessage(ARRAY_ARGUMENT_MESSAGES.min, minLength),
+      defaultMessage: ARRAY_SCHEMA_ISSUE_MESSAGE.min,
     }),
   }),
 });
@@ -120,7 +119,7 @@ const max: EmitterMethodOf<ArrayInterpretedSchema['max']> = ({
       code: ISSUE_CODE.TOO_BIG,
       path: issuePath,
       options,
-      defaultMessage: emitDefaultMessage(ARRAY_ARGUMENT_MESSAGES.max, maxLength),
+      defaultMessage: ARRAY_SCHEMA_ISSUE_MESSAGE.max,
     }),
   }),
 });
@@ -136,7 +135,7 @@ const length: EmitterMethodOf<ArrayInterpretedSchema['length']> = ({
       code: ISSUE_CODE.INVALID_LENGTH,
       path: issuePath,
       options,
-      defaultMessage: emitDefaultMessage(ARRAY_ARGUMENT_MESSAGES.length, exactLength),
+      defaultMessage: ARRAY_SCHEMA_ISSUE_MESSAGE.length,
     }),
   }),
 });
@@ -155,13 +154,11 @@ export class ArraySchemaEmitter extends ChainableSchemaEmitter {
     length: ['number', CHECK_OPTIONS_TYPE_STRING],
   };
 
-  public static override readonly argumentMessages = ARRAY_ARGUMENT_MESSAGES;
-
   /** `!Array.isArray(value)`, reporting `INVALID_TYPE`. */
   public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`!Array.isArray(${value})`,
-      message: ARRAY_SCHEMA_ISSUE_MESSAGE._checkType(),
+      message: ARRAY_SCHEMA_ISSUE_MESSAGE._checkType,
       issuePath,
     });
   }

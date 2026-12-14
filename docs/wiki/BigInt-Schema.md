@@ -6,7 +6,7 @@
 const balance = pvl.bigint().min(0n);
 
 balance.validate(100n); // { value: 100n }
-balance.validate(-1n); // { issues: [{ code: 'TOO_SMALL', message: 'Bigint must be greater than or equal to 0' }] }
+balance.validate(-1n); // { issues: [{ code: 'TOO_SMALL', message: 'Bigint is too small' }] }
 balance.validate(100); // { issues: [{ code: 'INVALID_TYPE', message: 'Expected bigint' }] }
 ```
 
@@ -78,7 +78,7 @@ _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> 
     issues.push({ code: "INVALID_TYPE", message: "Expected bigint", path: path.length > 0 ? path : undefined });
   } else {
     if (value < 0n) {
-      issues.push({ code: "TOO_SMALL", message: "Bigint must be greater than or equal to 0", path: path.length > 0 ? path : undefined });
+      issues.push({ code: "TOO_SMALL", message: "Bigint is too small", path: path.length > 0 ? path : undefined });
     }
   }
   return issues.length > 0 ? { issues } : { value };
@@ -97,10 +97,10 @@ flowchart TD
 
 ## Local Modifiers
 
-| Method                  | Issue code  | Default message                             | Interpreted passes when | Compiled fails when |
-| ----------------------- | ----------- | ------------------------------------------- | ----------------------- | ------------------- |
-| `.min(n, { message }?)` | `TOO_SMALL` | `Bigint must be greater than or equal to n` | `value >= n`            | `value < n`         |
-| `.max(n, { message }?)` | `TOO_BIG`   | `Bigint must be less than or equal to n`    | `value <= n`            | `value > n`         |
+| Method                  | Issue code  | Default message       | Interpreted passes when | Compiled fails when |
+| ----------------------- | ----------- | --------------------- | ----------------------- | ------------------- |
+| `.min(n, { message }?)` | `TOO_SMALL` | `Bigint is too small` | `value >= n`            | `value < n`         |
+| `.max(n, { message }?)` | `TOO_BIG`   | `Bigint is too big`   | `value <= n`            | `value > n`         |
 
 ## Source
 

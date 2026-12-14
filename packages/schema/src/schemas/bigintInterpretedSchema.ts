@@ -7,16 +7,16 @@ import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 
 /**
  * The default message of every Issue `BigintInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
+ * that reports it. Each is a fixed text naming no configured value, which
+ * `@pcvl/compiler` writes into a Compiled Schema as a literal.
  *
  * @internal
  */
 export const BIGINT_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (): string => 'Expected bigint',
-  min: (minValue: bigint): string => `Bigint must be greater than or equal to ${minValue}`,
-  max: (maxValue: bigint): string => `Bigint must be less than or equal to ${maxValue}`,
-} as const;
+  _checkType: 'Expected bigint',
+  min: 'Bigint is too small',
+  max: 'Bigint is too big',
+};
 
 interface BigintInterpretedSchemaKind extends InterpretedSchemaKind<
   BigintInterpretedSchema<unknown, unknown>
@@ -87,7 +87,7 @@ export class BigintInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.TOO_SMALL,
                   path,
-                  options?.message ?? BIGINT_SCHEMA_ISSUE_MESSAGE.min(minValue),
+                  options?.message ?? BIGINT_SCHEMA_ISSUE_MESSAGE.min,
                 ),
               ],
             };
@@ -118,7 +118,7 @@ export class BigintInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.TOO_BIG,
                   path,
-                  options?.message ?? BIGINT_SCHEMA_ISSUE_MESSAGE.max(maxValue),
+                  options?.message ?? BIGINT_SCHEMA_ISSUE_MESSAGE.max,
                 ),
               ],
             };
@@ -155,9 +155,7 @@ export class BigintInterpretedSchema<
   _checkType(value: unknown, path: ReadonlyArray<PropertyKey>): Result<bigint> {
     if (typeof value !== 'bigint') {
       return {
-        issues: [
-          new Issue(ISSUE_CODE.INVALID_TYPE, path, BIGINT_SCHEMA_ISSUE_MESSAGE._checkType()),
-        ],
+        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, BIGINT_SCHEMA_ISSUE_MESSAGE._checkType)],
       };
     }
     return { value };

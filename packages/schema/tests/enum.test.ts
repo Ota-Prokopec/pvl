@@ -72,6 +72,12 @@ describe('pvl.enum()', () => {
     expect(result.issues?.[0]?.path).toBeUndefined();
   });
 
+  it('reports a default message naming no enum option', () => {
+    expect(pvl.enum(['A', 'B']).validate('C').issues?.[0]?.message).toBe(
+      'Value matches no enum option',
+    );
+  });
+
   describe('inherited modifiers', () => {
     it('accepts undefined once .optional() is applied', () => {
       const result = pvl.enum(SYSTEM_ROLE).optional().validate(undefined);

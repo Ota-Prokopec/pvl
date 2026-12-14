@@ -47,6 +47,14 @@ describe('pvl.array()', () => {
   });
 
   describe('.min()/.max()/.length()', () => {
+    it.each([
+      ['.min()', pvl.array(pvl.number()).min(2), [1], 'Array has too few elements'],
+      ['.max()', pvl.array(pvl.number()).max(2), [1, 2, 3], 'Array has too many elements'],
+      ['.length()', pvl.array(pvl.number()).length(2), [1], 'Array has the wrong length'],
+    ])('reports a default %s message naming no configured value', (_, schema, input, message) => {
+      expect(schema.validate(input).issues?.[0]?.message).toBe(message);
+    });
+
     it('accepts the exact min boundary', () => {
       const result = pvl.array(pvl.string()).min(2).validate(['a', 'b']);
       expect(result.issues).toBeUndefined();
@@ -231,7 +239,7 @@ describe('pvl.array()', () => {
     it('validates one item on its own, rejecting an invalid value', () => {
       const schema = pvl.array(pvl.string().min(2).standalone());
       expect(schema.element.validate('a').issues).toEqual([
-        { code: 'TOO_SMALL', message: 'String must contain at least 2 character(s)' },
+        { code: 'TOO_SMALL', message: 'String is too short' },
       ]);
       expect(schema.element.validate(42).issues).toEqual([
         { code: 'INVALID_TYPE', message: 'Expected string' },

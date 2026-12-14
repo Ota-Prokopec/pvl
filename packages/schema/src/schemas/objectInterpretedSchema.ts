@@ -101,15 +101,15 @@ export type StandaloneShape<Shape extends ObjectShape> = {
 
 /**
  * The default message of every Issue `ObjectInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
+ * that reports it. Each is a fixed text naming no configured value, which
+ * `@pcvl/compiler` writes into a Compiled Schema as a literal.
  *
  * @internal
  */
 export const OBJECT_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (): string => 'Expected object',
-  strict: (key: string): string => `Unrecognized key "${key}"`,
-} as const;
+  _checkType: 'Expected object',
+  strict: 'Unrecognized key',
+};
 
 // What `.passthrough()` does to an output type that a modifier may already
 // have widened. Distributive, so `{ … } | undefined` gains the index
@@ -131,7 +131,7 @@ const unknownKeysStrictModifier = (
         new Issue(
           ISSUE_CODE.UNRECOGNIZED_KEY,
           [...path, key],
-          options?.message ?? OBJECT_SCHEMA_ISSUE_MESSAGE.strict(key),
+          options?.message ?? OBJECT_SCHEMA_ISSUE_MESSAGE.strict,
         ),
     );
     return issues.length > 0 ? { issues } : null;
@@ -338,9 +338,7 @@ export class ObjectInterpretedSchema<
         : undefined;
     if (prototype !== Object.prototype && prototype !== null) {
       return {
-        issues: [
-          new Issue(ISSUE_CODE.INVALID_TYPE, path, OBJECT_SCHEMA_ISSUE_MESSAGE._checkType()),
-        ],
+        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, OBJECT_SCHEMA_ISSUE_MESSAGE._checkType)],
       };
     }
 

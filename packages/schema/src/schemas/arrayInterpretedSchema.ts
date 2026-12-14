@@ -26,17 +26,17 @@ export type StandaloneElement<ItemSchema> = ItemSchema extends StandaloneMarker
 
 /**
  * The default message of every Issue `ArrayInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
+ * that reports it. Each is a fixed text naming no configured value, which
+ * `@pcvl/compiler` writes into a Compiled Schema as a literal.
  *
  * @internal
  */
 export const ARRAY_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (): string => 'Expected array',
-  min: (minLength: number): string => `Array must contain at least ${minLength} element(s)`,
-  max: (maxLength: number): string => `Array must contain at most ${maxLength} element(s)`,
-  length: (exactLength: number): string => `Array must contain exactly ${exactLength} element(s)`,
-} as const;
+  _checkType: 'Expected array',
+  min: 'Array has too few elements',
+  max: 'Array has too many elements',
+  length: 'Array has the wrong length',
+};
 
 interface ArrayInterpretedSchemaKind<
   ItemSchema extends Schema<unknown, unknown>,
@@ -149,7 +149,7 @@ export class ArrayInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.TOO_SMALL,
                   path,
-                  options?.message ?? ARRAY_SCHEMA_ISSUE_MESSAGE.min(minLength),
+                  options?.message ?? ARRAY_SCHEMA_ISSUE_MESSAGE.min,
                 ),
               ],
             };
@@ -179,7 +179,7 @@ export class ArrayInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.TOO_BIG,
                   path,
-                  options?.message ?? ARRAY_SCHEMA_ISSUE_MESSAGE.max(maxLength),
+                  options?.message ?? ARRAY_SCHEMA_ISSUE_MESSAGE.max,
                 ),
               ],
             };
@@ -210,7 +210,7 @@ export class ArrayInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.INVALID_LENGTH,
                   path,
-                  options?.message ?? ARRAY_SCHEMA_ISSUE_MESSAGE.length(exactLength),
+                  options?.message ?? ARRAY_SCHEMA_ISSUE_MESSAGE.length,
                 ),
               ],
             };
@@ -222,7 +222,7 @@ export class ArrayInterpretedSchema<
   _checkType(array: unknown, path: ReadonlyArray<PropertyKey>): Result<Output> {
     if (!Array.isArray(array)) {
       return {
-        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, ARRAY_SCHEMA_ISSUE_MESSAGE._checkType())],
+        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, ARRAY_SCHEMA_ISSUE_MESSAGE._checkType)],
       };
     }
 

@@ -7,14 +7,14 @@ import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 
 /**
  * The default message of every Issue `BooleanInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
+ * that reports it. Each is a fixed text naming no configured value, which
+ * `@pcvl/compiler` writes into a Compiled Schema as a literal.
  *
  * @internal
  */
 export const BOOLEAN_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (): string => 'Expected boolean',
-} as const;
+  _checkType: 'Expected boolean',
+};
 
 interface BooleanInterpretedSchemaKind extends InterpretedSchemaKind<
   BooleanInterpretedSchema<unknown, unknown>
@@ -83,9 +83,7 @@ export class BooleanInterpretedSchema<
   _checkType(value: unknown, path: ReadonlyArray<PropertyKey>): Result<boolean> {
     if (typeof value !== 'boolean') {
       return {
-        issues: [
-          new Issue(ISSUE_CODE.INVALID_TYPE, path, BOOLEAN_SCHEMA_ISSUE_MESSAGE._checkType()),
-        ],
+        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, BOOLEAN_SCHEMA_ISSUE_MESSAGE._checkType)],
       };
     }
     return { value };

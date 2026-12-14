@@ -28,7 +28,7 @@ export class BooleanSchemaEmitter extends ChainableSchemaEmitter {
   public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "boolean"`,
-      message: BOOLEAN_SCHEMA_ISSUE_MESSAGE._checkType(),
+      message: BOOLEAN_SCHEMA_ISSUE_MESSAGE._checkType,
       issuePath,
     });
   }

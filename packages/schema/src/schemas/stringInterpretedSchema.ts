@@ -7,18 +7,17 @@ import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 
 /**
  * The default message of every Issue `StringInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
+ * that reports it. Each is a fixed text naming no configured value, which
+ * `@pcvl/compiler` writes into a Compiled Schema as a literal.
  *
  * @internal
  */
 export const STRING_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (): string => 'Expected string',
-  min: (minLength: number): string => `String must contain at least ${minLength} character(s)`,
-  max: (maxLength: number): string => `String must contain at most ${maxLength} character(s)`,
-  length: (exactLength: number): string =>
-    `String must contain exactly ${exactLength} character(s)`,
-} as const;
+  _checkType: 'Expected string',
+  min: 'String is too short',
+  max: 'String is too long',
+  length: 'String has the wrong length',
+};
 
 interface StringInterpretedSchemaKind extends InterpretedSchemaKind<
   StringInterpretedSchema<unknown, unknown>
@@ -82,7 +81,7 @@ export class StringInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.TOO_SMALL,
                   path,
-                  options?.message ?? STRING_SCHEMA_ISSUE_MESSAGE.min(minLength),
+                  options?.message ?? STRING_SCHEMA_ISSUE_MESSAGE.min,
                 ),
               ],
             };
@@ -112,7 +111,7 @@ export class StringInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.TOO_BIG,
                   path,
-                  options?.message ?? STRING_SCHEMA_ISSUE_MESSAGE.max(maxLength),
+                  options?.message ?? STRING_SCHEMA_ISSUE_MESSAGE.max,
                 ),
               ],
             };
@@ -143,7 +142,7 @@ export class StringInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.INVALID_LENGTH,
                   path,
-                  options?.message ?? STRING_SCHEMA_ISSUE_MESSAGE.length(exactLength),
+                  options?.message ?? STRING_SCHEMA_ISSUE_MESSAGE.length,
                 ),
               ],
             };
@@ -183,9 +182,7 @@ export class StringInterpretedSchema<
   _checkType(value: unknown, path: ReadonlyArray<PropertyKey>): Result<string> {
     if (typeof value !== 'string') {
       return {
-        issues: [
-          new Issue(ISSUE_CODE.INVALID_TYPE, path, STRING_SCHEMA_ISSUE_MESSAGE._checkType()),
-        ],
+        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, STRING_SCHEMA_ISSUE_MESSAGE._checkType)],
       };
     }
     return { value };

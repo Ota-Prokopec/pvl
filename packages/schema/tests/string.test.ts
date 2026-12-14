@@ -30,6 +30,14 @@ describe('pvl.string()', () => {
     expect(result.issues?.[0]?.path).toBeUndefined();
   });
 
+  it.each([
+    ['.min()', pvl.string().min(3), 'ab', 'String is too short'],
+    ['.max()', pvl.string().max(3), 'abcd', 'String is too long'],
+    ['.length()', pvl.string().length(3), 'ab', 'String has the wrong length'],
+  ])('reports a default %s message naming no configured value', (_, schema, input, message) => {
+    expect(schema.validate(input).issues?.[0]?.message).toBe(message);
+  });
+
   describe('.min()', () => {
     it('accepts the exact min boundary', () => {
       const result = pvl.string().min(3).validate('abc');

@@ -7,17 +7,17 @@ import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 
 /**
  * The default message of every Issue `NumberInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
+ * that reports it. Each is a fixed text naming no configured value, which
+ * `@pcvl/compiler` writes into a Compiled Schema as a literal.
  *
  * @internal
  */
 export const NUMBER_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (): string => 'Expected number',
-  min: (minValue: number): string => `Number must be greater than or equal to ${minValue}`,
-  max: (maxValue: number): string => `Number must be less than or equal to ${maxValue}`,
-  int: (): string => 'Number must be an integer',
-} as const;
+  _checkType: 'Expected number',
+  min: 'Number is too small',
+  max: 'Number is too big',
+  int: 'Number must be an integer',
+};
 
 interface NumberInterpretedSchemaKind extends InterpretedSchemaKind<
   NumberInterpretedSchema<unknown, unknown>
@@ -86,7 +86,7 @@ export class NumberInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.TOO_SMALL,
                   path,
-                  options?.message ?? NUMBER_SCHEMA_ISSUE_MESSAGE.min(minValue),
+                  options?.message ?? NUMBER_SCHEMA_ISSUE_MESSAGE.min,
                 ),
               ],
             };
@@ -116,7 +116,7 @@ export class NumberInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.TOO_BIG,
                   path,
-                  options?.message ?? NUMBER_SCHEMA_ISSUE_MESSAGE.max(maxValue),
+                  options?.message ?? NUMBER_SCHEMA_ISSUE_MESSAGE.max,
                 ),
               ],
             };
@@ -148,7 +148,7 @@ export class NumberInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.NOT_INTEGER,
                   path,
-                  options?.message ?? NUMBER_SCHEMA_ISSUE_MESSAGE.int(),
+                  options?.message ?? NUMBER_SCHEMA_ISSUE_MESSAGE.int,
                 ),
               ],
             };
@@ -185,9 +185,7 @@ export class NumberInterpretedSchema<
   _checkType(value: unknown, path: ReadonlyArray<PropertyKey>): Result<number> {
     if (typeof value !== 'number' || Number.isNaN(value)) {
       return {
-        issues: [
-          new Issue(ISSUE_CODE.INVALID_TYPE, path, NUMBER_SCHEMA_ISSUE_MESSAGE._checkType()),
-        ],
+        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, NUMBER_SCHEMA_ISSUE_MESSAGE._checkType)],
       };
     }
     return { value };

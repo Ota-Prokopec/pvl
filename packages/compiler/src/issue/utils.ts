@@ -1,9 +1,7 @@
 // How the emitted code reports an Issue: the Issue literal a failed check
-// pushes onto `issues`, its message as a literal, as the field a Compiled
-// Schema's constructor builds a message naming a Runtime Argument into, or as
-// a template literal built around the default message's text, the Issue path
-// of an Issue at the root, and the Gates a `Frame` places: the names of the
-// Issue counts they compare with, and their condition.
+// pushes onto `issues`, its message as a literal, the Issue path of an Issue
+// at the root, and the Gates a `Frame` places: the names of the Issue counts
+// they compare with, and their condition.
 import { upperFirst } from 'lodash-es';
 import {
   replaceEmptyIssueMessage,
@@ -14,7 +12,6 @@ import {
 import type { EmittedIssue } from '../emitters/types/emittedText.js';
 import { js } from '../emitters/utils/js.js';
 import { RuntimeArgument } from '../runtimeArgument/runtimeArgument.js';
-import { MESSAGE_VALUE_PLACEHOLDER } from './consts.js';
 
 /** What {@link emitIssueLiteral} writes an Issue literal from: its code, and its message and path, each as an expression. */
 export type EmitIssueLiteralArgs = {
@@ -28,8 +25,8 @@ export type EmitIssueLiteralArgs = {
  * an `EmittedIssue` is written.
  *
  * ```ts
- * emitIssueLiteral({ code: 'TOO_SMALL', message: 'this.arg0Message', path: '[...path1, "name"]' })
- * // '{ code: "TOO_SMALL", message: this.arg0Message, path: [...path1, "name"] }'
+ * emitIssueLiteral({ code: 'TOO_SMALL', message: '"too short"', path: '[...path1, "name"]' })
+ * // '{ code: "TOO_SMALL", message: "too short", path: [...path1, "name"] }'
  * ```
  */
 const emitIssueLiteral = ({ code, message, path }: EmitIssueLiteralArgs): EmittedIssue => {
@@ -73,7 +70,7 @@ export type EmitConstraintIssueArgs = {
   path: string;
   /** The options of the check that reports it: as written, a Runtime Argument, or none. */
   options: CheckOptions | RuntimeArgument | undefined;
-  /** Its default message, as an expression (`emitDefaultMessage`). */
+  /** Its default message, one of `<SCHEMA>_SCHEMA_ISSUE_MESSAGE`'s texts. */
   defaultMessage: string;
 };
 
@@ -88,10 +85,10 @@ export type EmitConstraintIssueArgs = {
  * ```ts
  * emitConstraintIssue({ code: 'TOO_SMALL', path: '[...path, "name"]', options: { message: 'short' }, defaultMessage })
  * // '{ code: "TOO_SMALL", message: "short", path: [...path, "name"] }'
- * emitConstraintIssue({ code: 'TOO_SMALL', path, options: undefined, defaultMessage: 'this.arg0Message' })
- * // '{ code: "TOO_SMALL", message: this.arg0Message, path: … }'
- * emitConstraintIssue({ code: 'TOO_SMALL', path, options: <the 2nd Runtime Argument>, defaultMessage: '"String must contain at least 3 character(s)"' })
- * // '{ code: "TOO_SMALL", message: (this.arg1?.message ?? "String must contain at least 3 character(s)") || "Invalid type", path: … }'
+ * emitConstraintIssue({ code: 'TOO_SMALL', path, options: undefined, defaultMessage: 'String is too short' })
+ * // '{ code: "TOO_SMALL", message: "String is too short", path: … }'
+ * emitConstraintIssue({ code: 'TOO_SMALL', path, options: <the 2nd Runtime Argument>, defaultMessage: 'String is too short' })
+ * // '{ code: "TOO_SMALL", message: (this.arg1?.message ?? "String is too short") || "Invalid type", path: … }'
  * ```
  */
 export const emitConstraintIssue = ({
@@ -106,58 +103,10 @@ export const emitConstraintIssue = ({
     // `replaceEmptyIssueMessage` there, with the text it replaces an empty one
     // with. The differential test's empty Runtime Argument message keeps the
     // two in step.
-    const message = `(${options.emitReading()}?.message ?? ${defaultMessage}) || ${JSON.stringify(replaceEmptyIssueMessage(''))}`;
+    const message = `(${options.emitReading()}?.message ?? ${JSON.stringify(defaultMessage)}) || ${JSON.stringify(replaceEmptyIssueMessage(''))}`;
     return emitIssueLiteral({ code, message, path });
   }
-  return options?.message === undefined
-    ? emitIssueLiteral({ code, message: defaultMessage, path })
-    : emitIssue({ code, message: options.message, path });
-};
-
-/**
- * A default message from `messageOf`, one of `<SCHEMA>_SCHEMA_ISSUE_MESSAGE`'s
- * functions, as an expression: a literal for a value written as one or for a
- * message naming no value, or, for a Runtime Argument, the field its Compiled
- * Schema's constructor builds the message into. The constructor builds it
- * from its emitter's `argumentMessages`, so `messageOf` must be read from
- * there.
- *
- * ```ts
- * emitDefaultMessage(StringSchemaEmitter.argumentMessages.min, 3)                          // '"String must contain at least 3 character(s)"'
- * emitDefaultMessage(StringSchemaEmitter.argumentMessages.min, <the 1st Runtime Argument>) // 'this.arg0Message'
- * emitDefaultMessage(NUMBER_SCHEMA_ISSUE_MESSAGE.int)                                      // '"Number must be an integer"'
- * ```
- */
-export const emitDefaultMessage = <TValues extends [] | [unknown]>(
-  messageOf: (...values: TValues) => string,
-  // The value is optional exactly when `messageOf` names none.
-  ...values: NoInfer<{ [I in keyof TValues]: TValues[I] | RuntimeArgument }>
-): string => {
-  const [value] = values;
-  return value instanceof RuntimeArgument
-    ? value.emitMessageReading()
-    : JSON.stringify(messageOf(...(values as TValues)));
-};
-
-/**
- * A default message from `messageOf` naming a value only known at runtime,
- * `valueExpression`, as a template literal holding the message's text around
- * it, which writes the value as `@pcvl/schema`'s own template literal does.
- *
- * ```ts
- * emitMessageAroundValue(OBJECT_SCHEMA_ISSUE_MESSAGE.strict, 'key')  // '`Unrecognized key "${key}"`'
- * emitMessageAroundValue(STRING_SCHEMA_ISSUE_MESSAGE.max, 'arg0')    // '`String must contain at most ${arg0} character(s)`'
- * emitMessageAroundValue(NUMBER_SCHEMA_ISSUE_MESSAGE.min, 'arg0')    // '`Number must be greater than or equal to ${arg0}`'
- * ```
- */
-export const emitMessageAroundValue = <TValue>(
-  messageOf: (value: TValue) => string,
-  valueExpression: string,
-): string => {
-  const escapedTexts = messageOf(MESSAGE_VALUE_PLACEHOLDER as unknown as TValue)
-    .split(MESSAGE_VALUE_PLACEHOLDER)
-    .map((text) => text.replaceAll('\\', '\\\\').replaceAll('`', '\\`').replaceAll('${', '\\${'));
-  return `\`${escapedTexts.join(`\${${valueExpression}}`)}\``;
+  return emitIssue({ code, message: options?.message ?? defaultMessage, path });
 };
 
 /**

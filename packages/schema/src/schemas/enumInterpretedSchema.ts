@@ -40,15 +40,14 @@ export type EnumSource = EnumObjectSource | EnumArraySource;
 
 /**
  * The default message of every Issue `EnumInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
+ * that reports it. Each is a fixed text naming no configured value, which
+ * `@pcvl/compiler` writes into a Compiled Schema as a literal.
  *
  * @internal
  */
 export const ENUM_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (members: ReadonlyArray<EnumMember>): string =>
-    `Expected one of ${members.map((enumMember) => Issue.formatIssueMessageValue(enumMember)).join(', ')}`,
-} as const;
+  _checkType: 'Value matches no enum option',
+};
 
 interface EnumInterpretedSchemaKind<Source extends EnumSource> extends InterpretedSchemaKind<
   EnumInterpretedSchema<Source, unknown, unknown>
@@ -100,13 +99,7 @@ export class EnumInterpretedSchema<
   _checkType(value: unknown, path: ReadonlyArray<PropertyKey>): Result<Output> {
     if (!this.members.has(value as EnumMember)) {
       return {
-        issues: [
-          new Issue(
-            ISSUE_CODE.INVALID_VALUE,
-            path,
-            ENUM_SCHEMA_ISSUE_MESSAGE._checkType(Array.from(this.members)),
-          ),
-        ],
+        issues: [new Issue(ISSUE_CODE.INVALID_VALUE, path, ENUM_SCHEMA_ISSUE_MESSAGE._checkType)],
       };
     }
     return { value: value as Output };

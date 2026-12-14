@@ -31,6 +31,13 @@ describe('pvl.number()', () => {
     expect(result.issues?.[0]?.path).toBeUndefined();
   });
 
+  it.each([
+    ['.min()', pvl.number().min(3), 2, 'Number is too small'],
+    ['.max()', pvl.number().max(3), 4, 'Number is too big'],
+  ])('reports a default %s message naming no configured value', (_, schema, input, message) => {
+    expect(schema.validate(input).issues?.[0]?.message).toBe(message);
+  });
+
   describe('.min()', () => {
     it('accepts the exact min boundary', () => {
       const result = pvl.number().min(3).validate(3);
