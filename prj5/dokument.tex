@@ -911,7 +911,7 @@ z~obrázku~\ref{fig:rozpocet}, kde poslední funkce zůstala skutečným volán�
 ale izolovaně neověřoval.
 
 \paragraph{Velmi velká schémata.} Schéma \kod{huge} pořadí obrací. Funkce \kod{_validate} ve V1 má
-95\,845~B bytecodu, tedy 1,56 násobek limitu (obrázek~\ref{fig:bytecode}). Výpis
+95\,845~B bytecodu, tedy 1,56násobek limitu (obrázek~\ref{fig:bytecode}). Výpis
 \kod{--trace-opt} ukazuje, že ji V8 označí jen pro Maglev a~pro TurboFan nikdy. Ve V2 a~V3 má
 kořen jen 335~B a~práci dělají menší funkce, které TurboFan přeloží.
 V1 je proto o~třetinu pomalejší.
@@ -1070,7 +1070,7 @@ a~všech modifikátorů. Oba balíčky jsou publikované na npm jako předběžn
 generovat jednu funkci bez volání. Limity vkládání funkcí (460~B na funkci, 920~B celkem) totiž
 brání tomu, aby V8 rozdělený kód spojil zpět. Pro velmi velká schémata platí opak: funkce nad
 61\,440~B bytecodu se nedostane do TurboFanu a~je asi o~třetinu pomalejší. Rozbor datových typů
-JavaScriptu dal knihovně pravidla, jak hodnoty spolehlivě rozpoznat, tedy přes interní sloty a~ne
+JavaScriptu dal knihovně pravidla, jak hodnoty spolehlivě rozpoznat, tedy přes interní sloty, a~ne
 přes prototyp nebo \kod{typeof}.
 
 \paragraph{Další práce.}
