@@ -45,7 +45,12 @@ export const flat = new (class {
 
   _validate(value: unknown, path: Path): Result<unknown> {
     const issues: Issue[] = [];
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({
         code: 'INVALID_TYPE',
         message: 'Expected object',
@@ -207,7 +212,12 @@ export const flat = new (class {
 
 const nestedLevel5 = {
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({ code: 'INVALID_TYPE', message: 'Expected object', path: [...parentPath, key] });
       return value;
     }
@@ -240,7 +250,12 @@ const nestedLevel5 = {
 const nestedLevel4 = {
   child: nestedLevel5,
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({ code: 'INVALID_TYPE', message: 'Expected object', path: [...parentPath, key] });
       return value;
     }
@@ -276,7 +291,12 @@ const nestedLevel4 = {
 const nestedLevel3 = {
   child: nestedLevel4,
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({ code: 'INVALID_TYPE', message: 'Expected object', path: [...parentPath, key] });
       return value;
     }
@@ -312,7 +332,12 @@ const nestedLevel3 = {
 const nestedLevel2 = {
   child: nestedLevel3,
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({ code: 'INVALID_TYPE', message: 'Expected object', path: [...parentPath, key] });
       return value;
     }
@@ -365,7 +390,12 @@ export const nested = new (class {
 
   _validate(value: unknown, path: Path): Result<unknown> {
     const issues: Issue[] = [];
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({
         code: 'INVALID_TYPE',
         message: 'Expected object',
@@ -410,7 +440,12 @@ export const nested = new (class {
 
 const listItem = {
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({ code: 'INVALID_TYPE', message: 'Expected object', path: [...parentPath, key] });
       return value;
     }
@@ -528,7 +563,12 @@ export const list = new (class {
 
 const address = {
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({ code: 'INVALID_TYPE', message: 'Expected object', path: [...parentPath, key] });
       return value;
     }
@@ -612,7 +652,12 @@ export const reused = new (class {
 
   _validate(value: unknown, path: Path): Result<unknown> {
     const issues: Issue[] = [];
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({
         code: 'INVALID_TYPE',
         message: 'Expected object',
@@ -646,7 +691,12 @@ export const reused = new (class {
 
 const wideC = {
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({ code: 'INVALID_TYPE', message: 'Expected object', path: [...parentPath, key] });
       return value;
     }
@@ -736,7 +786,12 @@ const wideC = {
 const wideB = {
   c: wideC,
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({ code: 'INVALID_TYPE', message: 'Expected object', path: [...parentPath, key] });
       return value;
     }
@@ -827,7 +882,12 @@ const wideB = {
 
 const wideE = {
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({ code: 'INVALID_TYPE', message: 'Expected object', path: [...parentPath, key] });
       return value;
     }
@@ -917,7 +977,12 @@ const wideE = {
 const wideD = {
   e: wideE,
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({ code: 'INVALID_TYPE', message: 'Expected object', path: [...parentPath, key] });
       return value;
     }
@@ -1027,7 +1092,12 @@ export const wide = new (class {
 
   _validate(value: unknown, path: Path): Result<unknown> {
     const issues: Issue[] = [];
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({
         code: 'INVALID_TYPE',
         message: 'Expected object',
@@ -1130,7 +1200,12 @@ export const wide = new (class {
 
 const money = {
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({ code: 'INVALID_TYPE', message: 'Expected object', path: [...parentPath, key] });
       return value;
     }
@@ -1176,7 +1251,12 @@ const money = {
 const contact = {
   address,
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({ code: 'INVALID_TYPE', message: 'Expected object', path: [...parentPath, key] });
       return value;
     }
@@ -1243,7 +1323,12 @@ const contact = {
 const discount = {
   money,
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({ code: 'INVALID_TYPE', message: 'Expected object', path: [...parentPath, key] });
       return value;
     }
@@ -1298,7 +1383,12 @@ const discounts = {
 
 const attribute = {
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({ code: 'INVALID_TYPE', message: 'Expected object', path: [...parentPath, key] });
       return value;
     }
@@ -1361,7 +1451,12 @@ const line = {
   discounts,
   attributes,
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({ code: 'INVALID_TYPE', message: 'Expected object', path: [...parentPath, key] });
       return value;
     }
@@ -1509,7 +1604,12 @@ const lines = {
 const refund = {
   money,
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({ code: 'INVALID_TYPE', message: 'Expected object', path: [...parentPath, key] });
       return value;
     }
@@ -1556,7 +1656,12 @@ const payment = {
   money,
   refunds,
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({ code: 'INVALID_TYPE', message: 'Expected object', path: [...parentPath, key] });
       return value;
     }
@@ -1645,7 +1750,12 @@ const tags = {
 
 const flags = {
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({ code: 'INVALID_TYPE', message: 'Expected object', path: [...parentPath, key] });
       return value;
     }
@@ -1684,7 +1794,12 @@ const flags = {
 const metadata = {
   flags,
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({ code: 'INVALID_TYPE', message: 'Expected object', path: [...parentPath, key] });
       return value;
     }
@@ -1743,7 +1858,12 @@ const order = {
   tags,
   metadata,
   _check(value: unknown, parentPath: Path, key: PropertyKey, issues: Issue[]): unknown {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({ code: 'INVALID_TYPE', message: 'Expected object', path: [...parentPath, key] });
       return value;
     }
@@ -1880,7 +2000,12 @@ export const complex = new (class {
 
   _validate(value: unknown, path: Path): Result<unknown> {
     const issues: Issue[] = [];
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({
         code: 'INVALID_TYPE',
         message: 'Expected object',
@@ -2023,7 +2148,12 @@ export const huge = new (class {
 
   _validate(value: unknown, path: Path): Result<unknown> {
     const issues: Issue[] = [];
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      Array.isArray(value) ||
+      (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype
+    ) {
       issues.push({
         code: 'INVALID_TYPE',
         message: 'Expected object',

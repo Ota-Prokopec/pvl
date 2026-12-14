@@ -326,15 +326,28 @@ const primitiveValue: fc.Arbitrary<unknown> = fc.oneof(
 );
 
 // A primitive, or an object or array a few levels deep built of them, so the
-// nested cases are hit at every depth.
-const { fieldValue } = fc.letrec<{ fieldValue: unknown }>((tie) => ({
-  fieldValue: fc.oneof(
-    { depthSize: 'small', withCrossShrink: true },
-    primitiveValue,
-    fc.dictionary(fc.constantFrom(...KEYS), tie('fieldValue'), { maxKeys: 4 }),
-    fc.array(tie('fieldValue'), { maxLength: 3 }),
-  ),
-}));
+// nested cases are hit at every depth. The constants aren't Plain Objects, and
+// a null-prototype object is, so both sides of the object check are hit too.
+const { fieldValue } = fc.letrec<{ fieldValue: unknown }>((tie) => {
+  const record = fc.dictionary(fc.constantFrom(...KEYS), tie('fieldValue'), { maxKeys: 4 });
+  return {
+    fieldValue: fc.oneof(
+      { depthSize: 'small', withCrossShrink: true },
+      primitiveValue,
+      record,
+      fc.array(tie('fieldValue'), { maxLength: 3 }),
+      fc.constantFrom(
+        new Date(0),
+        new Map(),
+        new (class User {})(),
+        Object.create({ name: 'ada' }) as object,
+        // shortcut: no `Object.setPrototypeOf([], Object.prototype)`, on which the interpreted
+        // pvl.array() throws (no `.entries()`) and the compiled one doesn't; add it once they agree.
+      ),
+      record.map((entries) => Object.assign(Object.create(null) as object, entries)),
+    ),
+  };
+});
 
 const validatedValue: fc.Arbitrary<unknown> = fc.oneof(
   fc.dictionary(fc.constantFrom(...KEYS), fieldValue),

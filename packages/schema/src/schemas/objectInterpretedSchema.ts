@@ -329,7 +329,14 @@ export class ObjectInterpretedSchema<
 
   /** @internal */
   _checkType(value: unknown, path: ReadonlyArray<PropertyKey>): Result<Output> {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    // A Plain Object's prototype is `Object.prototype` or `null`; anything that isn't an
+    // object, or is an array, gets `undefined`, which `getPrototypeOf` never returns.
+    // Read once, so a Proxy's `getPrototypeOf` trap can't answer twice (ADR-0053).
+    const prototype: unknown =
+      typeof value === 'object' && value !== null && !Array.isArray(value)
+        ? Object.getPrototypeOf(value)
+        : undefined;
+    if (prototype !== Object.prototype && prototype !== null) {
       return {
         issues: [
           new Issue(ISSUE_CODE.INVALID_TYPE, path, OBJECT_SCHEMA_ISSUE_MESSAGE._checkType()),

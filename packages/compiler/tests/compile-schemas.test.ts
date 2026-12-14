@@ -42,7 +42,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
 
         _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
           const issues: PvlIssue[] = [];
-          if (typeof value !== "object" || value === null || Array.isArray(value)) {
+          if (typeof value !== "object" || value === null || Array.isArray(value) || (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype) {
             issues.push({ code: "INVALID_TYPE", message: "Expected object", path: path.length > 0 ? path : undefined });
           } else {
             const path1 = path;
@@ -110,7 +110,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
 
           _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
             const issues: PvlIssue[] = [];
-            if (typeof value !== "object" || value === null || Array.isArray(value)) {
+            if (typeof value !== "object" || value === null || Array.isArray(value) || (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype) {
               issues.push({ code: "INVALID_TYPE", message: "Expected object", path: path.length > 0 ? path : undefined });
             } else {
               const path1 = path;
@@ -182,7 +182,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
 
           _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
             const issues: PvlIssue[] = [];
-            if (typeof value !== "object" || value === null || Array.isArray(value)) {
+            if (typeof value !== "object" || value === null || Array.isArray(value) || (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype) {
               issues.push({ code: "INVALID_TYPE", message: "Expected object", path: path.length > 0 ? path : undefined });
             } else {
               const path1 = path;
@@ -539,7 +539,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
 
         _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
           const issues: PvlIssue[] = [];
-          if (typeof value !== "object" || value === null || Array.isArray(value)) {
+          if (typeof value !== "object" || value === null || Array.isArray(value) || (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype) {
             issues.push({ code: "INVALID_TYPE", message: "Expected object", path: path.length > 0 ? path : undefined });
           } else {
             const path1 = path;
@@ -609,7 +609,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
 
         _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
           const issues: PvlIssue[] = [];
-          if (typeof value !== "object" || value === null || Array.isArray(value)) {
+          if (typeof value !== "object" || value === null || Array.isArray(value) || (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype) {
             issues.push({ code: "INVALID_TYPE", message: "Expected object", path: path.length > 0 ? path : undefined });
           } else {
             const path1 = path;
@@ -625,7 +625,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
               const output2: unknown[] = [];
               for (let index2 = 0; index2 < field0.length; index2++) {
                 let element2: unknown = field0[index2];
-                if (typeof element2 !== "object" || element2 === null || Array.isArray(element2)) {
+                if (typeof element2 !== "object" || element2 === null || Array.isArray(element2) || (Object.getPrototypeOf(element2) ?? Object.prototype) !== Object.prototype) {
                   issues.push({ code: "INVALID_TYPE", message: "Expected object", path: [...path2, index2] });
                 } else {
                   const path3 = [...path2, index2];
@@ -1087,7 +1087,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
 
         _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
           const issues: PvlIssue[] = [];
-          if (typeof value !== "object" || value === null || Array.isArray(value)) {
+          if (typeof value !== "object" || value === null || Array.isArray(value) || (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype) {
             issues.push({ code: "INVALID_TYPE", message: "Expected object", path: path.length > 0 ? path : undefined });
           } else {
             const path1 = path;
@@ -1240,7 +1240,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
                 _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
                   const issues: PvlIssue[] = [];
                   if (!((value === undefined))) {
-                    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+                    if (typeof value !== "object" || value === null || Array.isArray(value) || (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype) {
                       issues.push({ code: "INVALID_TYPE", message: "Expected object", path: path.length > 0 ? path : undefined });
                     } else {
                       const path1 = path;
@@ -1317,7 +1317,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
 
           _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
             const issues: PvlIssue[] = [];
-            if (typeof value !== "object" || value === null || Array.isArray(value)) {
+            if (typeof value !== "object" || value === null || Array.isArray(value) || (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype) {
               issues.push({ code: "INVALID_TYPE", message: "Expected object", path: path.length > 0 ? path : undefined });
             } else {
               const path1 = path;
@@ -1342,7 +1342,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
               // address
               let field2 = input1["address"];
               if (!((field2 === undefined))) {
-                if (typeof field2 !== "object" || field2 === null || Array.isArray(field2)) {
+                if (typeof field2 !== "object" || field2 === null || Array.isArray(field2) || (Object.getPrototypeOf(field2) ?? Object.prototype) !== Object.prototype) {
                   issues.push({ code: "INVALID_TYPE", message: "Expected object", path: [...path1, "address"] });
                 } else {
                   const path2 = [...path1, "address"];
@@ -1439,7 +1439,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
         _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
           const issues: PvlIssue[] = [];
           const issueCountBeforeValueValidation = issues.length;
-          if (typeof value !== "object" || value === null || Array.isArray(value)) {
+          if (typeof value !== "object" || value === null || Array.isArray(value) || (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype) {
             issues.push({ code: "INVALID_TYPE", message: "Expected object", path: path.length > 0 ? path : undefined });
           } else {
             const path1 = path;

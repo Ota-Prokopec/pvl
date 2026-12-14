@@ -16,7 +16,7 @@ user.validate({ email: 42, age: 'old' }); // { issues: [INVALID_TYPE at ['email'
 - Every field is checked, even after an earlier one failed, so every problem is reported at once.
 - A key the shape doesn't declare is **stripped** from the output by default. `.strict()` reports it instead, and `.passthrough()` keeps it.
 - An `.optional()` field's key may be left out, and stays left out of the output rather than becoming `key: undefined`.
-- An array or `null` isn't an object here.
+- Only a **plain object** passes: not `null`, not an array, and its prototype is `Object.prototype` or `null` ([ADR-0053](../../docs/adr/0053-pvl-object-accepts-only-plain-objects.md)). A class instance, a `Date`, a `Map` or an `Object.create(proto)` object fails with `INVALID_TYPE`, and so does a plain object from another realm (an iframe, `node:vm`), whose `Object.prototype` is a different object.
 
 ## At a glance
 
@@ -54,12 +54,12 @@ Stripping, `.strict()` and `.passthrough()` each remove the other's step, found 
 
 ### Running it
 
-`_checkType` checks that the value is an object, then calls every field's own `_validate` with the field's key added to the path. Each field runs its whole [pipeline](./Interpreted-Pipeline.md) there: its pre-modifiers, its type check, its post-modifiers.
+`_checkType` checks that the value is a plain object, reading its prototype once, then calls every field's own `_validate` with the field's key added to the path. Each field runs its whole [pipeline](./Interpreted-Pipeline.md) there: its pre-modifiers, its type check, its post-modifiers.
 
 ```mermaid
 flowchart TD
     V["_validate(value, path)"] --> PRE["the object's pre-modifiers:<br/>.optional() .nullable()"]
-    PRE --> TC{"_checkType: typeof value === 'object',<br/>not null, not an array?"}
+    PRE --> TC{"_checkType: a non-null, non-array object<br/>whose prototype, read once,<br/>is Object.prototype or null?"}
     TC -- no --> F["return { issues: [INVALID_TYPE 'Expected object'] }"]
     TC -- yes --> LOOP["for each [key, fieldSchema] of _shape"]
     LOOP --> CHILD["result = fieldSchema._validate(input[key], [...path, key])"]
@@ -94,9 +94,9 @@ flowchart TD
     R["readSchema: pvl.object({ email: …, age: … }).strict()"] --> RFA["ObjectSchema.readFactoryArgument:<br/>each property → readNested"]
     RFA --> S["ObjectSchema<br/>shape: [email: StringSchema (isStandalone),<br/>age: NumberSchema (calls: [optional])]<br/>calls: [strict]"]
     S --> E["ObjectSchemaEmitter"]
-    E --> BC["_emitBaseCheck:<br/>typeof value !== 'object' || value === null || Array.isArray(value)"]
+    E --> BC["_emitBaseCheck:<br/>typeof value !== 'object' || value === null || Array.isArray(value)<br/>|| (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype"]
     E --> CP["_emitCompositeParts"]
-    CP --> LOC["scope.nextCompositeLocals():<br/>input1, output1, path1, issueCount1"]
+    CP --> LOC["scope.nextCompositeLocals():<br/>input1, output1, path1"]
     CP --> DEC["declaration: const input1 = value"]
     CP --> FC["childChecks: per field,<br/>fieldSchema.emitter.emitNestedSchemaChecks<br/>reading input1['email'] at [...path1, 'email']"]
     CP --> OS["outputStatements: const output1 = {};<br/>output1['email'] = field0; …<br/>with .passthrough(): copy undeclared keys"]
@@ -120,11 +120,11 @@ There is no stripping step: the compiled output object is built from the declare
 ```ts
 _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
   const issues: PvlIssue[] = [];
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+  if (typeof value !== "object" || value === null || Array.isArray(value) || (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype) {
     issues.push({ code: "INVALID_TYPE", message: "Expected object", path: path.length > 0 ? path : undefined });
   } else {
     const path1 = path;
-    const issueCount1 = issues.length;
+    const issueCountBeforeValueChildrenValidation = issues.length;
     const input1 = value as Record<string, unknown>;
 
     // email
@@ -146,7 +146,7 @@ _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> 
     if (field1 !== undefined || Object.hasOwn(input1, "age")) {
       output1["age"] = field1;
     }
-    if (issues.length === issueCount1) {
+    if (issues.length === issueCountBeforeValueChildrenValidation) {
       for (const key of Object.keys(input1)) {
         if (key !== "email" && key !== "age") {
           issues.push({ code: "UNRECOGNIZED_KEY", message: `Unrecognized key "${key}"`, path: [...path1, key] });
@@ -161,9 +161,9 @@ _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> 
 
 ```mermaid
 flowchart TD
-    S["issues = []"] --> T{"not an object?"}
+    S["issues = []"] --> T{"not a plain object?"}
     T -- yes --> P1["push INVALID_TYPE"] --> RET
-    T -- "no (else)" --> L["path1 = path; issueCount1 = issues.length;<br/>input1 = value"]
+    T -- "no (else)" --> L["path1 = path; issueCountBeforeValueChildrenValidation = issues.length;<br/>input1 = value"]
     L --> E1{"field0 = input1.email:<br/>not a string?"}
     E1 -- yes --> PE["push INVALID_TYPE at [...path1, 'email']"] --> A1
     E1 -- no --> A1{"field1 = input1.age:<br/>=== undefined?"}
@@ -171,7 +171,7 @@ flowchart TD
     A1 -- no --> A2{"not a number, or NaN?"}
     A2 -- yes --> PA["push INVALID_TYPE at [...path1, 'age']"] --> OUT
     A2 -- no --> OUT["output1 = { email: field0 };<br/>age only if defined or present"]
-    OUT --> G{"issues.length === issueCount1?<br/>every field passed"}
+    OUT --> G{"issues.length === issueCountBeforeValueChildrenValidation?<br/>every field passed"}
     G -- yes --> STR["for each key of input1 not declared:<br/>push UNRECOGNIZED_KEY at [...path1, key]"]
     G -- no --> H
     STR --> H["value = output1"]
@@ -182,11 +182,11 @@ A nested object or array field is inlined the same way, one level deeper, with i
 
 ## Undeclared keys
 
-|                  | Interpreted                                                     | Compiled                                                                 |
-| ---------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| default (strip)  | `_checkType` keeps them, a strip post-modifier copies them away | the output is built from the declared fields only                        |
-| `.strict()`      | a post-modifier reports each one, once every field passed       | a loop over `Object.keys(input1)` behind `issues.length === issueCount1` |
-| `.passthrough()` | no step: `_checkType`'s output keeps them                       | an output statement copies each one onto `output1`                       |
+|                  | Interpreted                                                     | Compiled                                                                                             |
+| ---------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| default (strip)  | `_checkType` keeps them, a strip post-modifier copies them away | the output is built from the declared fields only                                                    |
+| `.strict()`      | a post-modifier reports each one, once every field passed       | a loop over `Object.keys(input1)` behind `issues.length === issueCountBeforeValueChildrenValidation` |
+| `.passthrough()` | no step: `_checkType`'s output keeps them                       | an output statement copies each one onto `output1`                                                   |
 
 A `.refine()` on a `.strict()` object sees the undeclared keys too, interpreted and compiled, so the compiled object copies them onto its output in that case as well.
 
