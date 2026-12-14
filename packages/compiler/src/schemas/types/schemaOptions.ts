@@ -24,6 +24,11 @@ export type ArraySchemaOptions = SchemaOptions & {
   element: Schema;
 };
 
+/** What a SetSchema holds besides what every Schema does. */
+export type SetSchemaOptions = SchemaOptions & {
+  element: Schema;
+};
+
 /** What an EnumSchema holds besides what every Schema does. */
 export type EnumSchemaOptions = SchemaOptions & {
   members: ReadonlyArray<EnumMember>;

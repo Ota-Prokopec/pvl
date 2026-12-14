@@ -255,6 +255,16 @@ describe('type inference', () => {
     expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<number[]>();
   });
 
+  it("infers pvl.set()'s input/output as a Set of the item's types, a transformed item's differing", () => {
+    const schema = pvl.set(pvl.string().transform((value) => value.length));
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<Set<string>>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<Set<number>>();
+    const optional = pvl.object({ tags: pvl.set(pvl.number()).optional() });
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof optional>>().toEqualTypeOf<{
+      tags?: Set<number> | undefined;
+    }>();
+  });
+
   it("infers an array of objects' element type", () => {
     const schema = pvl.array(pvl.object({ name: pvl.string() }));
     expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<{ name: string }[]>();

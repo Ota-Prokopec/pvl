@@ -23,6 +23,7 @@ export const PVL_OBJECT_PROPERTY_NAMES_ENUM = {
   ENUM: 'enum',
   OBJECT: 'object',
   ARRAY: 'array',
+  SET: 'set',
   UNION: 'union',
   COMPILE: 'compile',
 } as const satisfies {

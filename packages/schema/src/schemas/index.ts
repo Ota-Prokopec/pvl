@@ -8,6 +8,7 @@ export * from './enumInterpretedSchema.js';
 export * from './literalInterpretedSchema.js';
 export * from './numberInterpretedSchema.js';
 export * from './objectInterpretedSchema.js';
+export * from './setInterpretedSchema.js';
 export * from './stringInterpretedSchema.js';
 export * from './symbolInterpretedSchema.js';
 export * from './unionInterpretedSchema.js';

@@ -26,4 +26,5 @@
 - [Enum](./Enum-Schema.md)
 - [Object](./Object-Schema.md)
 - [Array](./Array-Schema.md)
+- [Set](./Set-Schema.md)
 - [Union](./Union-Schema.md)

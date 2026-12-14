@@ -13,6 +13,11 @@ describe('pvl.compile()', () => {
     expect(pvl.compile(schema)).toBe(schema);
   });
 
+  it('returns the given set schema unchanged pre-compilation', () => {
+    const schema = pvl.set(pvl.string());
+    expect(pvl.compile(schema)).toBe(schema);
+  });
+
   it('still validates correctly through the normal interpreted path', () => {
     const objectSchema = pvl.compile(pvl.object({ name: pvl.string() }));
     expect(objectSchema.validate({ name: 'Ada' }).issues).toBeUndefined();
@@ -212,6 +217,14 @@ describe('pvl.compile()', () => {
         Schema<string[], string[]> & {
           readonly element: Schema<string, string> & StandaloneMarker;
         }
+      >();
+      expectTypeOf(pvl.compile(pvl.set(pvl.string().standalone()))).toEqualTypeOf<
+        Schema<Set<string>, Set<string>> & {
+          readonly element: Schema<string, string> & StandaloneMarker;
+        }
+      >();
+      expectTypeOf(pvl.compile(pvl.set(pvl.string()))).toEqualTypeOf<
+        Schema<Set<string>, Set<string>>
       >();
     });
   });

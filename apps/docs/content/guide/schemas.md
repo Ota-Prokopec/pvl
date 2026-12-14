@@ -242,6 +242,25 @@ people.element.shape.name.validate(42);
 // { issues: [{ code: 'INVALID_TYPE', ... }] }
 ```
 
+## `set`
+
+Validates every item of a `Set` against one shared item schema.
+
+```ts
+const tags = pvl.set(pvl.string().min(1));
+
+tags.validate(new Set(['a', 'b'])); // { value: Set { 'a', 'b' } }
+tags.validate(new Set(['a', 2])); // { issues: [{ path: [1], code: 'INVALID_TYPE', ... }] }
+```
+
+A value is a Set when it has a Set's internal slot, not when `instanceof Set` holds: a Set from another realm (an iframe, `node:vm`) and a subclass pass, and a `Proxy` of a Set or an object faking `Set.prototype` fail with `INVALID_TYPE` "Expected set".
+
+**Items are independent**, as an array's elements are: every item is checked, and each failure is pathed with the item's position in iteration order, since an item needn't be a property key. A valid Set comes out as a **new** `Set` of each item's output. There is no `.coerce()` and no size constraint; chain `.refine((set) => set.size > 0)` for one. Its `element` holds the item schema when the item is marked [`.standalone()`](#standalone), as an array's does.
+
+::: info Behind the scenes
+[How `set` works](https://github.com/Ota-Prokopec/pvl/wiki/Set-Schema), interpreted and compiled, graphed step by step.
+:::
+
 ## `object`
 
 Validates each declared key against its own field schema.

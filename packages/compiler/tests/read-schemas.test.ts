@@ -181,6 +181,28 @@ describe('ArraySchema', () => {
   });
 });
 
+describe('SetSchema', () => {
+  it('reads its element, through a const', async () => {
+    expect(
+      await compileClassHeads(
+        'const element = pvl.set(pvl.boolean());\nexport const a = pvl.compile(pvl.set(element));',
+      ),
+    ).toEqual([
+      'class PvlCompiledSchema0 implements PvlSchema<Set<Set<boolean>>, Set<Set<boolean>>> {',
+    ]);
+  });
+
+  it('rejects an element that is no Schema, and a missing one', async () => {
+    await expectCompileFailure(
+      "export const a = pvl.compile(pvl.set('a'));\nexport const b = pvl.compile(pvl.set());",
+      [
+        DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
+        DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
+      ],
+    );
+  });
+});
+
 describe('UnionSchema', () => {
   it('reads its members, yet reports UNSUPPORTED_SCHEMA wrapped and nested alike', async () => {
     await expectCompileFailure(

@@ -8,6 +8,7 @@ import { EnumSchema } from './enumSchema.js';
 import { LiteralSchema } from './literalSchema.js';
 import { NumberSchema } from './numberSchema.js';
 import { ObjectSchema } from './objectSchema.js';
+import { SetSchema } from './setSchema.js';
 import type { SchemaClass } from './types/schemaClass.js';
 import { StringSchema } from './stringSchema.js';
 import { SymbolSchema } from './symbolSchema.js';
@@ -24,5 +25,6 @@ export const SCHEMA_CLASS_BY_FACTORY = {
   [PVL_FACTORY_NAMES_ENUM.ENUM]: EnumSchema,
   [PVL_FACTORY_NAMES_ENUM.OBJECT]: ObjectSchema,
   [PVL_FACTORY_NAMES_ENUM.ARRAY]: ArraySchema,
+  [PVL_FACTORY_NAMES_ENUM.SET]: SetSchema,
   [PVL_FACTORY_NAMES_ENUM.UNION]: UnionSchema,
 } satisfies { readonly [Factory in PvlFactoryName]: SchemaClass & { readonly factory: Factory } };

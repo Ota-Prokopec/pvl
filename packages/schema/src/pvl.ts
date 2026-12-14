@@ -9,6 +9,7 @@ import {
 } from './schemas/literalInterpretedSchema.js';
 import { NumberInterpretedSchema } from './schemas/numberInterpretedSchema.js';
 import { ObjectInterpretedSchema, type ObjectShape } from './schemas/objectInterpretedSchema.js';
+import { SetInterpretedSchema } from './schemas/setInterpretedSchema.js';
 import { StringInterpretedSchema } from './schemas/stringInterpretedSchema.js';
 import { SymbolInterpretedSchema } from './schemas/symbolInterpretedSchema.js';
 import { UnionInterpretedSchema, type UnionMembers } from './schemas/unionInterpretedSchema.js';
@@ -181,6 +182,24 @@ export const pvl = {
    */
   array: <Item extends Schema<unknown, unknown>>(item: Item): ArrayInterpretedSchema<Item> =>
     new ArrayInterpretedSchema(item),
+
+  /**
+   * A schema accepting a `Set`, from any realm, whose every item matches
+   * one shared item schema. Every item is checked, each failure pathed with
+   * its iteration index, and a valid Set comes out as a new `Set` of each
+   * item's output.
+   *
+   * @example
+   * ```ts
+   * import { pvl } from '@pcvl/schema';
+   *
+   * const tags = pvl.set(pvl.string());
+   *
+   * tags.validate(new Set(['a', 2])); // { issues: [{ path: [1], code: 'INVALID_TYPE', ... }] }
+   * ```
+   */
+  set: <Item extends Schema<unknown, unknown>>(item: Item): SetInterpretedSchema<Item> =>
+    new SetInterpretedSchema(item),
 
   /**
    * A schema accepting one of a fixed set of values, from either an `as

@@ -2,6 +2,7 @@
 // validating generated inputs as the interpreted path does and typing as
 // `pvl.compile()` does under strict TypeScript.
 import * as path from 'node:path';
+import * as vm from 'node:vm';
 import fc from 'fast-check';
 import { Project, ts } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
@@ -239,6 +240,16 @@ const DIFFERENTIAL_CASES: Readonly<Record<string, string>> = {
   defaultedNarrowedRoot: "pvl.string().refine(isAhoj).default('ahoj')",
   defaultedEnum: "pvl.enum(['A', 'B']).default('B')",
   defaultedLiteral: 'pvl.literal(1n).default(1n)',
+  // A Set is recognised by its [[SetData]] slot, its items pathed by iteration index.
+  setOfStrings: "pvl.set(pvl.string().min(1, { message: 'empty' }))",
+  setOfObjects:
+    'pvl.object({ tags: pvl.set(pvl.object({ name: pvl.string() }).strict()).optional(), list: pvl.array(pvl.set(pvl.number())) })',
+  setOfSets: 'pvl.set(pvl.set(pvl.boolean().nullable()))',
+  transformedSetItems:
+    'pvl.set(pvl.number().coerce().transform((value) => value * 2)).refine((value) => value.size !== 2)',
+  standaloneSetElement: 'pvl.set(pvl.string().min(1).standalone()).nullable()',
+  defaultedSet: "pvl.set(pvl.string()).default(new Set(['a'])).optional()",
+  transformedSet: 'pvl.set(pvl.string().standalone()).transform((value) => [...value].length)',
   importedSchema:
     'pvl.object({ owner: sharedUser, list: pvl.array(sharedUser.nullable()).max(2) })',
 };
@@ -346,6 +357,7 @@ const { fieldValue } = fc.letrec<{ fieldValue: unknown }>((tie) => {
       primitiveValue,
       record,
       fc.array(tie('fieldValue'), { maxLength: 3 }),
+      fc.array(tie('fieldValue'), { maxLength: 3 }).map((items) => new Set(items)),
       fc.constantFrom(
         new Date(0),
         new Map(),
@@ -363,6 +375,7 @@ const validatedValue: fc.Arbitrary<unknown> = fc.oneof(
   fc.dictionary(fc.constantFrom(...KEYS), fieldValue),
   fc.record(Object.fromEntries(KEYS.map((key) => [key, fieldValue])), { requiredKeys: [] }),
   fc.array(fieldValue, { maxLength: 4 }),
+  fc.array(fieldValue, { maxLength: 4 }).map((items) => new Set(items)),
   fc.anything({ withBigInt: true }),
 );
 
@@ -503,6 +516,40 @@ describe('runCompilation(): Compiled Schemas validate as the interpreted path do
         );
       }
     }
+  });
+});
+
+// Values a slot check must tell apart, which the generated ones can't hold:
+// vitest's own comparison reads `.size` off a fake Set a passthrough keeps.
+const SLOT_CHECK_VALUES: ReadonlyArray<unknown> = [
+  vm.runInNewContext('new Set(["a", 1])'),
+  new Proxy(new Set(['a']), {}),
+  Object.create(Set.prototype) as object,
+  new (class Tags extends Set<string> {})(['a']),
+];
+
+describe('runCompilation(): Compiled Schemas recognise a value by its internal slot as the interpreted path does', () => {
+  it('accepts a Set from another realm or a subclass, and rejects a Proxy of one or a fake one', async () => {
+    const { root, payload } = await compileDifferentialFixture();
+    const interpreted = (await import(path.join(root, 'src/schemas/cases.ts'))) as SchemasModule;
+    const compiled = (await import(path.join(root, '.pvl/schemas/cases.ts'))) as SchemasModule;
+
+    expect(payload.diagnostics).toEqual([]);
+    for (const slotValue of SLOT_CHECK_VALUES) {
+      for (const [exportName, value] of [
+        ['setOfStrings', slotValue],
+        ['setOfSets', new Set([slotValue])],
+        ['standaloneSetElement', slotValue],
+        ['setOfObjects', { tags: slotValue, list: [slotValue] }],
+      ] as const) {
+        expect(describeValidation(compiled[exportName]!, value)).toStrictEqual(
+          describeValidation(interpreted[exportName]!, value),
+        );
+      }
+    }
+    expect(describeValidation(compiled.setOfStrings!, SLOT_CHECK_VALUES[1])).toStrictEqual({
+      issues: [{ code: 'INVALID_TYPE', message: 'Expected set', path: undefined }],
+    });
   });
 });
 

@@ -4,7 +4,6 @@
 // in another Schema: one loop with the element's checks inlined into it, a
 // nested object's or array's included.
 import { ARRAY_SCHEMA_ISSUE_MESSAGE, ISSUE_CODE, type ArrayInterpretedSchema } from '@pcvl/schema';
-import type { Schema } from '../schemas/schema.js';
 import { ChainableSchemaEmitter } from './chainableSchemaEmitter.js';
 import { ARRAY_ARGUMENT_MESSAGES } from './consts/argumentMessages.js';
 import type { EmittedCheck } from './types/emittedText.js';
@@ -18,19 +17,15 @@ import type {
   ParameterTypesOf,
   PostModifierStepTable,
 } from './types/methodTables.js';
-import type {
-  CheckingTarget,
-  CompositeLocalVariableNames,
-  SchemaCompositeParts,
-} from './types/schemaParts.js';
+import type { CompositeLocalVariableNames, SchemaCompositeParts } from './types/schemaParts.js';
 import type { EmittedStandaloneProperty } from './types/standaloneProperties.js';
 import { emitArgument } from './utils/arguments.js';
 import { emitCheck, emitTypeCheck, emitVariableDeclaration } from './utils/emittedText.js';
-import { composeBlock, js } from './utils/js.js';
+import { emitElementLoop, emitElementProperty } from './utils/elements.js';
+import { js } from './utils/js.js';
 import type { EmitBaseCheckArgs } from './schemaEmitter.js';
 import { emitConstraintIssue, emitDefaultMessage } from '../issue/utils.js';
 import { CHECK_OPTIONS_TYPE_STRING } from './consts/checkOptions.js';
-import type { Scope } from '../scope.js';
 import type { ArraySchema } from '../schemas/arraySchema.js';
 import type { SchemaTypes, SpelledType } from '../spelledType/types.js';
 import { UNDEFINEDNESS } from '../spelledType/enums.js';
@@ -48,49 +43,6 @@ const spellArrayType = ({ text }: SpelledType): SpelledType => {
     text: `(${text})[]`,
     undefinedness: UNDEFINEDNESS.NEVER,
   };
-};
-
-/** What {@link emitLoop} loops over an array for: its element's Schema, the array at its target, and the array's locals. */
-export type EmitLoopArgs = {
-  elementSchema: Schema;
-  /** The array's target, whose value is looped over. */
-  target: CheckingTarget;
-  locals: CompositeLocalVariableNames;
-  scope: Scope;
-};
-
-/**
- * The loop over the array at `target`, checking every element at its
- * index, each pushed onto the output as it was read, or as its own checks
- * rebuilt it.
- *
- * ```ts
- * emitLoop({ elementSchema: <pvl.string()>, target: Frame.rootCheckingTarget, locals: <locals ending in 1>, scope })
- * // for (let index1 = 0; index1 < value.length; index1++) {
- * //   const element1: unknown = value[index1];
- * //   if (typeof element1 !== "string") { … path: [...path1, index1] … }
- * //   output1.push(element1);
- * // }
- * ```
- */
-const emitLoop = ({ elementSchema, target, locals, scope }: EmitLoopArgs): string => {
-  const { index, element, output, path } = locals;
-  const array = target.value;
-
-  return composeBlock({
-    head: js`for (let ${index} = 0; ${index} < ${array}.length; ${index}++)`,
-    body: [
-      elementSchema.emitter.emitNestedSchemaChecks({
-        schema: elementSchema,
-        value: element,
-        valueType: 'unknown',
-        read: js`${array}[${index}]`,
-        path: js`[...${path}, ${index}]`,
-        scope,
-      }),
-      js`${output}.push(${element});`,
-    ].join('\n'),
-  });
 };
 
 /** `.min(1)` → `value.length < 1`, reporting `TOO_SMALL`. */
@@ -191,7 +143,15 @@ export class ArraySchemaEmitter extends ChainableSchemaEmitter {
       declarations: [
         emitVariableDeclaration({ name: locals.output, type: 'unknown[]', initializer: '[]' }),
       ],
-      childChecks: [emitLoop({ elementSchema: schema.element, target, locals, scope })],
+      childChecks: [
+        emitElementLoop({
+          elementSchema: schema.element,
+          items: target.value,
+          locals,
+          scope,
+          collect: js`${locals.output}.push(${locals.element});`,
+        }),
+      ],
       setsChildrenApart: false,
       outputStatements: [],
     };
@@ -229,18 +189,6 @@ export class ArraySchemaEmitter extends ChainableSchemaEmitter {
     schema: { element },
     className,
   }: EmitElementPropertyArgs<ArraySchema>): EmittedStandaloneProperty | undefined {
-    if (!element.isStandalone) {
-      return undefined;
-    }
-    const elementSchema = element.emitter.emitStandaloneCompiledSchema({
-      schema: element,
-      className: js`${className}_element`,
-    });
-    return {
-      type: js`{ readonly element: ${elementSchema.type} }`,
-      declaration: js`readonly element: ${elementSchema.type};`,
-      // A plain template: `js` would strip the multi-line class's indentation.
-      statement: `this.element = ${elementSchema.expression};`,
-    };
+    return emitElementProperty({ element, className });
   }
 }
