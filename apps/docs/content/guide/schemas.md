@@ -171,6 +171,21 @@ const user = pvl.object({ name: pvl.string(), password: pvl.never().optional() }
 [How `never` works](https://github.com/Ota-Prokopec/pvl/wiki/Never-Schema), interpreted and compiled, graphed step by step.
 :::
 
+## `any`
+
+Accepts every value, with no type check: the escape hatch for a part of your data you don't validate, or the base of a validation you write yourself with [`.refine()`](#refine). Despite the name, its input and output types are `unknown`, never `any`, so the value stays type-checked. A type predicate passed to `.refine()` narrows the output to its type. It has no check methods of its own, and no `.coerce()`.
+
+```ts
+pvl.any().validate(Symbol('id')); // { value: Symbol(id) }
+
+const user = pvl.any().refine((value): value is User => isUser(value)); // outputs User
+const message = pvl.object({ id: pvl.number(), payload: pvl.any() });
+```
+
+::: info Behind the scenes
+[How `any` works](https://github.com/Ota-Prokopec/pvl/wiki/Any-Schema), interpreted and compiled, graphed step by step.
+:::
+
 ## `literal`
 
 Matches exactly one constant value: a `string`, `number`, `boolean` or `bigint`.

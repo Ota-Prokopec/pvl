@@ -1,3 +1,4 @@
+export * from './anyInterpretedSchema.js';
 export * from './arrayInterpretedSchema.js';
 export * from './interpretedSchema.js';
 export * from './schema.js';

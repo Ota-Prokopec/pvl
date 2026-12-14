@@ -29,6 +29,7 @@ import {
   VALIDATE_VALUE_PARAMETER_NAME,
 } from './consts.js';
 import {
+  composeBaseCheckElse,
   composeCompositeStatements,
   groupPreModifierSteps,
   spellCompiledSchemaType,
@@ -43,7 +44,7 @@ import type { RuntimeArgumentParameter } from '../runtimeArgument/types.js';
 import type { CompiledSchema } from '../emitters/types/compiledSchema.js';
 import type { CheckingTarget, SchemaParts } from '../emitters/types/schemaParts.js';
 import type { EmittedStandaloneProperty } from '../emitters/types/standaloneProperties.js';
-import { composeBlock, indentContinuationLines, js } from '../emitters/utils/js.js';
+import { composeBlock, indentContinuationLines, joinStatements, js } from '../emitters/utils/js.js';
 
 /** What {@link Frame.composeChecks} composes: one Schema's parts, emitted at its target. */
 export type ComposeChecksArgs = {
@@ -151,22 +152,21 @@ export class Frame {
         ? postModifierChecks
         : composeCompositeStatements({ target, postModifierChecks, composite });
 
-    const checks =
-      statements.length === 0
-        ? baseCheck
-        : composeBlock({
-            head: `${baseCheck} else`,
-            body: statements.join('\n'),
-          });
+    const checks = composeBaseCheckElse({ baseCheck, statements });
 
+    // An empty body (`pvl.any().optional()`) needs no guard: either way nothing runs.
     const guardedChecks = groupPreModifierSteps({ steps: preModifierSteps }).reduceRight(
-      (body, step) =>
-        'coercion' in step
-          ? [step.coercion, body].join('\n')
+      (body, step) => {
+        if ('coercion' in step) {
+          return joinStatements([step.coercion, body]);
+        }
+        return body === ''
+          ? body
           : composeBlock({
               head: `if (!(${step.conditions.map((condition) => `(${condition})`).join(' || ')}))`,
               body,
-            }),
+            });
+      },
       checks,
     );
     if (transform === undefined) {
@@ -174,14 +174,14 @@ export class Frame {
     }
     // A transform runs after a short-circuit too, but only once nothing failed.
     const issueCount = emitIssueCountBeforeValueValidationName(target.value);
-    return [
+    return joinStatements([
       js`const ${issueCount} = issues.length;`,
       guardedChecks,
       composeBlock({
         head: `if (${emitNoNewIssuesCondition(issueCount)})`,
         body: transform,
       }),
-    ].join('\n');
+    ]);
   }
 
   /**
@@ -319,11 +319,11 @@ export class Frame {
       }),
       composeBlock({
         head: `_validate(${VALIDATE_PARAMETERS}): ${RESULT_TYPE_NAME}<unknown>`,
-        body: [
+        body: joinStatements([
           `const issues: ${ISSUE_CLASS_NAME}[] = [];`,
           Frame.composeChecks({ target: Frame.rootCheckingTarget, parts }),
           VALIDATE_RETURN_STATEMENT,
-        ].join('\n'),
+        ]),
       }),
       // A copy, as `@pcvl/schema`'s own `.standalone()` hands back, with its
       // own fields, the shape or element among them, and the flag set.

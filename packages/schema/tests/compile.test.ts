@@ -23,6 +23,11 @@ describe('pvl.compile()', () => {
     expect(pvl.compile(schema)).toBe(schema);
   });
 
+  it('returns the given any schema unchanged pre-compilation', () => {
+    const schema = pvl.any();
+    expect(pvl.compile(schema)).toBe(schema);
+  });
+
   it('still validates correctly through the normal interpreted path', () => {
     const objectSchema = pvl.compile(pvl.object({ name: pvl.string() }));
     expect(objectSchema.validate({ name: 'Ada' }).issues).toBeUndefined();

@@ -24,6 +24,7 @@
 - [Symbol](./Symbol-Schema.md)
 - [Date](./Date-Schema.md)
 - [Never](./Never-Schema.md)
+- [Any](./Any-Schema.md)
 - [Literal](./Literal-Schema.md)
 - [Enum](./Enum-Schema.md)
 - [Object](./Object-Schema.md)

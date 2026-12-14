@@ -23,7 +23,8 @@ export type SchemaEmitter = typeof Emitter & {
   /**
    * The base check of `schema` at `target`: its type check, as a
    * statement, reading `schema` only when the check needs the factory's
-   * argument (`pvl.literal('a')`).
+   * argument (`pvl.literal('a')`), or `undefined` for a Schema with no type
+   * check, which accepts every value (`pvl.any()`).
    *
    * ```ts
    * StringSchemaEmitter._emitBaseCheck({ schema, target: { value: 'field0', path, issuePath } })
@@ -33,5 +34,5 @@ export type SchemaEmitter = typeof Emitter & {
   // A method, not a function-typed property, so an Emitter's own may take
   // the Schema subclass it compiles (`EmitBaseCheckArgs<EnumSchema>`), as
   // an override of every other hook does.
-  _emitBaseCheck(args: EmitBaseCheckArgs): EmittedCheck;
+  _emitBaseCheck(args: EmitBaseCheckArgs): EmittedCheck | undefined;
 };

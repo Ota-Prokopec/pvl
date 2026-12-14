@@ -283,6 +283,18 @@ const DIFFERENTIAL_CASES: Readonly<Record<string, string>> = {
   defaultedMap: "pvl.map(pvl.string(), pvl.number()).default(new Map([['a', 1]])).optional()",
   transformedMap:
     'pvl.map(pvl.string().standalone(), pvl.number()).transform((value) => value.size)',
+  // `pvl.any()` has no base check, so its Modifiers run on every value, typed `unknown`.
+  rootAny: 'pvl.any()',
+  anyModifiers: [
+    'pvl.object({',
+    '  data: pvl.any(),',
+    '  list: pvl.array(pvl.any().optional()).max(2),',
+    "  name: pvl.any().nullable().refine((value) => value !== 'user', { message: 'user' }).transform((value) => typeof value),",
+    "  kind: pvl.any().default('none'),",
+    '})',
+  ].join('\n'),
+  narrowedAny:
+    "pvl.any().refine((value): value is string => typeof value === 'string').refine(isNotUser).optional()",
   importedSchema:
     'pvl.object({ owner: sharedUser, list: pvl.array(sharedUser.nullable()).max(2) })',
 };

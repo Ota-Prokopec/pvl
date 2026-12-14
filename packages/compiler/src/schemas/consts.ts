@@ -1,6 +1,7 @@
 // The map from each `pvl.*` factory to the Schema subclass that reads it,
 // which imports every subclass, so `readSchema.ts` loads them all through it.
 import { PVL_FACTORY_NAMES_ENUM, type PvlFactoryName } from '@pcvl/schema';
+import { AnySchema } from './anySchema.js';
 import { ArraySchema } from './arraySchema.js';
 import { BigintSchema } from './bigintSchema.js';
 import { BooleanSchema } from './booleanSchema.js';
@@ -25,6 +26,7 @@ export const SCHEMA_CLASS_BY_FACTORY = {
   [PVL_FACTORY_NAMES_ENUM.BIGINT]: BigintSchema,
   [PVL_FACTORY_NAMES_ENUM.SYMBOL]: SymbolSchema,
   [PVL_FACTORY_NAMES_ENUM.NEVER]: NeverSchema,
+  [PVL_FACTORY_NAMES_ENUM.ANY]: AnySchema,
   [PVL_FACTORY_NAMES_ENUM.DATE]: DateSchema,
   [PVL_FACTORY_NAMES_ENUM.LITERAL]: LiteralSchema,
   [PVL_FACTORY_NAMES_ENUM.ENUM]: EnumSchema,

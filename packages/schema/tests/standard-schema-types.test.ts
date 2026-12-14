@@ -108,6 +108,23 @@ describe('type inference', () => {
     expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<string | undefined>();
   });
 
+  it("infers pvl.any()'s input/output as unknown, never any, through its Shared Modifiers", () => {
+    const schema = pvl.any().optional().nullable().default(1);
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<unknown>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<unknown>();
+  });
+
+  it("narrows pvl.any()'s output to a .refine() type predicate's type, its input staying unknown", () => {
+    const schema = pvl.any().refine((value): value is { name: string } => value !== null);
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<unknown>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<{ name: string }>();
+
+    const transformed = pvl.any().transform((value) => typeof value);
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof transformed>>().toEqualTypeOf<
+      'string' | 'number' | 'bigint' | 'boolean' | 'symbol' | 'undefined' | 'object' | 'function'
+    >();
+  });
+
   it("infers pvl.date()'s input/output as Date, its coerced input as unknown", () => {
     const schema = pvl.date().min(new Date(0)).exact(new Date(0)).nullable();
     expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<Date | null>();

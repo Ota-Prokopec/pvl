@@ -1,3 +1,4 @@
+import { AnyInterpretedSchema } from './schemas/anyInterpretedSchema.js';
 import { ArrayInterpretedSchema } from './schemas/arrayInterpretedSchema.js';
 import type { Schema, StandaloneMarkerOf } from './schemas/schema.js';
 import { BigintInterpretedSchema } from './schemas/bigintInterpretedSchema.js';
@@ -155,6 +156,22 @@ export const pvl = {
    * ```
    */
   never: (): NeverInterpretedSchema => new NeverInterpretedSchema(),
+
+  /**
+   * A schema accepting every value, with no type check: build a validation
+   * of your own on it with `.refine()`. Its Input and Output are `unknown`,
+   * never `any`, and a type predicate passed to `.refine()` narrows the
+   * Output to its type.
+   *
+   * @example
+   * ```ts
+   * import { pvl } from '@pcvl/schema';
+   *
+   * pvl.any().validate(Symbol('id')); // { value: Symbol(id) }
+   * pvl.any().refine((value): value is string => typeof value === 'string'); // Output: string
+   * ```
+   */
+  any: (): AnyInterpretedSchema => new AnyInterpretedSchema(),
 
   /**
    * A schema accepting a valid JavaScript `Date`, from any realm, recognised
