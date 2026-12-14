@@ -8,7 +8,7 @@ export const defaultConfig = {
   include: ['src/schemas/**/*.ts'],
   rootDir: 'src',
   destination: '.pvl',
-  noEmit: false,
+  emit: true,
   tty: true,
   strict: false,
   json: false,

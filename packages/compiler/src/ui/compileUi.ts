@@ -15,7 +15,7 @@ import type { CompilationProgress } from './types.js';
  * phase, `drawDiagnostic` draws one diagnostic, `finish` closes the frame.
  *
  * ```ts
- * const ui = CompileUi.start({ json: false, tty: true, noEmit: false }, { cwd, stdout, stderr }); // ┌  pvl compile
+ * const ui = CompileUi.start({ json: false, tty: true, emit: true }, { cwd, stdout, stderr }); // ┌  pvl compile
  * ui?.onProgress('scanning'); // ◇  Scanning
  * ui?.drawDiagnostic(diagnostic); // ■  error PARSE_FAILED: …
  * ui?.finish(payload); // └  📁 Written to .pvl
@@ -23,11 +23,11 @@ import type { CompilationProgress } from './types.js';
  */
 export class CompileUi {
   private readonly cliOptions: CliOptions;
-  private readonly noEmit: boolean;
+  private readonly emit: boolean;
 
-  private constructor(options: CliOptions, noEmit: boolean) {
+  private constructor(options: CliOptions, emit: boolean) {
     this.cliOptions = options;
-    this.noEmit = noEmit;
+    this.emit = emit;
     intro('pvl compile', { output: options.stdout });
   }
 
@@ -36,10 +36,10 @@ export class CompileUi {
    * `tty: false` asks for the plain output.
    */
   public static start(
-    settings: Pick<PvlConfig, 'json' | 'tty' | 'noEmit'>,
+    settings: Pick<PvlConfig, 'json' | 'tty' | 'emit'>,
     options: CliOptions,
   ): CompileUi | undefined {
-    return settings.json || !settings.tty ? undefined : new CompileUi(options, settings.noEmit);
+    return settings.json || !settings.tty ? undefined : new CompileUi(options, settings.emit);
   }
 
   /** Draws the phase the run is entering. */
@@ -64,7 +64,7 @@ export class CompileUi {
       outro(`📁 Written to ${path.relative(cwd, destination) || '.'}${warned}`, { output: stdout });
       return;
     }
-    if (this.noEmit && errors === 0) {
+    if (!this.emit && errors === 0) {
       outro(`✅ No errors. Nothing written (--no-emit)${warned}`, { output: stdout });
       return;
     }

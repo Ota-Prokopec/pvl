@@ -10,7 +10,7 @@ const CONFIG_KEYS = {
   include: true,
   rootDir: true,
   destination: true,
-  noEmit: true,
+  emit: true,
   tty: true,
   strict: true,
   json: true,
@@ -32,6 +32,11 @@ describe('json-schema.json', () => {
             "description": "The Destination Directory to write, relative to this file. Unset, it is .pvl, which also gets a .gitignore. The compiler only replaces a directory it wrote itself.",
             "type": "string",
           },
+          "emit": {
+            "default": true,
+            "description": "Writes the Destination Directory; false runs every check and writes nothing, as --no-emit does.",
+            "type": "boolean",
+          },
           "include": {
             "default": [
               "src/schemas/**/*.ts",
@@ -45,11 +50,6 @@ describe('json-schema.json', () => {
           "json": {
             "default": false,
             "description": "Prints the result of pvl compile as JSON on stdout, as --json does.",
-            "type": "boolean",
-          },
-          "noEmit": {
-            "default": false,
-            "description": "Runs every check and writes nothing, as --no-emit does.",
             "type": "boolean",
           },
           "rootDir": {
@@ -82,18 +82,18 @@ describe('json-schema.json', () => {
   });
 
   it('has the defaults the compiler runs with', () => {
-    const { include, rootDir, noEmit, tty, strict, json } = configJsonSchema.properties;
+    const { include, rootDir, emit, tty, strict, json } = configJsonSchema.properties;
     expect([
       include.default,
       rootDir.default,
-      noEmit.default,
+      emit.default,
       tty.default,
       strict.default,
       json.default,
     ]).toEqual([
       defaultConfig.include,
       defaultConfig.rootDir,
-      defaultConfig.noEmit,
+      defaultConfig.emit,
       defaultConfig.tty,
       defaultConfig.strict,
       defaultConfig.json,

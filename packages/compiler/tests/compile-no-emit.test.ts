@@ -1,4 +1,4 @@
-// `runCompilation()` under `noEmit`: the same diagnostics as a writing run,
+// `runCompilation()` under `emit: false`: the same diagnostics as a writing run,
 // and nothing on disk changed.
 import * as fsPromises from 'node:fs/promises';
 import * as path from 'node:path';
@@ -77,7 +77,7 @@ const CASES: ReadonlyArray<{ name: string; files: FixtureFiles; writtenBefore?: 
   },
 ];
 
-describe('runCompilation(): noEmit', () => {
+describe('runCompilation(): emit: false', () => {
   it.each(CASES)(
     '$name: changes nothing on disk and reports what a writing run reports',
     async ({ files, writtenBefore }) => {
@@ -87,7 +87,7 @@ describe('runCompilation(): noEmit', () => {
       }
       const before = await snapshotTree(root);
 
-      const payload = await compileProject({ cwd: root, overrides: { noEmit: true } });
+      const payload = await compileProject({ cwd: root, overrides: { emit: false } });
 
       expect(await snapshotTree(root)).toEqual(before);
       expect(payload.written).toBe(false);
@@ -95,7 +95,7 @@ describe('runCompilation(): noEmit', () => {
       const { diagnostics, settings, destination } = await compileProject({ cwd: root });
       expect(payload).toEqual({
         diagnostics,
-        settings: settings && { ...settings, noEmit: true },
+        settings: settings && { ...settings, emit: false },
         destination,
         written: false,
       });
@@ -103,10 +103,10 @@ describe('runCompilation(): noEmit', () => {
   );
 });
 
-describe('pvlconfig.json: noEmit', () => {
+describe('pvlconfig.json: emit: false', () => {
   it('writes nothing when the config file sets it', async () => {
     const root = await createFixture({
-      'pvlconfig.json': configJson({ noEmit: true }),
+      'pvlconfig.json': configJson({ emit: false }),
       'src/schemas/user.ts': SCHEMA_FILE,
     });
 

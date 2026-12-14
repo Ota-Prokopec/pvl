@@ -81,7 +81,7 @@ export const resolveConfig = async ({
 
   let config: PvlConfigFilePayload = {};
   if (text === undefined) {
-    // `noEmit`, `tty`, `strict` and `json` say how to run, not what to compile, so they don't stand in for a config file.
+    // `emit`, `tty`, `strict` and `json` say how to run, not what to compile, so they don't stand in for a config file.
     const { include, rootDir, destination } = givenOverrides;
     if ((include ?? rootDir ?? destination) === undefined) {
       return {
@@ -105,19 +105,19 @@ export const resolveConfig = async ({
   const baseDirectory = text === undefined ? cwd : path.dirname(file);
 
   // `destination` has no default here: unset, the Destination Directory goes to `defaultConfig.destination`.
-  const rawSettings: PvlConfig = {
+  const settings: PvlConfig = {
     include: givenOverrides.include ?? config.include ?? [...defaultConfig.include],
     rootDir: givenOverrides.rootDir ?? config.rootDir ?? defaultConfig.rootDir,
     destination: givenOverrides.destination ?? config.destination,
-    noEmit: givenOverrides.noEmit ?? config.noEmit ?? defaultConfig.noEmit,
+    emit: givenOverrides.emit ?? config.emit ?? defaultConfig.emit,
     tty: givenOverrides.tty ?? config.tty ?? defaultConfig.tty,
     strict: givenOverrides.strict ?? config.strict ?? defaultConfig.strict,
     json: givenOverrides.json ?? config.json ?? defaultConfig.json,
   };
 
   return {
-    rawSettings,
-    destination: Destination.resolveDestination(baseDirectory, rawSettings),
+    settings,
+    destination: Destination.resolveDestination(baseDirectory, settings),
     baseDirectory,
     isResolved: true,
   };

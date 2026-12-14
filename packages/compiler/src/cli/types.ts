@@ -13,6 +13,4 @@ export type CliOptions = {
 // and only the CLI's own flags are listed here.
 export type CompileFlags = PvlConfigOverrides & {
   config: string | undefined;
-  /** `--no-emit` sets it to `false`, which sets `noEmit`. */
-  emit: boolean | undefined;
 };

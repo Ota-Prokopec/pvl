@@ -58,7 +58,7 @@ type RunCompilationArgs = ResolvedConfig & {
  *    precheck, and stops there when the precheck stops the run;
  * 4. reads each scanned module's `pvl.compile(...)` calls;
  * 5. unless an error fired, compiles every scanned module with `compileAll`
- *    and, unless `noEmit` is set, writes the Destination Directory.
+ *    and, unless `emit` is `false`, writes the Destination Directory.
  *
  * Nothing is written when any error fired, or under `strict` any warning,
  * which then comes back as an error. Problems come back as diagnostics; it
@@ -77,7 +77,7 @@ export const runCompilation = async (args: RunCompilationArgs): Promise<Compilat
   const payload = await runCompilationWithoutPromoting(args);
   // Promoted here, once, so every warning comes back as an error whichever
   // step the run returned from.
-  return args.rawSettings.strict
+  return args.settings.strict
     ? { ...payload, diagnostics: promoteAllDiagnostics(payload.diagnostics) }
     : payload;
 };
@@ -90,25 +90,24 @@ export const runCompilation = async (args: RunCompilationArgs): Promise<Compilat
  *
  * ```ts
  * // src/schemas/setup.ts exports nothing
- * runCompilationWithoutPromoting(config) // rawSettings.strict: false
+ * runCompilationWithoutPromoting(config) // settings.strict: false
  * // { diagnostics: [FILE_EXPORTS_NOTHING, a warning], written: true, … }
- * runCompilationWithoutPromoting(config) // rawSettings.strict: true
+ * runCompilationWithoutPromoting(config) // settings.strict: true
  * // { diagnostics: [FILE_EXPORTS_NOTHING, a warning], written: false, … }
  * ```
  */
 const runCompilationWithoutPromoting = async ({
-  rawSettings,
+  settings,
   baseDirectory,
   destination,
   ui,
 }: RunCompilationArgs): Promise<CompilationOutput> => {
-  const { strict } = rawSettings;
-  const rootDirectory = path.resolve(baseDirectory, rawSettings.rootDir);
+  const rootDirectory = path.resolve(baseDirectory, settings.rootDir);
 
   ui?.onProgress('scanning');
   const [destinationDiagnostics, scanPayload] = await Promise.all([
     DestinationWriter.checkDestination(destination.absolutePath),
-    Scanner.scan({ baseDirectory, include: rawSettings.include, destination }),
+    Scanner.scan({ baseDirectory, include: settings.include, destination }),
   ]);
 
   // What `include` and the destination raise before any file is read.
@@ -116,7 +115,7 @@ const runCompilationWithoutPromoting = async ({
     ...scanPayload.diagnostics,
     ...destinationDiagnostics,
     ...(scanPayload.scannedFilePaths.length === 0
-      ? [createNoInputFilesDiagnostic(rawSettings.include)]
+      ? [createNoInputFilesDiagnostic(settings.include)]
       : []),
   ];
 
@@ -126,7 +125,7 @@ const runCompilationWithoutPromoting = async ({
   if (tsMorphProjectPayload.tsMorphProject === undefined) {
     return {
       diagnostics: [...scanScopeDiagnostics, ...tsMorphProjectPayload.diagnostics],
-      settings: rawSettings,
+      settings,
       destination: destination.absolutePath,
       written: false,
     };
@@ -142,10 +141,10 @@ const runCompilationWithoutPromoting = async ({
   // A precheck that stops the run stops it before any `pvl.compile(...)` call
   // is read. PARSE_FAILED is an error, so past this point every scanned
   // module parsed.
-  if (isRunStoppedBy(precheckDiagnostics, strict)) {
+  if (isRunStoppedBy(precheckDiagnostics, settings.strict)) {
     return {
       diagnostics: [...scanScopeDiagnostics, ...precheckDiagnostics],
-      settings: rawSettings,
+      settings,
       destination: destination.absolutePath,
       written: false,
     };
@@ -160,10 +159,10 @@ const runCompilationWithoutPromoting = async ({
     ...compilations.flatMap((compilation) => compilation.diagnostics),
   ];
 
-  if (isRunStoppedBy(diagnostics, strict)) {
+  if (isRunStoppedBy(diagnostics, settings.strict)) {
     return {
       diagnostics,
-      settings: rawSettings,
+      settings,
       destination: destination.absolutePath,
       written: false,
     };
@@ -171,18 +170,18 @@ const runCompilationWithoutPromoting = async ({
 
   const mirroredFiles = compileAll(compilations);
 
-  if (!rawSettings.noEmit) {
+  if (settings.emit) {
     ui?.onProgress('writing');
   }
-  // Under `noEmit`, the mirrored files are still generated, so a failure there
+  // Under `emit: false`, the mirrored files are still generated, so a failure there
   // surfaces, and are dropped here.
-  const { isWritten, diagnostics: writeDestinationDiagnostics } = rawSettings.noEmit
-    ? { isWritten: false, diagnostics: [] }
-    : await DestinationWriter.writeDestination({ destination, mirroredFiles });
+  const { isWritten, diagnostics: writeDestinationDiagnostics } = settings.emit
+    ? await DestinationWriter.writeDestination({ destination, mirroredFiles })
+    : { isWritten: false, diagnostics: [] };
 
   return {
     diagnostics: [...diagnostics, ...writeDestinationDiagnostics],
-    settings: rawSettings,
+    settings,
     destination: destination.absolutePath,
     written: isWritten,
   };

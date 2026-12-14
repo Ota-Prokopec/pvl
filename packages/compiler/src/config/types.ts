@@ -15,7 +15,7 @@ import type { pvlConfigFilePayloadSchema, pvlConfigSchema } from './configValida
  * import { resolveConfig } from '@pcvl/compiler';
  *
  * const config = await resolveConfig({ cwd: process.cwd() });
- * if (config.isResolved) config.rawSettings.include; // ['src/schemas/**\/*.ts'] unless configured
+ * if (config.isResolved) config.settings.include; // ['src/schemas/**\/*.ts'] unless configured
  * ```
  */
 export type PvlConfig = Required<Omit<InferOutput<typeof pvlConfigSchema>, 'destination'>> & {
@@ -62,7 +62,7 @@ export type PvlConfigOverrides = Partial<PvlConfig>;
  * ```
  */
 export type ResolvedConfig = {
-  rawSettings: PvlConfig;
+  settings: PvlConfig;
   baseDirectory: string;
   destination: Destination;
 };

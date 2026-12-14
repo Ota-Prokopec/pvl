@@ -119,7 +119,7 @@ describe('pvl compile: settings from flags', () => {
       include: ['schemas/*.ts', 'more/*.ts'],
       rootDir: '.',
       destination: 'flag',
-      noEmit: false,
+      emit: true,
       tty: true,
       strict: false,
       json: true,
@@ -138,7 +138,7 @@ describe('pvl compile: settings from flags', () => {
       include: ['src/schemas/**/*.ts'],
       rootDir: 'src',
       destination: 'out',
-      noEmit: false,
+      emit: true,
       tty: true,
       strict: false,
       json: true,
@@ -416,25 +416,6 @@ describe('pvl compile: plain output (--tty false)', () => {
     expect(stderr).toMatch(/^error INVALID_ARGUMENTS: .*destinaton/);
   });
 
-  it.each(['--emit', '--emit=false', '--emit=true'])(
-    'exits non-zero on %s, as only --no-emit is a flag',
-    async (flag) => {
-      const root = await createFixture({ 'src/schemas/user.ts': SCHEMA_FILE });
-
-      const { exitCode, stderr } = await run(root, [
-        'compile',
-        '--destination',
-        'out',
-        flag,
-        '--tty=false',
-      ]);
-
-      expect(exitCode).toBe(1);
-      expect(stderr).toMatch(/^error INVALID_ARGUMENTS: Unknown argument: emit/);
-      expect(await listFixtureFiles(root, 'out')).toBe(undefined);
-    },
-  );
-
   it.each(['--with-types', '--no-with-types', '--watch'])(
     'exits non-zero on the removed %s and writes nothing',
     async (flag) => {
@@ -457,8 +438,8 @@ describe('pvl compile: plain output (--tty false)', () => {
     expect(stdout).toContain('--destination');
     expect(stdout).toContain('--root-dir');
     expect(stdout).toMatch(/--tty [^-]*\[default: true\]/);
-    expect(stdout).toMatch(/--no-emit +Report every diagnostic, write nothing/);
-    expect(stdout).not.toMatch(/ --emit /);
+    expect(stdout).toMatch(/--emit +Write the Destination Directory/);
+    expect(stdout).not.toContain('--no-emit');
     expect(stdout).not.toContain('with-types');
     expect(stdout).not.toContain('--watch');
   });
@@ -663,9 +644,9 @@ describe('pvl compile: warnings', () => {
 });
 
 describe('pvl compile --no-emit', () => {
-  it('closes the progress UI as --no-emit does when the config file sets noEmit', async () => {
+  it('closes the progress UI as --no-emit does when the config file sets emit: false', async () => {
     const root = await createFixture({
-      'pvlconfig.json': configJson({ destination: 'out', noEmit: true }),
+      'pvlconfig.json': configJson({ destination: 'out', emit: false }),
       'src/schemas/user.ts': SCHEMA_FILE,
     });
 

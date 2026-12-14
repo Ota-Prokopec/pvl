@@ -34,7 +34,7 @@ export const runCompile = async (flags: CompileFlags, options: CliOptions): Prom
     include: flags.include,
     rootDir: flags.rootDir,
     destination: flags.destination,
-    noEmit: flags.emit === false ? true : undefined,
+    emit: flags.emit,
     tty: flags.tty,
     strict: flags.strict,
     json: flags.json,
@@ -45,7 +45,7 @@ export const runCompile = async (flags: CompileFlags, options: CliOptions): Prom
   );
   // Settings that don't resolve leave the flags to decide how the run is reported.
   const settings = config.isResolved
-    ? config.rawSettings
+    ? config.settings
     : { ...defaultConfig, ...definedOnlyKeys(overrides) };
   const ui = CompileUi.start(settings, options);
 

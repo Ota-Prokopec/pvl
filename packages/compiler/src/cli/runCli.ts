@@ -23,11 +23,7 @@ export const runCli = async (argv: ReadonlyArray<string>, options: CliOptions): 
     default: { json: false, tty: true },
   });
   let exitCode: number | undefined;
-  // `--no-emit` is the only spelling: yargs reads it as `emit: false`, and its
-  // checks run after the handler, so `--emit` is rejected before yargs runs.
-  let failure: Error | undefined = argv.some((arg) => /^--emit(=|$)/.test(arg))
-    ? new Error('Unknown argument: emit')
-    : undefined;
+  let failure: Error | undefined;
   let output = '';
 
   if (failure === undefined) {
@@ -61,13 +57,11 @@ export const runCli = async (argv: ReadonlyArray<string>, options: CliOptions): 
               defaultDescription: 'false',
               description: 'Treat warnings as errors',
             },
-            // `.strict()` needs it declared, but typed as `--emit` it is rejected above.
-            emit: { type: 'boolean', hidden: true },
-            // Help only: yargs reads `--no-emit` as `emit: false` before it
-            // looks for this name, so the flag is listed as it is typed.
-            'no-emit': {
+            emit: {
               type: 'boolean',
-              description: 'Report every diagnostic, write nothing',
+              defaultDescription: 'true',
+              description:
+                'Write the Destination Directory (false: report every diagnostic, write nothing)',
             },
             json: {
               type: 'boolean',
@@ -110,7 +104,7 @@ export const runCli = async (argv: ReadonlyArray<string>, options: CliOptions): 
         written: false,
       },
       json,
-      ui: CompileUi.start({ json, tty, noEmit: false }, options),
+      ui: CompileUi.start({ json, tty, emit: true }, options),
       stdout: options.stdout,
       stderr: options.stderr,
     });
