@@ -86,19 +86,6 @@ export class Issue implements StandardSchemaV1.Issue {
     this.message = replaceEmptyIssueMessage(message);
     this.path = path.length > 0 ? path : undefined;
   }
-
-  // Static and pure: a schema renders its default message once at
-  // construction, before any `Issue` exists to call it on.
-  /**
-   * Renders a value for a default `Issue` message — strings quoted so an empty
-   * or space-padded one is visible in the message. `JSON.stringify` is avoided
-   * because it throws on `bigint`.
-   *
-   * @internal
-   */
-  static formatIssueMessageValue(value: string | number | boolean | bigint): string {
-    return typeof value === 'string' ? `"${value}"` : String(value);
-  }
 }
 
 /**

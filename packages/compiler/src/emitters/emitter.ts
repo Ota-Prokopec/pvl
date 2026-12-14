@@ -51,9 +51,6 @@ import { emitMethodCall } from './utils/methodCall.js';
 /** For each method an emitter compiles, the TypeScript type of each of its parameters (see `ParameterTypesOf`). */
 type EmitterParameterTypes = Readonly<Partial<Record<string, ReadonlyArray<string>>>>;
 
-/** For each method whose default message names its first argument, that message (see `ArgumentMessagesOf`). */
-type EmitterArgumentMessages = Readonly<Partial<Record<string, (value: never) => string>>>;
-
 /** What {@link Emitter.emitPreModifierSteps} emits its pre-modifiers' parts for: a Schema at the target it checks. */
 type EmitPreModifierStepsArgs = {
   schema: Schema;
@@ -132,16 +129,6 @@ export abstract class Emitter {
    * arguments overrides it.
    */
   public static readonly parameterTypes: EmitterParameterTypes = {};
-
-  /**
-   * For each method this emitter compiles whose default message names its
-   * first argument, that message, which a Compiled Schema's constructor
-   * builds once for a Runtime Argument passed there. The method's own check
-   * reads its message from here too (`emitDefaultMessage`), so the two can't
-   * disagree. A subclass whose Constraints' messages name their bound
-   * overrides it.
-   */
-  public static readonly argumentMessages: EmitterArgumentMessages = {};
 
   /**
    * Every part of `schema`'s checks at `target`, for its Frame to compose:

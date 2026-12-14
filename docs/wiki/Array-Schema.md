@@ -7,7 +7,7 @@ const tags = pvl.array(pvl.string().min(1)).max(5);
 
 tags.validate(['a', 'b']); // { value: ['a', 'b'] }
 tags.validate(['a', '', 42]); // { issues: [TOO_SMALL at [1], INVALID_TYPE at [2]] }
-tags.validate(['a', 'b', 'c', 'd', 'e', 'f']); // { issues: [TOO_BIG 'Array must contain at most 5 element(s)'] }
+tags.validate(['a', 'b', 'c', 'd', 'e', 'f']); // { issues: [TOO_BIG 'Array has too many elements'] }
 ```
 
 Every element is checked, even after an earlier one failed. The array's own Constraints run only once every element passed.
@@ -93,14 +93,14 @@ _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> 
         issues.push({ code: "INVALID_TYPE", message: "Expected string", path: [...path1, index1] });
       } else {
         if (element1.length < 1) {
-          issues.push({ code: "TOO_SMALL", message: "String must contain at least 1 character(s)", path: [...path1, index1] });
+          issues.push({ code: "TOO_SMALL", message: "String is too short", path: [...path1, index1] });
         }
       }
       output1.push(element1);
     }
     if (issues.length === issueCount1) {
       if (output1.length > 5) {
-        issues.push({ code: "TOO_BIG", message: "Array must contain at most 5 element(s)", path: path.length > 0 ? path : undefined });
+        issues.push({ code: "TOO_BIG", message: "Array has too many elements", path: path.length > 0 ? path : undefined });
       }
     }
     value = output1;
@@ -159,11 +159,11 @@ The array's own `_validate` never calls `element`: its checks are inlined in the
 
 ## Local Modifiers
 
-| Method                     | Issue code       | Default message                            | Interpreted passes when | Compiled fails when    |
-| -------------------------- | ---------------- | ------------------------------------------ | ----------------------- | ---------------------- |
-| `.min(n, { message }?)`    | `TOO_SMALL`      | `Array must contain at least n element(s)` | `value.length >= n`     | `output1.length < n`   |
-| `.max(n, { message }?)`    | `TOO_BIG`        | `Array must contain at most n element(s)`  | `value.length <= n`     | `output1.length > n`   |
-| `.length(n, { message }?)` | `INVALID_LENGTH` | `Array must contain exactly n element(s)`  | `value.length === n`    | `output1.length !== n` |
+| Method                     | Issue code       | Default message               | Interpreted passes when | Compiled fails when    |
+| -------------------------- | ---------------- | ----------------------------- | ----------------------- | ---------------------- |
+| `.min(n, { message }?)`    | `TOO_SMALL`      | `Array has too few elements`  | `value.length >= n`     | `output1.length < n`   |
+| `.max(n, { message }?)`    | `TOO_BIG`        | `Array has too many elements` | `value.length <= n`     | `output1.length > n`   |
+| `.length(n, { message }?)` | `INVALID_LENGTH` | `Array has the wrong length`  | `value.length === n`    | `output1.length !== n` |
 
 ## Source
 

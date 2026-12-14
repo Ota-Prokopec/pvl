@@ -39,7 +39,7 @@ pvl.object({ extra: pvl.string() }).passthrough();
 
 ## Custom messages only on Modifiers that report an `Issue`
 
-No factory and no schema constructor takes options; every type-check message is a fixed default ([ADR-0019](../../adr/0019-factories-take-no-options.md)). A trailing `{ message }` (`CheckOptions`) exists only on the Modifiers that report an `Issue` of their own — the Constraints, `.refine()` and `object`'s `.strict()` — and is the only custom-message mechanism; there is no global error map in v1.
+No factory and no schema constructor takes options; every type-check message is a fixed default ([ADR-0019](../../adr/0019-factories-take-no-options.md)). A trailing `{ message }` (`CheckOptions`) exists only on the Modifiers that report an `Issue` of their own — the Constraints, `.refine()` and `object`'s `.strict()` — and is the only custom-message mechanism; there is no global error map in v1. Every default message is a fixed text naming no configured value: `.min(3)` reports "String is too short" ([ADR-0054](../../adr/0054-default-messages-name-no-configured-value-and-compile-to-plain-literals.md)).
 
 ```ts
 pvl.string().min(3, { message: 'must be at least 3 characters' });

@@ -23,7 +23,7 @@ export class EnumSchemaEmitter extends ChainableSchemaEmitter {
   }: EmitBaseCheckArgs<EnumSchema>): EmittedCheck {
     return emitTypeCheck({
       failsWhen: members.map((member) => js`${value} !== ${emitLiteral(member)}`).join(' && '),
-      message: ENUM_SCHEMA_ISSUE_MESSAGE._checkType(members),
+      message: ENUM_SCHEMA_ISSUE_MESSAGE._checkType,
       issuePath,
       issueCode: ISSUE_CODE.INVALID_VALUE,
     });

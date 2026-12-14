@@ -9,6 +9,12 @@ describe('pvl.literal()', () => {
     expect(result.value).toBe('OWNER');
   });
 
+  it('reports a default message naming no expected literal', () => {
+    expect(pvl.literal('OWNER').validate('MEMBER').issues?.[0]?.message).toBe(
+      'Value does not match the literal',
+    );
+  });
+
   it('rejects a different string', () => {
     const result = pvl.literal('OWNER').validate('MEMBER');
     expect(result.issues).toBeDefined();

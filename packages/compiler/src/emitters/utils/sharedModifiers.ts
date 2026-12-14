@@ -71,7 +71,7 @@ export const refine: EmitterMethodOf<ChainableInterpretedSchema['refine']> = ({
       code: ISSUE_CODE.CUSTOM,
       path: issuePath,
       options,
-      defaultMessage: JSON.stringify(replaceEmptyIssueMessage(undefined)),
+      defaultMessage: replaceEmptyIssueMessage(undefined),
     }),
   }),
 });

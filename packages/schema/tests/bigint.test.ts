@@ -21,6 +21,13 @@ describe('pvl.bigint()', () => {
     expect(result.issues?.[0]?.path).toBeUndefined();
   });
 
+  it.each([
+    ['.min()', pvl.bigint().min(3n), 2n, 'Bigint is too small'],
+    ['.max()', pvl.bigint().max(3n), 4n, 'Bigint is too big'],
+  ])('reports a default %s message naming no configured value', (_, schema, input, message) => {
+    expect(schema.validate(input).issues?.[0]?.message).toBe(message);
+  });
+
   describe('.min()', () => {
     it('accepts the exact min boundary', () => {
       const result = pvl.bigint().min(3n).validate(3n);

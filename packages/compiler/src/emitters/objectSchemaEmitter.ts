@@ -41,7 +41,7 @@ import {
 } from './utils/emittedText.js';
 import { composeBlock, js } from './utils/js.js';
 import type { EmitBaseCheckArgs } from './schemaEmitter.js';
-import { emitConstraintIssue, emitMessageAroundValue } from '../issue/utils.js';
+import { emitConstraintIssue } from '../issue/utils.js';
 import { CHECK_OPTIONS_TYPE_STRING } from './consts/checkOptions.js';
 import type { Scope } from '../scope.js';
 import { PVL_SCHEMA_MODIFIER_METHOD_NAMES_ENUM } from '@pcvl/schema';
@@ -86,13 +86,12 @@ const emitKeyValueNotInluded = (declaredKeys: ReadonlyArray<string>): string => 
 };
 
 /**
- * The UNRECOGNIZED_KEY Issue for the runtime `key`. Its default message names
- * the key, so it is built at runtime around the literal text of
- * `OBJECT_SCHEMA_ISSUE_MESSAGE.strict`; `options` passed as a Runtime
- * Argument may replace it at runtime.
+ * The UNRECOGNIZED_KEY Issue for the runtime `key`, at the key's path. Its
+ * default message names no key; `options` passed as a Runtime Argument may
+ * replace it at runtime.
  *
  * ```ts
- * { code: "UNRECOGNIZED_KEY", message: `Unrecognized key "${key}"`, path: [...path, key] }
+ * { code: "UNRECOGNIZED_KEY", message: "Unrecognized key", path: [...path, key] }
  * ```
  */
 const emitUnrecognizedKeyIssue = (
@@ -103,7 +102,7 @@ const emitUnrecognizedKeyIssue = (
     code: ISSUE_CODE.UNRECOGNIZED_KEY,
     path: js`[...${path}, key]`,
     options,
-    defaultMessage: emitMessageAroundValue(OBJECT_SCHEMA_ISSUE_MESSAGE.strict, 'key'),
+    defaultMessage: OBJECT_SCHEMA_ISSUE_MESSAGE.strict,
   });
 };
 
@@ -270,7 +269,7 @@ export type UnknownKeysArgs = {
  * ```ts
  * for (const key of Object.keys(input)) {
  *   if (key !== "name") {
- *     issues.push({ code: "UNRECOGNIZED_KEY", message: `Unrecognized key "${key}"`, path: [...path, key] });
+ *     issues.push({ code: "UNRECOGNIZED_KEY", message: "Unrecognized key", path: [...path, key] });
  *   }
  * }
  * ```
@@ -350,7 +349,7 @@ export class ObjectSchemaEmitter extends ChainableSchemaEmitter {
   public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "object" || ${value} === null || Array.isArray(${value}) || (Object.getPrototypeOf(${value}) ?? Object.prototype) !== Object.prototype`,
-      message: OBJECT_SCHEMA_ISSUE_MESSAGE._checkType(),
+      message: OBJECT_SCHEMA_ISSUE_MESSAGE._checkType,
       issuePath,
     });
   }

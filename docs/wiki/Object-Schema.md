@@ -149,7 +149,7 @@ _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> 
     if (issues.length === issueCountBeforeValueChildrenValidation) {
       for (const key of Object.keys(input1)) {
         if (key !== "email" && key !== "age") {
-          issues.push({ code: "UNRECOGNIZED_KEY", message: `Unrecognized key "${key}"`, path: [...path1, key] });
+          issues.push({ code: "UNRECOGNIZED_KEY", message: "Unrecognized key", path: [...path1, key] });
         }
       }
     }
@@ -228,10 +228,10 @@ The parent's own `_validate` still inlines the field's checks: it never calls `s
 
 ## Local Modifiers
 
-| Method                  | Issue code         | Default message            | What it does                                     |
-| ----------------------- | ------------------ | -------------------------- | ------------------------------------------------ |
-| `.strict({ message }?)` | `UNRECOGNIZED_KEY` | `Unrecognized key "<key>"` | Reports each undeclared key, at `[...path, key]` |
-| `.passthrough()`        | none               | none                       | Keeps undeclared keys on the output              |
+| Method                  | Issue code         | Default message    | What it does                                     |
+| ----------------------- | ------------------ | ------------------ | ------------------------------------------------ |
+| `.strict({ message }?)` | `UNRECOGNIZED_KEY` | `Unrecognized key` | Reports each undeclared key, at `[...path, key]` |
+| `.passthrough()`        | none               | none               | Keeps undeclared keys on the output              |
 
 ## Source
 

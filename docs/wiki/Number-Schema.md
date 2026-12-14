@@ -6,7 +6,7 @@
 const age = pvl.number().int().min(0);
 
 age.validate(36); // { value: 36 }
-age.validate(-1.5); // { issues: [NOT_INTEGER 'Number must be an integer', TOO_SMALL 'Number must be greater than or equal to 0'] }
+age.validate(-1.5); // { issues: [NOT_INTEGER 'Number must be an integer', TOO_SMALL 'Number is too small'] }
 age.validate(NaN); // { issues: [{ code: 'INVALID_TYPE', message: 'Expected number' }] }
 ```
 
@@ -83,7 +83,7 @@ _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> 
       issues.push({ code: "NOT_INTEGER", message: "Number must be an integer", path: path.length > 0 ? path : undefined });
     }
     if (value < 0) {
-      issues.push({ code: "TOO_SMALL", message: "Number must be greater than or equal to 0", path: path.length > 0 ? path : undefined });
+      issues.push({ code: "TOO_SMALL", message: "Number is too small", path: path.length > 0 ? path : undefined });
     }
   }
   return issues.length > 0 ? { issues } : { value };
@@ -104,11 +104,11 @@ flowchart TD
 
 ## Local Modifiers
 
-| Method                  | Issue code    | Default message                             | Interpreted passes when   | Compiled fails when        |
-| ----------------------- | ------------- | ------------------------------------------- | ------------------------- | -------------------------- |
-| `.min(n, { message }?)` | `TOO_SMALL`   | `Number must be greater than or equal to n` | `value >= n`              | `value < n`                |
-| `.max(n, { message }?)` | `TOO_BIG`     | `Number must be less than or equal to n`    | `value <= n`              | `value > n`                |
-| `.int({ message }?)`    | `NOT_INTEGER` | `Number must be an integer`                 | `Number.isInteger(value)` | `!Number.isInteger(value)` |
+| Method                  | Issue code    | Default message             | Interpreted passes when   | Compiled fails when        |
+| ----------------------- | ------------- | --------------------------- | ------------------------- | -------------------------- |
+| `.min(n, { message }?)` | `TOO_SMALL`   | `Number is too small`       | `value >= n`              | `value < n`                |
+| `.max(n, { message }?)` | `TOO_BIG`     | `Number is too big`         | `value <= n`              | `value > n`                |
+| `.int({ message }?)`    | `NOT_INTEGER` | `Number must be an integer` | `Number.isInteger(value)` | `!Number.isInteger(value)` |
 
 ## Source
 

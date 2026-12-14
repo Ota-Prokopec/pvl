@@ -108,6 +108,17 @@ const DIFFERENTIAL_CASES: Readonly<Record<string, string>> = {
     '  list: pvl.array(pvl.boolean()).length(LIMIT - 2, { message: emptyMessage() }).optional(),',
     '}).strict(OPTIONS)',
   ].join('\n'),
+  // Every Constraint given a Runtime Argument and no options, so each reports its default message.
+  runtimeArgumentDefaultMessages: [
+    'pvl.object({',
+    '  name: pvl.string().min(LIMIT - 3).max(LIMIT).optional(),',
+    '  code: pvl.string().length(LIMIT - 3).optional(),',
+    '  count: pvl.number().min(-LIMIT).max(LIMIT).optional(),',
+    '  big: pvl.bigint().min(BigInt(-LIMIT)).max(BigInt(LIMIT)).optional(),',
+    '  list: pvl.array(pvl.boolean()).min(LIMIT - 4).max(LIMIT - 2).optional(),',
+    '  tags: pvl.array(pvl.boolean()).length(LIMIT - 4).optional(),',
+    '}).strict()',
+  ].join('\n'),
   hoistedRuntimeArgument: 'hoistedBase.min(LIMIT - 2)',
   refinedString:
     "pvl.string().refine((value) => value.length !== 1, { message: 'one' }).max(4).refine(isNotUser).optional()",

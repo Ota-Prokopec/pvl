@@ -34,14 +34,14 @@ export type UnionMembers = ReadonlyArray<UnionMember>;
 
 /**
  * The default message of every Issue `UnionInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
+ * that reports it. Each is a fixed text naming no configured value, which
+ * `@pcvl/compiler` writes into a Compiled Schema as a literal.
  *
  * @internal
  */
 export const UNION_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (): string => 'Value matches no union member',
-} as const;
+  _checkType: 'Value matches no union member',
+};
 
 // `Members[number]` is the union of the member schemas, and inferring through
 // a union of schemas yields the union of each member's own type.
@@ -112,7 +112,7 @@ export class UnionInterpretedSchema<
     }
     return {
       issues: [
-        new Issue(ISSUE_CODE.INVALID_UNION, path, UNION_SCHEMA_ISSUE_MESSAGE._checkType()),
+        new Issue(ISSUE_CODE.INVALID_UNION, path, UNION_SCHEMA_ISSUE_MESSAGE._checkType),
         ...rejections,
       ],
     };
