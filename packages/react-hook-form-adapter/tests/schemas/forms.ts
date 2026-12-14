@@ -1,0 +1,25 @@
+// The forms the resolver tests validate. `pvl compile` mirrors this file
+// into `.pvl/schemas/forms.ts` with each Schema compiled, so every case runs
+// against the Interpreted Schema imported from here and its Compiled Schema
+// imported from there. Every check carries a custom message, so no test
+// depends on the default wording.
+import { pvl } from '@pcvl/schema';
+
+export const signup = pvl.compile(
+  pvl.object({
+    name: pvl
+      .string()
+      .min(3, { message: 'name.tooShort' })
+      .refine((value) => !value.includes(' '), { message: 'name.hasSpace' })
+      .transform((value) => value.toUpperCase()),
+    age: pvl.number().coerce().int({ message: 'age.notInteger' }),
+    address: pvl.object({
+      city: pvl.string().min(2, { message: 'address.city.tooShort' }),
+    }),
+    tags: pvl.array(
+      pvl.object({
+        label: pvl.string().max(5, { message: 'tags.label.tooLong' }),
+      }),
+    ),
+  }),
+);
