@@ -155,6 +155,22 @@ booking.validate('not a date'); // { issues: [{ code: 'INVALID_VALUE', message: 
 [How `date` works](https://github.com/Ota-Prokopec/pvl/wiki/Date-Schema), interpreted and compiled, graphed step by step.
 :::
 
+## `never`
+
+Accepts no value at all. Its Modifiers make it the schema of `undefined` or `null` alone, so there is no `pvl.undefined()` or `pvl.null()`: `.optional()` accepts only `undefined`, `.nullable()` only `null`, and both chained accept either. Its output type is `never`, widened to `undefined` or `null` by those Modifiers.
+
+```ts
+pvl.never().validate('x'); // { issues: [{ code: 'INVALID_TYPE', message: 'Expected never', ... }] }
+pvl.never().nullable().validate(null); // { value: null }
+
+// A key that must be absent:
+const user = pvl.object({ name: pvl.string(), password: pvl.never().optional() });
+```
+
+::: info Behind the scenes
+[How `never` works](https://github.com/Ota-Prokopec/pvl/wiki/Never-Schema), interpreted and compiled, graphed step by step.
+:::
+
 ## `literal`
 
 Matches exactly one constant value: a `string`, `number`, `boolean` or `bigint`.

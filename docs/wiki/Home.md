@@ -48,6 +48,7 @@ Every schema has these six. Each page shows the Modifier interpreted and compile
 | [Boolean](./Boolean-Schema.md) | `true` or `false`                          | yes       |
 | [Symbol](./Symbol-Schema.md)   | a `symbol`                                 | yes       |
 | [Date](./Date-Schema.md)       | a valid `Date`, from any realm             | yes       |
+| [Never](./Never-Schema.md)     | nothing, `undefined`/`null` by Modifier    | yes       |
 | [Literal](./Literal-Schema.md) | exactly one value                          | yes       |
 | [Enum](./Enum-Schema.md)       | one of a set of strings and numbers        | yes       |
 | [Object](./Object-Schema.md)   | an object whose fields match their schemas | yes       |

@@ -9,6 +9,7 @@ import {
   type PossibleLiteralValue,
 } from './schemas/literalInterpretedSchema.js';
 import { MapInterpretedSchema } from './schemas/mapInterpretedSchema.js';
+import { NeverInterpretedSchema } from './schemas/neverInterpretedSchema.js';
 import { NumberInterpretedSchema } from './schemas/numberInterpretedSchema.js';
 import { ObjectInterpretedSchema, type ObjectShape } from './schemas/objectInterpretedSchema.js';
 import { SetInterpretedSchema } from './schemas/setInterpretedSchema.js';
@@ -140,6 +141,20 @@ export const pvl = {
    * ```
    */
   symbol: (): SymbolInterpretedSchema => new SymbolInterpretedSchema(),
+
+  /**
+   * A schema accepting no value. With `.optional()` it is the schema of
+   * `undefined` alone, with `.nullable()` the schema of `null` alone.
+   *
+   * @example
+   * ```ts
+   * import { pvl } from '@pcvl/schema';
+   *
+   * pvl.never().validate('x'); // { issues: [{ code: 'INVALID_TYPE', ... }] }
+   * pvl.never().nullable().validate(null); // { value: null }
+   * ```
+   */
+  never: (): NeverInterpretedSchema => new NeverInterpretedSchema(),
 
   /**
    * A schema accepting a valid JavaScript `Date`, from any realm, recognised

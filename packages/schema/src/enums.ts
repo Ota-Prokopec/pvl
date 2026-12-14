@@ -20,6 +20,7 @@ export const PVL_OBJECT_PROPERTY_NAMES_ENUM = {
   BIGINT: 'bigint',
   SYMBOL: 'symbol',
   DATE: 'date',
+  NEVER: 'never',
   LITERAL: 'literal',
   ENUM: 'enum',
   OBJECT: 'object',

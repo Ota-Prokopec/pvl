@@ -75,6 +75,18 @@ describe('the modifier pipeline', () => {
     expect(result.value).toEqual(new Date(0));
   });
 
+  it('accepts undefined for pvl.never().optional(), short-circuiting the type check', () => {
+    const result = pvl.never().optional().validate(undefined);
+    assertSuccess(result);
+    expect(result.value).toBeUndefined();
+  });
+
+  it('accepts null for pvl.never().nullable(), short-circuiting the type check', () => {
+    const result = pvl.never().nullable().validate(null);
+    assertSuccess(result);
+    expect(result.value).toBeNull();
+  });
+
   it('still runs a .transform() after .nullable() short-circuits', () => {
     const transform = vi.fn((value: string | null) => (value === null ? 'none' : value));
     const result = pvl.string().nullable().transform(transform).validate(null);

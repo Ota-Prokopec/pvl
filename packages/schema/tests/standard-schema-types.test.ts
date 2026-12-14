@@ -72,6 +72,22 @@ describe('type inference', () => {
     expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<string>();
   });
 
+  it("infers pvl.never()'s input/output as never, widened to undefined and null by its Modifiers", () => {
+    const schema = pvl.never();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<never>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<never>();
+
+    const optional = pvl.never().optional();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof optional>>().toEqualTypeOf<undefined>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof optional>>().toEqualTypeOf<undefined>();
+
+    const nullable = pvl.never().nullable();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof nullable>>().toEqualTypeOf<null>();
+
+    const both = pvl.never().optional().nullable();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof both>>().toEqualTypeOf<undefined | null>();
+  });
+
   it("infers pvl.symbol()'s input/output as symbol, widened by its Shared Modifiers", () => {
     const schema = pvl.symbol();
     expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<symbol>();

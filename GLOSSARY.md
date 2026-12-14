@@ -53,7 +53,7 @@ A chainable method on a Chainable Schema that returns a new Schema with one more
 _Avoid_: Combinator, wrapper.
 
 **Shared Modifier**:
-A Modifier every Chainable Schema offers, primitive or composite: `.optional()`, `.nullable()`, `.default()`, `.refine()` and `.transform()`. See [ADR-0006](./docs/adr/0006-chained-instance-method-api-via-shared-base-schema-class.md) and, for `.default()`, [ADR-0053](./docs/adr/0053-default-is-a-pre-modifier-that-replaces-undefined-and-the-value-is-then-validated.md).
+A Modifier every Chainable Schema offers, primitive or composite: `.optional()`, `.nullable()`, `.default()`, `.refine()` and `.transform()`. `.optional()` and `.nullable()` on `pvl.never()`, which accepts nothing, are the `undefined` and `null` Schemas, which have no Pvl Factory of their own ([ADR-0055](./docs/adr/0055-never-with-modifiers-replaces-dedicated-null-and-undefined-schemas.md)). See [ADR-0006](./docs/adr/0006-chained-instance-method-api-via-shared-base-schema-class.md) and, for `.default()`, [ADR-0053](./docs/adr/0053-default-is-a-pre-modifier-that-replaces-undefined-and-the-value-is-then-validated.md).
 _Avoid_: Common modifier, base modifier, global modifier.
 
 **Local Modifier**:
