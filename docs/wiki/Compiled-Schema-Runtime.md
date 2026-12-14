@@ -119,6 +119,7 @@ classDiagram
     ChainableSchemaEmitter <|-- NumberSchemaEmitter
     ChainableSchemaEmitter <|-- BigintSchemaEmitter
     ChainableSchemaEmitter <|-- BooleanSchemaEmitter
+    ChainableSchemaEmitter <|-- SymbolSchemaEmitter
     ChainableSchemaEmitter <|-- LiteralSchemaEmitter
     ChainableSchemaEmitter <|-- EnumSchemaEmitter
     ChainableSchemaEmitter <|-- ObjectSchemaEmitter

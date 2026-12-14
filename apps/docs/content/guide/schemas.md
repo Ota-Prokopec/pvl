@@ -114,6 +114,25 @@ const mustAcceptTerms = pvl.literal(true);
 [How `boolean` works](https://github.com/Ota-Prokopec/pvl/wiki/Boolean-Schema), interpreted and compiled, graphed step by step.
 :::
 
+## `symbol`
+
+Accepts any JavaScript `symbol`: a unique one, a registered one (`Symbol.for()`) or a well-known one (`Symbol.iterator`). There is nothing to constrain beyond the type, so it has no check methods of its own, and no `.coerce()`.
+
+```ts
+pvl.symbol().validate(Symbol('id')); // { value: Symbol(id) }
+pvl.symbol().validate('id'); // { issues: [{ code: 'INVALID_TYPE', ... }] }
+```
+
+When only one symbol will do, narrow it with [`.refine()`](#refine):
+
+```ts
+const iterator = pvl.symbol().refine((value) => value === Symbol.iterator);
+```
+
+::: info Behind the scenes
+[How `symbol` works](https://github.com/Ota-Prokopec/pvl/wiki/Symbol-Schema), interpreted and compiled, graphed step by step.
+:::
+
 ## `literal`
 
 Matches exactly one constant value: a `string`, `number`, `boolean` or `bigint`.

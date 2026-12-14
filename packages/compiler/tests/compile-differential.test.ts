@@ -89,6 +89,14 @@ const DIFFERENTIAL_CASES: Readonly<Record<string, string>> = {
   rootNumber: "pvl.number().int({ message: 'whole' }).min(0).max(120)",
   rootBoolean: 'pvl.boolean()',
   rootBigint: 'pvl.bigint().min(1n).max(100n)',
+  rootSymbol: 'pvl.symbol()',
+  symbolModifiers: [
+    'pvl.object({',
+    '  tag: pvl.symbol().nullable(),',
+    '  list: pvl.array(pvl.symbol().optional()).max(2),',
+    "  id: pvl.symbol().refine((value) => value.description === 'id').transform((value) => value.description),",
+    '})',
+  ].join('\n'),
   rootLiteral: "pvl.literal('user')",
   rootEnum: "pvl.enum({ A: 'a', B: 1 })",
   optionalString: "pvl.string().max(2, { message: 'long' }).optional()",
@@ -322,6 +330,8 @@ const primitiveValue: fc.Arbitrary<unknown> = fc.oneof(
     -0,
     1n,
     true,
+    Symbol('id'),
+    Symbol.iterator,
   ),
 );
 

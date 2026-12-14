@@ -46,6 +46,7 @@ Every schema has these six. Each page shows the Modifier interpreted and compile
 | [Number](./Number-Schema.md)   | a `number` that isn't `NaN`                | yes       |
 | [BigInt](./BigInt-Schema.md)   | a `bigint`                                 | yes       |
 | [Boolean](./Boolean-Schema.md) | `true` or `false`                          | yes       |
+| [Symbol](./Symbol-Schema.md)   | a `symbol`                                 | yes       |
 | [Literal](./Literal-Schema.md) | exactly one value                          | yes       |
 | [Enum](./Enum-Schema.md)       | one of a set of strings and numbers        | yes       |
 | [Object](./Object-Schema.md)   | an object whose fields match their schemas | yes       |

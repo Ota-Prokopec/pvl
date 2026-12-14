@@ -10,6 +10,7 @@ import {
 import { NumberInterpretedSchema } from './schemas/numberInterpretedSchema.js';
 import { ObjectInterpretedSchema, type ObjectShape } from './schemas/objectInterpretedSchema.js';
 import { StringInterpretedSchema } from './schemas/stringInterpretedSchema.js';
+import { SymbolInterpretedSchema } from './schemas/symbolInterpretedSchema.js';
 import { UnionInterpretedSchema, type UnionMembers } from './schemas/unionInterpretedSchema.js';
 import type { InferInput, InferOutput } from './types.js';
 
@@ -114,6 +115,21 @@ export const pvl = {
    * ```
    */
   bigint: (): BigintInterpretedSchema => new BigintInterpretedSchema(),
+
+  /**
+   * A schema accepting a JavaScript `symbol`, unique, registered or
+   * well-known. It has no checks of its own: narrow it to one symbol with
+   * `.refine()`.
+   *
+   * @example
+   * ```ts
+   * import { pvl } from '@pcvl/schema';
+   *
+   * pvl.symbol().validate(Symbol('id')); // { value: Symbol(id) }
+   * pvl.symbol().validate('id'); // { issues: [{ code: 'INVALID_TYPE', ... }] }
+   * ```
+   */
+  symbol: (): SymbolInterpretedSchema => new SymbolInterpretedSchema(),
 
   /**
    * A schema matching exactly one constant value, compared with `Object.is`.

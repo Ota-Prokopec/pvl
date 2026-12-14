@@ -71,6 +71,27 @@ describe('type inference', () => {
     expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<bigint>();
     expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<string>();
   });
+
+  it("infers pvl.symbol()'s input/output as symbol, widened by its Shared Modifiers", () => {
+    const schema = pvl.symbol();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<symbol>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<symbol>();
+
+    const optionalNullable = pvl.symbol().optional().nullable();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof optionalNullable>>().toEqualTypeOf<
+      symbol | undefined | null
+    >();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof optionalNullable>>().toEqualTypeOf<
+      symbol | undefined | null
+    >();
+  });
+
+  it("infers a transformed pvl.symbol()'s differing input/output", () => {
+    const schema = pvl.symbol().transform((value) => value.description);
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<symbol>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<string | undefined>();
+  });
+
   it("infers pvl.literal()'s input/output as the literal type", () => {
     const schema = pvl.literal('OWNER');
     expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<'OWNER'>();

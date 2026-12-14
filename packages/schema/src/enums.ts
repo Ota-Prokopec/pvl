@@ -18,6 +18,7 @@ export const PVL_OBJECT_PROPERTY_NAMES_ENUM = {
   NUMBER: 'number',
   BOOLEAN: 'boolean',
   BIGINT: 'bigint',
+  SYMBOL: 'symbol',
   LITERAL: 'literal',
   ENUM: 'enum',
   OBJECT: 'object',

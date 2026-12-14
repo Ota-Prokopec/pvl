@@ -10,6 +10,7 @@ import { NumberSchema } from './numberSchema.js';
 import { ObjectSchema } from './objectSchema.js';
 import type { SchemaClass } from './types/schemaClass.js';
 import { StringSchema } from './stringSchema.js';
+import { SymbolSchema } from './symbolSchema.js';
 import { UnionSchema } from './unionSchema.js';
 
 /** Every Schema subclass, by the `pvl.*` factory it reads, which is the subclass's own `factory`. */
@@ -18,6 +19,7 @@ export const SCHEMA_CLASS_BY_FACTORY = {
   [PVL_FACTORY_NAMES_ENUM.NUMBER]: NumberSchema,
   [PVL_FACTORY_NAMES_ENUM.BOOLEAN]: BooleanSchema,
   [PVL_FACTORY_NAMES_ENUM.BIGINT]: BigintSchema,
+  [PVL_FACTORY_NAMES_ENUM.SYMBOL]: SymbolSchema,
   [PVL_FACTORY_NAMES_ENUM.LITERAL]: LiteralSchema,
   [PVL_FACTORY_NAMES_ENUM.ENUM]: EnumSchema,
   [PVL_FACTORY_NAMES_ENUM.OBJECT]: ObjectSchema,
