@@ -2,11 +2,7 @@
 // `NumberInterpretedSchema` it mirrors: its Constraints, held in its
 // `postModifierSteps` table, and `.coerce()`, its conversion, held in its
 // `preModifierSteps` table.
-import {
-  ISSUE_CODE,
-  NUMBER_SCHEMA_ISSUE_MESSAGE,
-  type NumberInterpretedSchema,
-} from '@pcvl/schema';
+import { ISSUE_CODE, DEFAULT_MESSAGES, type NumberInterpretedSchema } from '@pcvl/schema';
 import { ChainableSchemaEmitter } from './chainableSchemaEmitter.js';
 import type { EmittedCheck } from './types/emittedText.js';
 import type {
@@ -35,7 +31,7 @@ const min: EmitterMethodOf<NumberInterpretedSchema['min']> = ({
       code: ISSUE_CODE.TOO_SMALL,
       path: issuePath,
       options,
-      defaultMessage: NUMBER_SCHEMA_ISSUE_MESSAGE.min,
+      defaultMessage: DEFAULT_MESSAGES.numberSchema.min,
     }),
   }),
 });
@@ -51,7 +47,7 @@ const max: EmitterMethodOf<NumberInterpretedSchema['max']> = ({
       code: ISSUE_CODE.TOO_BIG,
       path: issuePath,
       options,
-      defaultMessage: NUMBER_SCHEMA_ISSUE_MESSAGE.max,
+      defaultMessage: DEFAULT_MESSAGES.numberSchema.max,
     }),
   }),
 });
@@ -67,7 +63,7 @@ const int: EmitterMethodOf<NumberInterpretedSchema['int']> = ({
       code: ISSUE_CODE.NOT_INTEGER,
       path: issuePath,
       options,
-      defaultMessage: NUMBER_SCHEMA_ISSUE_MESSAGE.int,
+      defaultMessage: DEFAULT_MESSAGES.numberSchema.int,
     }),
   }),
 });
@@ -102,7 +98,7 @@ export class NumberSchemaEmitter extends ChainableSchemaEmitter {
   public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "number" || Number.isNaN(${value})`,
-      message: NUMBER_SCHEMA_ISSUE_MESSAGE._checkType,
+      message: DEFAULT_MESSAGES.numberSchema.type,
       issuePath,
     });
   }

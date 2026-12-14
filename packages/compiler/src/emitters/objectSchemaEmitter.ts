@@ -7,7 +7,7 @@
 // keeps the undeclared keys once the strip it removes is gone.
 import {
   ISSUE_CODE,
-  OBJECT_SCHEMA_ISSUE_MESSAGE,
+  DEFAULT_MESSAGES,
   type CheckOptions,
   type ObjectInterpretedSchema,
 } from '@pcvl/schema';
@@ -102,7 +102,7 @@ const emitUnrecognizedKeyIssue = (
     code: ISSUE_CODE.UNRECOGNIZED_KEY,
     path: js`[...${path}, key]`,
     options,
-    defaultMessage: OBJECT_SCHEMA_ISSUE_MESSAGE.strict,
+    defaultMessage: DEFAULT_MESSAGES.objectSchema.strict,
   });
 };
 
@@ -349,7 +349,7 @@ export class ObjectSchemaEmitter extends ChainableSchemaEmitter {
   public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "object" || ${value} === null || Array.isArray(${value}) || (Object.getPrototypeOf(${value}) ?? Object.prototype) !== Object.prototype`,
-      message: OBJECT_SCHEMA_ISSUE_MESSAGE._checkType,
+      message: DEFAULT_MESSAGES.objectSchema.type,
       issuePath,
     });
   }

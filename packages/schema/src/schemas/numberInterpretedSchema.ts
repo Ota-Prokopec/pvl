@@ -1,23 +1,10 @@
+import { DEFAULT_MESSAGES } from '../consts.js';
 import { coerceToNumber } from '../coercions.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
 import type { CheckOptions, InterpretedSchemaKind, RetypedSchema } from '../types.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
-
-/**
- * The default message of every Issue `NumberInterpretedSchema` reports, keyed by the method
- * that reports it. Each is a fixed text naming no configured value, which
- * `@pcvl/compiler` writes into a Compiled Schema as a literal.
- *
- * @internal
- */
-export const NUMBER_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: 'Expected number',
-  min: 'Number is too small',
-  max: 'Number is too big',
-  int: 'Number must be an integer',
-};
 
 interface NumberInterpretedSchemaKind extends InterpretedSchemaKind<
   NumberInterpretedSchema<unknown, unknown>
@@ -86,7 +73,7 @@ export class NumberInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.TOO_SMALL,
                   path,
-                  options?.message ?? NUMBER_SCHEMA_ISSUE_MESSAGE.min,
+                  options?.message ?? DEFAULT_MESSAGES.numberSchema.min,
                 ),
               ],
             };
@@ -116,7 +103,7 @@ export class NumberInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.TOO_BIG,
                   path,
-                  options?.message ?? NUMBER_SCHEMA_ISSUE_MESSAGE.max,
+                  options?.message ?? DEFAULT_MESSAGES.numberSchema.max,
                 ),
               ],
             };
@@ -148,7 +135,7 @@ export class NumberInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.NOT_INTEGER,
                   path,
-                  options?.message ?? NUMBER_SCHEMA_ISSUE_MESSAGE.int,
+                  options?.message ?? DEFAULT_MESSAGES.numberSchema.int,
                 ),
               ],
             };
@@ -185,7 +172,7 @@ export class NumberInterpretedSchema<
   _checkType(value: unknown, path: ReadonlyArray<PropertyKey>): Result<number> {
     if (typeof value !== 'number' || Number.isNaN(value)) {
       return {
-        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, NUMBER_SCHEMA_ISSUE_MESSAGE._checkType)],
+        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, DEFAULT_MESSAGES.numberSchema.type)],
       };
     }
     return { value };

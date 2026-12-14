@@ -1,22 +1,10 @@
+import { DEFAULT_MESSAGES } from '../consts.js';
 import { coerceToBigint } from '../coercions.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
 import type { CheckOptions, InterpretedSchemaKind, RetypedSchema } from '../types.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
-
-/**
- * The default message of every Issue `BigintInterpretedSchema` reports, keyed by the method
- * that reports it. Each is a fixed text naming no configured value, which
- * `@pcvl/compiler` writes into a Compiled Schema as a literal.
- *
- * @internal
- */
-export const BIGINT_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: 'Expected bigint',
-  min: 'Bigint is too small',
-  max: 'Bigint is too big',
-};
 
 interface BigintInterpretedSchemaKind extends InterpretedSchemaKind<
   BigintInterpretedSchema<unknown, unknown>
@@ -87,7 +75,7 @@ export class BigintInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.TOO_SMALL,
                   path,
-                  options?.message ?? BIGINT_SCHEMA_ISSUE_MESSAGE.min,
+                  options?.message ?? DEFAULT_MESSAGES.bigintSchema.min,
                 ),
               ],
             };
@@ -118,7 +106,7 @@ export class BigintInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.TOO_BIG,
                   path,
-                  options?.message ?? BIGINT_SCHEMA_ISSUE_MESSAGE.max,
+                  options?.message ?? DEFAULT_MESSAGES.bigintSchema.max,
                 ),
               ],
             };
@@ -155,7 +143,7 @@ export class BigintInterpretedSchema<
   _checkType(value: unknown, path: ReadonlyArray<PropertyKey>): Result<bigint> {
     if (typeof value !== 'bigint') {
       return {
-        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, BIGINT_SCHEMA_ISSUE_MESSAGE._checkType)],
+        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, DEFAULT_MESSAGES.bigintSchema.type)],
       };
     }
     return { value };

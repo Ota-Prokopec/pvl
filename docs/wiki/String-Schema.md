@@ -58,7 +58,7 @@ flowchart TD
 flowchart TD
     R["readSchema: pvl.string().min(3).max(20)"] --> S["StringSchema<br/>calls: [min(3), max(20)]"]
     S --> E["StringSchemaEmitter"]
-    E --> BC["_emitBaseCheck:<br/>emitTypeCheck({ failsWhen: typeof value !== 'string',<br/>message: STRING_SCHEMA_ISSUE_MESSAGE._checkType })"]
+    E --> BC["_emitBaseCheck:<br/>emitTypeCheck({ failsWhen: typeof value !== 'string',<br/>message: DEFAULT_MESSAGES.stringSchema.type })"]
     E --> PMC["_emitPostModifierChecks:<br/>postModifierChecks.min → if (value.length < 3)<br/>postModifierChecks.max → if (value.length > 20)"]
     E --> CO["_emitCoercion (only with .coerce()):<br/>value = String(value);"]
     BC --> FR["Frame.composeChecks"]
@@ -66,7 +66,7 @@ flowchart TD
     CO --> FR
 ```
 
-Each Constraint's default message is the same `STRING_SCHEMA_ISSUE_MESSAGE` text the interpreted Schema reports, written in as text. It names no configured value, so it is the same with a [Runtime Argument](./Concepts.md#runtime-argument) (`.max(maxLength)`).
+Each Constraint's default message is the same `DEFAULT_MESSAGES.stringSchema` text the interpreted Schema reports, written in as text. It names no configured value, so it is the same with a [Runtime Argument](./Concepts.md#runtime-argument) (`.max(maxLength)`).
 
 ### What the emitted code does
 
@@ -114,7 +114,7 @@ There are no regex-based checks (`.email()`, `.regex()`), to keep every built-in
 
 ## Source
 
-- [`stringInterpretedSchema.ts`](../../packages/schema/src/schemas/stringInterpretedSchema.ts): `StringInterpretedSchema`, `STRING_SCHEMA_ISSUE_MESSAGE`
+- [`stringInterpretedSchema.ts`](../../packages/schema/src/schemas/stringInterpretedSchema.ts): `StringInterpretedSchema`
 - [`schemas/stringSchema.ts`](../../packages/compiler/src/schemas/stringSchema.ts): `StringSchema`
 - [`emitters/stringSchemaEmitter.ts`](../../packages/compiler/src/emitters/stringSchemaEmitter.ts): `StringSchemaEmitter`
 

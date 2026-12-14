@@ -44,6 +44,10 @@ _Avoid_: Factory Schema, built Schema.
 A single reported failure produced when a value doesn't satisfy a Schema.
 _Avoid_: Error, Violation.
 
+**Default Message**:
+The message an Issue carries when no custom `{ message }` replaces it: a fixed text naming no configured value, such as "String is too short" ([ADR-0054](./docs/adr/0054-default-messages-name-no-configured-value-and-compile-to-plain-literals.md)). Every one is written once, in `@pcvl/schema`'s internal `src/defaultMessages.json`, keyed by Schema and then by the method that reports the Issue (`type` for the Schema's own check), with a `common` section for `.refine()`'s default and the fallback for an empty custom message. In code, `DEFAULT_MESSAGES`, which the Interpreted Schemas report and `@pcvl/compiler` writes into a Compiled Schema as literals.
+_Avoid_: Default error, fallback message (except for `common.empty`), error map.
+
 **Result**:
 The outcome of validating a value against a Schema: either the accepted value (possibly transformed) or the list of Issues that failed it. The term is the name of the type `@pcvl/schema`'s validation call returns, and the one used by the [Standard Schema](./docs/specification/standard-schema.md) specification the package conforms to.
 _Avoid_: Validation Result, Parse Result.

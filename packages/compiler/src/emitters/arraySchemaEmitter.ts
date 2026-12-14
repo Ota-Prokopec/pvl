@@ -3,7 +3,7 @@
 // table, and the composite parts of a compiled array, at the root or nested
 // in another Schema: one loop with the element's checks inlined into it, a
 // nested object's or array's included.
-import { ARRAY_SCHEMA_ISSUE_MESSAGE, ISSUE_CODE, type ArrayInterpretedSchema } from '@pcvl/schema';
+import { DEFAULT_MESSAGES, ISSUE_CODE, type ArrayInterpretedSchema } from '@pcvl/schema';
 import type { Schema } from '../schemas/schema.js';
 import { ChainableSchemaEmitter } from './chainableSchemaEmitter.js';
 import type { EmittedCheck } from './types/emittedText.js';
@@ -103,7 +103,7 @@ const min: EmitterMethodOf<ArrayInterpretedSchema['min']> = ({
       code: ISSUE_CODE.TOO_SMALL,
       path: issuePath,
       options,
-      defaultMessage: ARRAY_SCHEMA_ISSUE_MESSAGE.min,
+      defaultMessage: DEFAULT_MESSAGES.arraySchema.min,
     }),
   }),
 });
@@ -119,7 +119,7 @@ const max: EmitterMethodOf<ArrayInterpretedSchema['max']> = ({
       code: ISSUE_CODE.TOO_BIG,
       path: issuePath,
       options,
-      defaultMessage: ARRAY_SCHEMA_ISSUE_MESSAGE.max,
+      defaultMessage: DEFAULT_MESSAGES.arraySchema.max,
     }),
   }),
 });
@@ -135,7 +135,7 @@ const length: EmitterMethodOf<ArrayInterpretedSchema['length']> = ({
       code: ISSUE_CODE.INVALID_LENGTH,
       path: issuePath,
       options,
-      defaultMessage: ARRAY_SCHEMA_ISSUE_MESSAGE.length,
+      defaultMessage: DEFAULT_MESSAGES.arraySchema.length,
     }),
   }),
 });
@@ -158,7 +158,7 @@ export class ArraySchemaEmitter extends ChainableSchemaEmitter {
   public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`!Array.isArray(${value})`,
-      message: ARRAY_SCHEMA_ISSUE_MESSAGE._checkType,
+      message: DEFAULT_MESSAGES.arraySchema.type,
       issuePath,
     });
   }

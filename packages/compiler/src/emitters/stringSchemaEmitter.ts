@@ -2,11 +2,7 @@
 // `StringInterpretedSchema` it mirrors: its Constraints, held in its
 // `postModifierSteps` table, and `.coerce()`, its conversion, held in its
 // `preModifierSteps` table.
-import {
-  ISSUE_CODE,
-  STRING_SCHEMA_ISSUE_MESSAGE,
-  type StringInterpretedSchema,
-} from '@pcvl/schema';
+import { ISSUE_CODE, DEFAULT_MESSAGES, type StringInterpretedSchema } from '@pcvl/schema';
 import { ChainableSchemaEmitter } from './chainableSchemaEmitter.js';
 import type { EmittedCheck } from './types/emittedText.js';
 import type {
@@ -35,7 +31,7 @@ const min: EmitterMethodOf<StringInterpretedSchema['min']> = ({
       code: ISSUE_CODE.TOO_SMALL,
       path: issuePath,
       options,
-      defaultMessage: STRING_SCHEMA_ISSUE_MESSAGE.min,
+      defaultMessage: DEFAULT_MESSAGES.stringSchema.min,
     }),
   }),
 });
@@ -51,7 +47,7 @@ const max: EmitterMethodOf<StringInterpretedSchema['max']> = ({
       code: ISSUE_CODE.TOO_BIG,
       path: issuePath,
       options,
-      defaultMessage: STRING_SCHEMA_ISSUE_MESSAGE.max,
+      defaultMessage: DEFAULT_MESSAGES.stringSchema.max,
     }),
   }),
 });
@@ -67,7 +63,7 @@ const length: EmitterMethodOf<StringInterpretedSchema['length']> = ({
       code: ISSUE_CODE.INVALID_LENGTH,
       path: issuePath,
       options,
-      defaultMessage: STRING_SCHEMA_ISSUE_MESSAGE.length,
+      defaultMessage: DEFAULT_MESSAGES.stringSchema.length,
     }),
   }),
 });
@@ -107,7 +103,7 @@ export class StringSchemaEmitter extends ChainableSchemaEmitter {
   public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "string"`,
-      message: STRING_SCHEMA_ISSUE_MESSAGE._checkType,
+      message: DEFAULT_MESSAGES.stringSchema.type,
       issuePath,
     });
   }

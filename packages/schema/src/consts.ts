@@ -4,6 +4,19 @@ import {
   PVL_SCHEMA_PRE_MODIFIER_METHOD_NAMES_ENUM,
   PVL_SCHEMA_UNKNOWN_KEYS_METHOD_NAMES_ENUM,
 } from './enums.js';
+import defaultMessages from './defaultMessages.json' with { type: 'json' };
+
+/**
+ * Every Default Message, keyed by Schema and then by the method that reports
+ * the Issue (`type` for the Schema's own check), plus a `common` section for
+ * `.refine()`'s default and the fallback for an empty custom message. The one
+ * place a default is written: the Interpreted Schemas report these, and
+ * `@pcvl/compiler` writes them into a Compiled Schema as literals.
+ *
+ * @internal
+ */
+// The build inlines the JSON, so neither bundle reads a file at runtime.
+export const DEFAULT_MESSAGES = defaultMessages;
 
 /**
  * The `vendor` string every schema in this library reports through its

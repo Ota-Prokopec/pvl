@@ -1,3 +1,4 @@
+import { DEFAULT_MESSAGES } from '../consts.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
@@ -23,20 +24,6 @@ import type { Schema, StandaloneMarker } from './schema.js';
 export type StandaloneElement<ItemSchema> = ItemSchema extends StandaloneMarker
   ? ItemSchema
   : undefined;
-
-/**
- * The default message of every Issue `ArrayInterpretedSchema` reports, keyed by the method
- * that reports it. Each is a fixed text naming no configured value, which
- * `@pcvl/compiler` writes into a Compiled Schema as a literal.
- *
- * @internal
- */
-export const ARRAY_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: 'Expected array',
-  min: 'Array has too few elements',
-  max: 'Array has too many elements',
-  length: 'Array has the wrong length',
-};
 
 interface ArrayInterpretedSchemaKind<
   ItemSchema extends Schema<unknown, unknown>,
@@ -149,7 +136,7 @@ export class ArrayInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.TOO_SMALL,
                   path,
-                  options?.message ?? ARRAY_SCHEMA_ISSUE_MESSAGE.min,
+                  options?.message ?? DEFAULT_MESSAGES.arraySchema.min,
                 ),
               ],
             };
@@ -179,7 +166,7 @@ export class ArrayInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.TOO_BIG,
                   path,
-                  options?.message ?? ARRAY_SCHEMA_ISSUE_MESSAGE.max,
+                  options?.message ?? DEFAULT_MESSAGES.arraySchema.max,
                 ),
               ],
             };
@@ -210,7 +197,7 @@ export class ArrayInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.INVALID_LENGTH,
                   path,
-                  options?.message ?? ARRAY_SCHEMA_ISSUE_MESSAGE.length,
+                  options?.message ?? DEFAULT_MESSAGES.arraySchema.length,
                 ),
               ],
             };
@@ -222,7 +209,7 @@ export class ArrayInterpretedSchema<
   _checkType(array: unknown, path: ReadonlyArray<PropertyKey>): Result<Output> {
     if (!Array.isArray(array)) {
       return {
-        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, ARRAY_SCHEMA_ISSUE_MESSAGE._checkType)],
+        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, DEFAULT_MESSAGES.arraySchema.type)],
       };
     }
 
