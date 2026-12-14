@@ -8,7 +8,6 @@ import { InstanceSchemaEmitter } from '../emitters/instanceSchemaEmitter.js';
 import type { RuntimeArgument } from '../runtimeArgument/runtimeArgument.js';
 import type { ChainedRuntimeArgument } from '../runtimeArgument/types.js';
 import { Schema } from './schema.js';
-import type { SchemaModifierCall } from './types/modifierCall.js';
 import type { ReadFactoryArgs } from './types/schemaClass.js';
 import type { InstanceSchemaOptions, SchemaOptions } from './types/schemaOptions.js';
 
@@ -27,22 +26,11 @@ export class InstanceSchema extends Schema {
 
   /** The class its value must be an instance of. */
   public readonly classArgument: RuntimeArgument;
-  /**
-   * Its factory call, as a call its class is passed to, so the Compiled
-   * Schema's constructor takes the class as it takes a method's Runtime
-   * Argument, typed by its Emitter's `parameterTypes`.
-   */
-  public readonly factoryCall: SchemaModifierCall;
 
   /** A Schema holding its class besides what every Schema does. */
   private constructor({ classArgument, ...options }: InstanceSchemaOptions) {
     super(options);
     this.classArgument = classArgument;
-    this.factoryCall = {
-      name: PVL_FACTORY_NAMES_ENUM.INSTANCE,
-      args: [classArgument],
-      location: options.location,
-    };
   }
 
   /**
@@ -68,12 +56,12 @@ export class InstanceSchema extends Schema {
    *
    * ```ts
    * <pvl.instance(User).refine(isAdmin)>.findChainedRuntimeArguments()
-   * // [{ argument: <User>, owner: <pvl.instance(User)…>, call: <pvl.instance(User)>, position: 0 }, { argument: <isAdmin>, …, call: <.refine(isAdmin)>, position: 0 }]
+   * // [{ argument: <User>, owner: <pvl.instance(User)…>, call: undefined, position: 0 }, { argument: <isAdmin>, …, call: <.refine(isAdmin)>, position: 0 }]
    * ```
    */
   public override findChainedRuntimeArguments(): ReadonlyArray<ChainedRuntimeArgument> {
     return [
-      { argument: this.classArgument, owner: this, call: this.factoryCall, position: 0 },
+      { argument: this.classArgument, owner: this, call: undefined, position: 0 },
       ...super.findChainedRuntimeArguments(),
     ];
   }

@@ -22,7 +22,7 @@ import type {
 import type { EmittedPostModifierStep, EmittedPreModifierStep } from './types/schemaParts.js';
 import { RuntimeArgument } from '../runtimeArgument/runtimeArgument.js';
 import { emitCoerceToDate } from './utils/coercions.js';
-import { emitCheck, emitTypeCheck } from './utils/emittedText.js';
+import { emitCheck, emitSlotCheck, emitTypeCheck } from './utils/emittedText.js';
 import { js } from './utils/js.js';
 import type { EmitBaseCheckArgs } from './schemaEmitter.js';
 import { emitConstraintIssue, emitMessageAroundValue } from '../issue/utils.js';
@@ -31,11 +31,11 @@ import type { SchemaTypes, SpelledType } from '../spelledType/types.js';
 import { UNDEFINEDNESS } from '../spelledType/enums.js';
 import type { CheckingTarget } from './types/schemaParts.js';
 
-/** What {@link emitBoundCheck} writes a Constraint from: its target and arguments, the operator its value's time value fails against the bound's under, and the Issue it reports then. */
+/** What {@link emitBoundCheck} writes a Constraint from: its target and arguments, the operator its value's time value passes against the bound's under, and the Issue it reports otherwise. */
 type EmitBoundCheckArgs = {
   target: CheckingTarget;
   args: EmitterArgs<Parameters<DateInterpretedSchema['min']>>;
-  failsWhenOperator: '<' | '>' | '!==';
+  passesWhenOperator: '>=' | '<=' | '===';
   code: IssueCode;
   messageOf: (isoString: string) => string;
 };
@@ -45,22 +45,23 @@ type EmitBoundCheckArgs = {
  * default message naming the bound's `toISOString()`.
  *
  * ```ts
- * emitBoundCheck({ target, args: [<the 1st Runtime Argument>], failsWhenOperator: '<', code: 'TOO_SMALL', messageOf })
- * // 'if ((field0 as Date).getTime() < this.arg0.getTime()) {\n  issues.push({ …, message: `Date must be … ${this.arg0.toISOString()}`, … });\n}'
+ * emitBoundCheck({ target, args: [<the 1st Runtime Argument>], passesWhenOperator: '>=', code: 'TOO_SMALL', messageOf })
+ * // 'if (!((field0 as Date).getTime() >= this.arg0.getTime())) {\n  issues.push({ …, message: `Date must be … ${this.arg0.toISOString()}`, … });\n}'
  * ```
  */
 const emitBoundCheck = ({
   target: { value, issuePath },
   args: [bound, options],
-  failsWhenOperator,
+  passesWhenOperator,
   code,
   messageOf,
 }: EmitBoundCheckArgs): EmittedPostModifierStep => {
   // A Date is never written as a literal, so the bound is always a Runtime Argument.
+  // Negated as the interpreted check is written, so an invalid bound's `NaN` fails every value too.
   const boundReading = RuntimeArgument.assert(bound).emitReading();
   return {
     check: emitCheck({
-      failsWhen: js`(${value} as Date).getTime() ${failsWhenOperator} ${boundReading}.getTime()`,
+      failsWhen: js`!((${value} as Date).getTime() ${passesWhenOperator} ${boundReading}.getTime())`,
       issue: emitConstraintIssue({
         code,
         path: issuePath,
@@ -71,32 +72,32 @@ const emitBoundCheck = ({
   };
 };
 
-/** `.min(EARLIEST)` → `(field0 as Date).getTime() < this.arg0.getTime()`, reporting `TOO_SMALL`. */
+/** `.min(EARLIEST)` → `!((field0 as Date).getTime() >= this.arg0.getTime())`, reporting `TOO_SMALL`. */
 const min: EmitterMethodOf<DateInterpretedSchema['min']> = ({ target, args }) =>
   emitBoundCheck({
     target,
     args,
-    failsWhenOperator: '<',
+    passesWhenOperator: '>=',
     code: ISSUE_CODE.TOO_SMALL,
     messageOf: DATE_SCHEMA_ISSUE_MESSAGE.min,
   });
 
-/** `.max(LATEST)` → `(field0 as Date).getTime() > this.arg0.getTime()`, reporting `TOO_BIG`. */
+/** `.max(LATEST)` → `!((field0 as Date).getTime() <= this.arg0.getTime())`, reporting `TOO_BIG`. */
 const max: EmitterMethodOf<DateInterpretedSchema['max']> = ({ target, args }) =>
   emitBoundCheck({
     target,
     args,
-    failsWhenOperator: '>',
+    passesWhenOperator: '<=',
     code: ISSUE_CODE.TOO_BIG,
     messageOf: DATE_SCHEMA_ISSUE_MESSAGE.max,
   });
 
-/** `.exact(EPOCH)` → `(field0 as Date).getTime() !== this.arg0.getTime()`, reporting `INVALID_VALUE`. */
+/** `.exact(EPOCH)` → `!((field0 as Date).getTime() === this.arg0.getTime())`, reporting `INVALID_VALUE`. */
 const exact: EmitterMethodOf<DateInterpretedSchema['exact']> = ({ target, args }) =>
   emitBoundCheck({
     target,
     args,
-    failsWhenOperator: '!==',
+    passesWhenOperator: '===',
     code: ISSUE_CODE.INVALID_VALUE,
     messageOf: DATE_SCHEMA_ISSUE_MESSAGE.exact,
   });
@@ -137,35 +138,31 @@ export class DateSchemaEmitter extends ChainableSchemaEmitter {
    * The value's time value read with `Date.prototype.getTime`, which throws
    * for anything without a `[[DateValue]]` slot, reporting `INVALID_TYPE`
    * then and `INVALID_VALUE` for an invalid Date's `NaN`, as `_checkType`
-   * does. Read into a local named after the value, which is unique in its
-   * Compiled Schema.
+   * does. Read into a local `Scope` names.
    *
    * ```ts
-   * DateSchemaEmitter._emitBaseCheck({ target: { value: 'field0', … } })
-   * // 'let field0Time: number | undefined;\ntry { … } catch { … }\nif (field0Time === undefined) { … } else if (Number.isNaN(field0Time)) { … }'
+   * DateSchemaEmitter._emitBaseCheck({ target: { value: 'field0', … }, scope })
+   * // 'let time0: number | undefined;\ntry { … } catch { … }\nif (time0 === undefined) { … } else if (Number.isNaN(time0)) { … }'
    * ```
    */
-  public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
-    const time = js`${value}Time`;
-    const notDateCheck = emitTypeCheck({
-      failsWhen: js`${time} === undefined`,
+  public static _emitBaseCheck({
+    target: { value, issuePath },
+    scope,
+  }: EmitBaseCheckArgs): EmittedCheck {
+    const time = scope.nextLocal('time');
+    return emitSlotCheck({
+      local: time,
+      localType: 'number',
+      probe: js`Date.prototype.getTime.call(${value})`,
+      slot: '[[DateValue]]',
       message: DATE_SCHEMA_ISSUE_MESSAGE._checkType(),
       issuePath,
+      elseCheck: emitTypeCheck({
+        failsWhen: js`Number.isNaN(${time})`,
+        message: DATE_SCHEMA_ISSUE_MESSAGE.invalidDate(),
+        issuePath,
+        issueCode: ISSUE_CODE.INVALID_VALUE,
+      }),
     });
-    const invalidDateCheck = emitTypeCheck({
-      failsWhen: js`Number.isNaN(${time})`,
-      message: DATE_SCHEMA_ISSUE_MESSAGE.invalidDate(),
-      issuePath,
-      issueCode: ISSUE_CODE.INVALID_VALUE,
-    });
-    return [
-      js`let ${time}: number | undefined;`,
-      js`try {
-        ${time} = Date.prototype.getTime.call(${value});
-      } catch {
-        // Not a Date: it has no [[DateValue]] slot.
-      }`,
-      `${notDateCheck} else ${invalidDateCheck}`,
-    ].join('\n') as EmittedCheck;
   }
 }

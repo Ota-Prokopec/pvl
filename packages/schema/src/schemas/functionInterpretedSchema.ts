@@ -2,6 +2,7 @@ import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
 import type { CheckOptions, InterpretedSchemaKind, UnknownFunction } from '../types.js';
+import { constraintIssues } from '../utils.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 
 /**
@@ -78,15 +79,11 @@ export class FunctionInterpretedSchema<
       fn: (value, path) => {
         return value.length >= minCount
           ? null
-          : {
-              issues: [
-                new Issue(
-                  ISSUE_CODE.TOO_SMALL,
-                  path,
-                  options?.message ?? FUNCTION_SCHEMA_ISSUE_MESSAGE.min(minCount),
-                ),
-              ],
-            };
+          : constraintIssues(
+              ISSUE_CODE.TOO_SMALL,
+              path,
+              options?.message ?? FUNCTION_SCHEMA_ISSUE_MESSAGE.min(minCount),
+            );
       },
     });
   }
@@ -109,15 +106,11 @@ export class FunctionInterpretedSchema<
       fn: (value, path) => {
         return value.length <= maxCount
           ? null
-          : {
-              issues: [
-                new Issue(
-                  ISSUE_CODE.TOO_BIG,
-                  path,
-                  options?.message ?? FUNCTION_SCHEMA_ISSUE_MESSAGE.max(maxCount),
-                ),
-              ],
-            };
+          : constraintIssues(
+              ISSUE_CODE.TOO_BIG,
+              path,
+              options?.message ?? FUNCTION_SCHEMA_ISSUE_MESSAGE.max(maxCount),
+            );
       },
     });
   }
@@ -141,15 +134,11 @@ export class FunctionInterpretedSchema<
       fn: (value, path) => {
         return value.length === exactCount
           ? null
-          : {
-              issues: [
-                new Issue(
-                  ISSUE_CODE.INVALID_LENGTH,
-                  path,
-                  options?.message ?? FUNCTION_SCHEMA_ISSUE_MESSAGE.length(exactCount),
-                ),
-              ],
-            };
+          : constraintIssues(
+              ISSUE_CODE.INVALID_LENGTH,
+              path,
+              options?.message ?? FUNCTION_SCHEMA_ISSUE_MESSAGE.length(exactCount),
+            );
       },
     });
   }

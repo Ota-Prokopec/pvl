@@ -170,6 +170,6 @@ The array's own `_validate` never calls `element`: its checks are inlined in the
 - [`arrayInterpretedSchema.ts`](../../packages/schema/src/schemas/arrayInterpretedSchema.ts): `ArrayInterpretedSchema`, `ARRAY_SCHEMA_ISSUE_MESSAGE`
 - [`schemas/arraySchema.ts`](../../packages/compiler/src/schemas/arraySchema.ts): `ArraySchema`
 - [`emitters/arraySchemaEmitter.ts`](../../packages/compiler/src/emitters/arraySchemaEmitter.ts): `ArraySchemaEmitter`
-- [`emitters/utils/elements.ts`](../../packages/compiler/src/emitters/utils/elements.ts): `emitElementLoop`, `emitElementProperty`, shared with the [Set](./Set-Schema.md)
+- [`emitters/utils/elements.ts`](../../packages/compiler/src/emitters/utils/elements.ts): `emitElementLoop` and `emitElementProperties`, shared with the [Set](./Set-Schema.md) and the [Map](./Map-Schema.md)
 
 Further reading: [schema-types.md](../specification/schema/schema-types.md), [code-generation.md](../specification/compiler/code-generation.md#a-compiled-schema-exposes-its-standalone-keys), [ADR-0012](../adr/0012-composite-schemas-collect-every-issue.md), [ADR-0036](../adr/0036-standalone-keys-are-reinstated-and-shape-and-element-survive-every-call-but-transform.md).

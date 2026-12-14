@@ -62,24 +62,27 @@ export type ComposeBaseCheckElseArgs = {
 /**
  * `statements` in the `else` of `baseCheck`, so they run only once it has
  * passed, or on their own when there is no base check (`pvl.any()`), and
- * the base check alone when there is nothing to run after it.
+ * the base check alone when there is nothing to run after it. The one
+ * place a Schema without a base check is told apart: with no statements
+ * either, it has no checks at all.
  *
  * ```ts
  * composeBaseCheckElse({ baseCheck: 'if (typeof field0 !== "string") { … }', statements: ['if (field0.length < 3) { … }'] })
- * // 'if (typeof field0 !== "string") {\n  …\n} else {\n  if (field0.length < 3) { … }\n}'
- * composeBaseCheckElse({ baseCheck: undefined, statements: ['if (!this.arg0(field0)) { … }'] }) // 'if (!this.arg0(field0)) { … }'
+ * // ['if (typeof field0 !== "string") {\n  …\n} else {\n  if (field0.length < 3) { … }\n}']
+ * composeBaseCheckElse({ baseCheck: undefined, statements: ['if (!this.arg0(field0)) { … }'] }) // ['if (!this.arg0(field0)) { … }']
+ * composeBaseCheckElse({ baseCheck: undefined, statements: [] }) // []
  * ```
  */
 export const composeBaseCheckElse = ({
   baseCheck,
   statements,
-}: ComposeBaseCheckElseArgs): string => {
+}: ComposeBaseCheckElseArgs): string[] => {
   if (baseCheck === undefined) {
-    return statements.join('\n');
+    return [...statements];
   }
   return statements.length === 0
-    ? baseCheck
-    : composeBlock({ head: `${baseCheck} else`, body: statements.join('\n') });
+    ? [baseCheck]
+    : [composeBlock({ head: `${baseCheck} else`, body: statements.join('\n') })];
 };
 
 /** What {@link composeCompositeStatements} composes: a composite's parts, besides its base check and its pre-modifiers' parts, at its target. */

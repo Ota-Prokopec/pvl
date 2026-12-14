@@ -3,6 +3,7 @@ import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
 import type { InferInput, InferOutput, InterpretedSchemaKind } from '../types.js';
 import type { StandaloneElement } from './arrayInterpretedSchema.js';
+import { hasInternalSlot } from '../utils.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 import type { Schema } from './schema.js';
 
@@ -29,14 +30,8 @@ interface MapInterpretedSchemaKind<
  * included: whether it has a `[[MapData]]` slot, which
  * `Map.prototype.has` throws without. A Proxy of a Map has none.
  */
-const isMap = (value: unknown): value is ReadonlyMap<unknown, unknown> => {
-  try {
-    Map.prototype.has.call(value, undefined);
-    return true;
-  } catch {
-    return false;
-  }
-};
+const isMap = (value: unknown): value is ReadonlyMap<unknown, unknown> =>
+  hasInternalSlot(value, (map) => Map.prototype.has.call(map, undefined));
 
 /**
  * Validates every entry of a `Map`: its key against one shared key schema,
@@ -80,7 +75,6 @@ export class MapInterpretedSchema<
     this.valueSchema = valueSchema;
   }
 
-  // Opt-in as an array's `element` is (ADR-0039).
   /**
    * The schema every key of this Map is validated against, when the key
    * schema is marked `.standalone()`, so a single key can be validated on
@@ -97,6 +91,7 @@ export class MapInterpretedSchema<
    * scores.value; // undefined: the value isn't marked
    * ```
    */
+  // Opt-in as an array's `element` is (ADR-0039).
   get key(): StandaloneElement<KeySchema> {
     // The type can't follow the runtime flag back to the marker type.
     return (

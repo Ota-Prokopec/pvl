@@ -13,10 +13,11 @@ interface AnyInterpretedSchemaKind extends InterpretedSchemaKind<
  * validation of your own on with `.refine()`. Build one with `pvl.any()`.
  *
  * Despite the name, its Input and Output are `unknown`, never `any`, so a
- * value it hands back is never left untyped (ADR-0056). A `.refine()` whose
- * predicate is a type predicate narrows the Output to its type (ADR-0051).
- * It has no check methods of its own and no `.coerce()`, only the modifiers
- * every schema shares.
+ * value it hands back is never left untyped. A `.refine()` whose predicate
+ * is a type predicate narrows the Output to its type plus `null | undefined`,
+ * which an `.optional()` or `.nullable()` before it may let past. It has no
+ * check methods of its own and no `.coerce()`, only the modifiers every
+ * schema shares.
  *
  * @example
  * ```ts
@@ -25,9 +26,11 @@ interface AnyInterpretedSchemaKind extends InterpretedSchemaKind<
  * pvl.any().validate(Symbol('id')); // { value: Symbol(id) }
  *
  * const user = pvl.any().refine((value): value is User => isUser(value));
- * user.validate({ name: 'Ada' }); // { value: { name: 'Ada' } }, typed User
+ * user.validate({ name: 'Ada' }); // { value: { name: 'Ada' } }, typed User | null | undefined
+ * user.validate(undefined); // { issues: [{ code: 'CUSTOM', ... }] }
  * ```
  */
+// Typed `unknown` rather than `any` (ADR-0056); a type predicate narrows as ADR-0051 says.
 export class AnyInterpretedSchema<
   Input = unknown,
   Output = unknown,

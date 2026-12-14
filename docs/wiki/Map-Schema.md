@@ -88,7 +88,13 @@ flowchart TD
 <!-- prettier-ignore -->
 ```ts
 let field0 = input1["scores"];
-if ((() => { try { Map.prototype.has.call(field0, undefined); return false; } catch { return true; } })()) {
+let probe0: boolean | undefined;
+try {
+  probe0 = Map.prototype.has.call(field0, undefined);
+} catch {
+  // No [[MapData]] slot.
+}
+if (probe0 === undefined) {
   issues.push({ code: "INVALID_TYPE", message: "Expected map", path: [...path1, "scores"] });
 } else {
   const path2 = [...path1, "scores"];
@@ -127,6 +133,6 @@ pvl.map(pvl.string(), pvl.number()).key; // undefined
 - [`mapInterpretedSchema.ts`](../../packages/schema/src/schemas/mapInterpretedSchema.ts): `MapInterpretedSchema`, `MAP_SCHEMA_ISSUE_MESSAGE`
 - [`schemas/mapSchema.ts`](../../packages/compiler/src/schemas/mapSchema.ts): `MapSchema`
 - [`emitters/mapSchemaEmitter.ts`](../../packages/compiler/src/emitters/mapSchemaEmitter.ts): `MapSchemaEmitter`
-- [`emitters/utils/elements.ts`](../../packages/compiler/src/emitters/utils/elements.ts): `emitElementProperty`, shared with the array and the Set
+- [`emitters/utils/elements.ts`](../../packages/compiler/src/emitters/utils/elements.ts): `emitElementLoop` and `emitElementProperties`, shared with the array and the Set
 
 Further reading: [schema-types.md](../specification/schema/schema-types.md), [ADR-0012](../adr/0012-composite-schemas-collect-every-issue.md), [ADR-0054](../adr/0054-set-and-map-issue-paths-address-an-entry-by-its-iteration-index.md).

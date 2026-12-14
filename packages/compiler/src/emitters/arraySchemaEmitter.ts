@@ -21,7 +21,7 @@ import type { CompositeLocalVariableNames, SchemaCompositeParts } from './types/
 import type { EmittedStandaloneProperty } from './types/standaloneProperties.js';
 import { emitArgument } from './utils/arguments.js';
 import { emitCheck, emitTypeCheck, emitVariableDeclaration } from './utils/emittedText.js';
-import { emitElementLoop, emitElementProperty } from './utils/elements.js';
+import { emitElementLoop, emitElementProperties } from './utils/elements.js';
 import { js } from './utils/js.js';
 import type { EmitBaseCheckArgs } from './schemaEmitter.js';
 import { emitConstraintIssue, emitDefaultMessage } from '../issue/utils.js';
@@ -145,10 +145,16 @@ export class ArraySchemaEmitter extends ChainableSchemaEmitter {
       ],
       childChecks: [
         emitElementLoop({
-          elementSchema: schema.element,
           items: target.value,
           locals,
           scope,
+          children: [
+            {
+              schema: schema.element,
+              value: locals.element,
+              read: js`${target.value}[${locals.index}]`,
+            },
+          ],
           collect: js`${locals.output}.push(${locals.element});`,
         }),
       ],
@@ -189,6 +195,6 @@ export class ArraySchemaEmitter extends ChainableSchemaEmitter {
     schema: { element },
     className,
   }: EmitElementPropertyArgs<ArraySchema>): EmittedStandaloneProperty | undefined {
-    return emitElementProperty({ element, className });
+    return emitElementProperties({ elements: { element }, className });
   }
 }

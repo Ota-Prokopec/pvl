@@ -12,8 +12,8 @@ import type {
 } from './types/hookArgs.js';
 import type { CompositeLocalVariableNames, SchemaCompositeParts } from './types/schemaParts.js';
 import type { EmittedStandaloneProperty } from './types/standaloneProperties.js';
-import { emitTypeCheck, emitVariableDeclaration } from './utils/emittedText.js';
-import { emitElementLoop, emitElementProperty } from './utils/elements.js';
+import { emitSlotCheck, emitVariableDeclaration } from './utils/emittedText.js';
+import { emitElementLoop, emitElementProperties } from './utils/elements.js';
 import { js } from './utils/js.js';
 import type { EmitBaseCheckArgs } from './schemaEmitter.js';
 import type { SetSchema } from '../schemas/setSchema.js';
@@ -38,9 +38,15 @@ export class SetSchemaEmitter extends ChainableSchemaEmitter {
    * emitted code imports nothing at runtime, as `SetInterpretedSchema`'s
    * `isSet` checks.
    */
-  public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
-    return emitTypeCheck({
-      failsWhen: js`(() => { try { Set.prototype.has.call(${value}, undefined); return false; } catch { return true; } })()`,
+  public static _emitBaseCheck({
+    target: { value, issuePath },
+    scope,
+  }: EmitBaseCheckArgs): EmittedCheck {
+    return emitSlotCheck({
+      local: scope.nextLocal('probe'),
+      localType: 'boolean',
+      probe: js`Set.prototype.has.call(${value}, undefined)`,
+      slot: '[[SetData]]',
       message: SET_SCHEMA_ISSUE_MESSAGE._checkType(),
       issuePath,
     });
@@ -78,10 +84,16 @@ export class SetSchemaEmitter extends ChainableSchemaEmitter {
       ],
       childChecks: [
         emitElementLoop({
-          elementSchema: schema.element,
           items: locals.input,
           locals,
           scope,
+          children: [
+            {
+              schema: schema.element,
+              value: locals.element,
+              read: js`${locals.input}[${locals.index}]`,
+            },
+          ],
           collect: js`${locals.output}.add(${locals.element});`,
         }),
       ],
@@ -105,11 +117,11 @@ export class SetSchemaEmitter extends ChainableSchemaEmitter {
     return { input: spellSetType(input), output: spellSetType(output) };
   }
 
-  /** A compiled Set's `element`, as an array's (`emitElementProperty`, ADR-0039). */
+  /** A compiled Set's `element`, as an array's (`emitElementProperties`, ADR-0039). */
   protected static override _emitElementProperty({
     schema: { element },
     className,
   }: EmitElementPropertyArgs<SetSchema>): EmittedStandaloneProperty | undefined {
-    return emitElementProperty({ element, className });
+    return emitElementProperties({ elements: { element }, className });
   }
 }

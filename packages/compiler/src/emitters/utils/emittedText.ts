@@ -80,6 +80,58 @@ export const emitTypeCheck = ({
   });
 };
 
+/** What {@link emitSlotCheck} writes a base check from: the probe reading the value's internal slot, the local it reads into, and the Issue it reports when the slot is missing. */
+type EmitSlotCheckArgs = Omit<EmitTypeCheckArgs, 'failsWhen' | 'issueCode'> & {
+  /** A fresh local from `Scope`, left `undefined` when the probe throws: `time0`. */
+  local: string;
+  /** The probe's result type: `number` for `Date.prototype.getTime`. */
+  localType: string;
+  /** An intrinsic called on the value, which throws when it lacks the slot: `Set.prototype.has.call(field0, undefined)`. */
+  probe: string;
+  /** The slot the probe reads, named in a comment: `[[SetData]]`. */
+  slot: string;
+  /** A check reading `local`, run only once the slot is there, as a Date's invalid-time check. */
+  elseCheck?: EmittedCheck;
+};
+
+/**
+ * A base check recognising a value by an internal slot, which a built-in's
+ * own method throws without, a Proxy of one included, from any realm: the
+ * probe's result read into `local` in a `try`, then an `INVALID_TYPE`
+ * check on its being `undefined`, and `elseCheck`, if any, in that check's
+ * `else`. A `let` rather than an IIFE, so checking a value, once per item
+ * in a loop, allocates no closure.
+ *
+ * ```ts
+ * emitSlotCheck({ local: 'probe0', localType: 'boolean', probe: 'Set.prototype.has.call(field0, undefined)', slot: '[[SetData]]', message: 'Expected set', issuePath: '[...path1, "tags"]' })
+ * // 'let probe0: boolean | undefined;\ntry {\n  probe0 = Set.prototype.has.call(field0, undefined);\n} catch {\n  // No [[SetData]] slot.\n}\nif (probe0 === undefined) {\n  issues.push({ … });\n}'
+ * ```
+ */
+export const emitSlotCheck = ({
+  local,
+  localType,
+  probe,
+  slot,
+  message,
+  issuePath,
+  elseCheck,
+}: EmitSlotCheckArgs): EmittedCheck => {
+  const missingSlotCheck = emitTypeCheck({
+    failsWhen: js`${local} === undefined`,
+    message,
+    issuePath,
+  });
+  return [
+    js`let ${local}: ${localType} | undefined;`,
+    js`try {
+      ${local} = ${probe};
+    } catch {
+      // No ${slot} slot.
+    }`,
+    elseCheck === undefined ? missingSlotCheck : `${missingSlotCheck} else ${elseCheck}`,
+  ].join('\n') as EmittedCheck;
+};
+
 /** What {@link emitShortCircuitCondition} writes a pre-modifier's condition from: the condition, as an expression, under which it accepts the value. */
 type EmitShortCircuitConditionArgs = {
   acceptsWhen: string;

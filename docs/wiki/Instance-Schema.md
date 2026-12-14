@@ -19,7 +19,7 @@ The check is JavaScript's own `instanceof`, with its limits:
 
 - **It is realm-specific.** A value built in another realm (an iframe, a `node:vm` context) has that realm's prototypes, so `pvl.instance(Error)` rejects an `Error` from an iframe. `pvl.date()`, `pvl.set()`, `pvl.map()` and `pvl.regexp()` recognise their values from any realm; reach for them where they fit.
 - **A class can change it.** A static `Symbol.hasInstance` method decides `instanceof` in place of the prototype chain, so `pvl.instance(Class)` accepts whatever it says.
-- **A detached `ArrayBuffer` passes.** Transferring a buffer (`structuredClone(buffer, { transfer: [buffer] })`, `postMessage`) leaves it an `ArrayBuffer` of length 0. Reject one with a refinement: `pvl.instance(ArrayBuffer).refine((buffer) => !buffer.detached)`.
+- **A detached `ArrayBuffer` passes, and so does a typed array over one.** Transferring a buffer (`structuredClone(buffer, { transfer: [buffer] })`, `postMessage`) leaves it an `ArrayBuffer` of length 0. Reject one with a refinement: `pvl.instance(ArrayBuffer).refine((buffer) => !buffer.detached)`, or `pvl.instance(Uint8Array).refine((array) => !array.buffer.detached)` for a typed array. `.detached` needs TypeScript's `lib` set to `es2024` or later, and a runtime that has it, as Node 22, which this repo requires, does.
 
 The message names `Class.name` as it is when the Issue is reported.
 

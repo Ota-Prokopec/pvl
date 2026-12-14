@@ -1,14 +1,16 @@
 // The type of an Emitter a Schema subclass compiles with: `Emitter`'s
 // static methods, plus the base check of its schema type.
 import type { Schema } from '../schemas/schema.js';
+import type { Scope } from '../scope.js';
 import type { Emitter } from './emitter.js';
 import type { EmittedCheck } from './types/emittedText.js';
 import type { CheckingTarget } from './types/schemaParts.js';
 
-/** What {@link SchemaEmitter._emitBaseCheck} emits a type check for: a Schema at the target it checks. */
+/** What {@link SchemaEmitter._emitBaseCheck} emits a type check for: a Schema at the target it checks, and the names of the class it is emitted in, for a local it reads the value into. */
 export type EmitBaseCheckArgs<TSchema extends Schema = Schema> = {
   schema: TSchema;
   target: CheckingTarget;
+  scope: Scope;
 };
 
 /**

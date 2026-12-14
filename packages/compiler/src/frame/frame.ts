@@ -44,7 +44,7 @@ import type { RuntimeArgumentParameter } from '../runtimeArgument/types.js';
 import type { CompiledSchema } from '../emitters/types/compiledSchema.js';
 import type { CheckingTarget, SchemaParts } from '../emitters/types/schemaParts.js';
 import type { EmittedStandaloneProperty } from '../emitters/types/standaloneProperties.js';
-import { composeBlock, indentContinuationLines, joinStatements, js } from '../emitters/utils/js.js';
+import { composeBlock, indentContinuationLines, js } from '../emitters/utils/js.js';
 
 /** What {@link Frame.composeChecks} composes: one Schema's parts, emitted at its target. */
 export type ComposeChecksArgs = {
@@ -138,15 +138,16 @@ export class Frame {
    *
    * ```ts
    * Frame.composeChecks({ target: Frame.rootCheckingTarget, parts: { preModifierSteps: [{ shortCircuitCondition: 'value === undefined' }], baseCheck: 'if (typeof value !== "string") { … }', postModifierChecks: ['if (value.length > 2) { … }'] } })
-   * // 'if (!((value === undefined))) {\n  if (typeof value !== "string") {\n    …\n  } else {\n    if (value.length > 2) { … }\n  }\n}'
+   * // ['if (!((value === undefined))) {\n  if (typeof value !== "string") {\n    …\n  } else {\n    if (value.length > 2) { … }\n  }\n}']
    * Frame.composeChecks({ target: <field0, nested>, parts: { preModifierSteps: [], baseCheck: 'if (typeof field0 !== "string") { … }', postModifierChecks: ['if (field0.length < 3) { … }'] } })
-   * // 'if (typeof field0 !== "string") {\n  …\n} else {\n  if (field0.length < 3) { … }\n}'
+   * // ['if (typeof field0 !== "string") {\n  …\n} else {\n  if (field0.length < 3) { … }\n}']
+   * Frame.composeChecks({ target: <field0, nested>, parts: <the parts of pvl.any().optional()> }) // []: nothing to check
    * ```
    */
   public static composeChecks({
     target,
     parts: { baseCheck, preModifierSteps, postModifierChecks, composite, transform },
-  }: ComposeChecksArgs): string {
+  }: ComposeChecksArgs): string[] {
     const statements =
       composite === undefined
         ? postModifierChecks
@@ -154,18 +155,20 @@ export class Frame {
 
     const checks = composeBaseCheckElse({ baseCheck, statements });
 
-    // An empty body (`pvl.any().optional()`) needs no guard: either way nothing runs.
-    const guardedChecks = groupPreModifierSteps({ steps: preModifierSteps }).reduceRight(
+    // No checks (`pvl.any().optional()`) need no guard: either way nothing runs.
+    const guardedChecks = groupPreModifierSteps({ steps: preModifierSteps }).reduceRight<string[]>(
       (body, step) => {
         if ('coercion' in step) {
-          return joinStatements([step.coercion, body]);
+          return [step.coercion, ...body];
         }
-        return body === ''
+        return body.length === 0
           ? body
-          : composeBlock({
-              head: `if (!(${step.conditions.map((condition) => `(${condition})`).join(' || ')}))`,
-              body,
-            });
+          : [
+              composeBlock({
+                head: `if (!(${step.conditions.map((condition) => `(${condition})`).join(' || ')}))`,
+                body: body.join('\n'),
+              }),
+            ];
       },
       checks,
     );
@@ -174,14 +177,14 @@ export class Frame {
     }
     // A transform runs after a short-circuit too, but only once nothing failed.
     const issueCount = emitIssueCountBeforeValueValidationName(target.value);
-    return joinStatements([
+    return [
       js`const ${issueCount} = issues.length;`,
-      guardedChecks,
+      ...guardedChecks,
       composeBlock({
         head: `if (${emitNoNewIssuesCondition(issueCount)})`,
         body: transform,
       }),
-    ]);
+    ];
   }
 
   /**
@@ -319,11 +322,11 @@ export class Frame {
       }),
       composeBlock({
         head: `_validate(${VALIDATE_PARAMETERS}): ${RESULT_TYPE_NAME}<unknown>`,
-        body: joinStatements([
+        body: [
           `const issues: ${ISSUE_CLASS_NAME}[] = [];`,
-          Frame.composeChecks({ target: Frame.rootCheckingTarget, parts }),
+          ...Frame.composeChecks({ target: Frame.rootCheckingTarget, parts }),
           VALIDATE_RETURN_STATEMENT,
-        ]),
+        ].join('\n'),
       }),
       // A copy, as `@pcvl/schema`'s own `.standalone()` hands back, with its
       // own fields, the shape or element among them, and the flag set.

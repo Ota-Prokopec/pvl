@@ -45,7 +45,7 @@ import type {
 } from './types/schemaParts.js';
 import type { EmittedStandaloneProperty } from './types/standaloneProperties.js';
 import { RuntimeArgument } from '../runtimeArgument/runtimeArgument.js';
-import { joinStatements, js } from './utils/js.js';
+import { js } from './utils/js.js';
 import { emitMethodCall } from './utils/methodCall.js';
 
 /** For each method an emitter compiles, the TypeScript type of each of its parameters (see `ParameterTypesOf`). */
@@ -165,7 +165,7 @@ export abstract class Emitter {
     const composite = this._emitSchemaCompositeParts?.(args);
 
     return {
-      baseCheck: this._emitBaseCheck({ schema, target }),
+      baseCheck: this._emitBaseCheck({ schema, target, scope: args.scope }),
       preModifierSteps: this.emitPreModifierSteps({ schema, target }),
       ...this.emitPostModifierSteps({
         schema,
@@ -321,6 +321,20 @@ export abstract class Emitter {
   }
 
   /**
+   * The TypeScript type of each parameter of `schema`'s factory call that
+   * takes a Runtime Argument, as `_spellParameterTypes` spells a method's.
+   * Only an emitter whose factory takes one has it, as
+   * `pvl.instance(Class)`'s takes its class.
+   *
+   * ```ts
+   * StringSchemaEmitter._spellFactoryParameterTypes // undefined: its factory takes none
+   * ```
+   */
+  public static _spellFactoryParameterTypes?(
+    args: SpellTypesArgs,
+  ): ReadonlyArray<SpelledParameterType>;
+
+  /**
    * The `Input` and `Output` types of `schema`'s factory call, before any
    * Modifier widens them. Defaults to the factory's name, which is the type
    * of a primitive (`pvl.string()` types as `string`); the other emitters
@@ -374,10 +388,10 @@ export abstract class Emitter {
     const parts: SchemaParts = this._emitSchemaParts({ schema, target, scope });
     const declarationKeyword = Frame.replacesValue(parts) ? 'let' : 'const';
     const typeAnnotation = valueType === undefined ? '' : `: ${valueType}`;
-    return joinStatements([
+    return [
       js`${declarationKeyword} ${value}${typeAnnotation} = ${read};`,
-      Frame.composeChecks({ target, parts }),
-    ]);
+      ...Frame.composeChecks({ target, parts }),
+    ].join('\n');
   }
 
   /**

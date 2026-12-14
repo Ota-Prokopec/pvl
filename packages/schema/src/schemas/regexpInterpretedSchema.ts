@@ -2,6 +2,7 @@ import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
 import type { InterpretedSchemaKind } from '../types.js';
+import { hasInternalSlot } from '../utils.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 
 /**
@@ -28,14 +29,8 @@ interface RegexpInterpretedSchemaKind extends InterpretedSchemaKind<
  * throws without. A Proxy of a RegExp has none; `RegExp.prototype` itself
  * is the getter's one exception.
  */
-const isRegexp = (value: unknown): value is RegExp => {
-  try {
-    Reflect.get(RegExp.prototype, 'source', value);
-    return true;
-  } catch {
-    return false;
-  }
-};
+const isRegexp = (value: unknown): value is RegExp =>
+  hasInternalSlot(value, (regexp) => Reflect.get(RegExp.prototype, 'source', regexp));
 
 /**
  * Accepts a JavaScript `RegExp`, from any realm, handing back the same

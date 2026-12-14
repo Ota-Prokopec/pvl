@@ -5,15 +5,18 @@ import {
   FUNCTION_SCHEMA_ISSUE_MESSAGE,
   type FunctionInterpretedSchema,
   ISSUE_CODE,
+  type IssueCode,
 } from '@pcvl/schema';
 import { ChainableSchemaEmitter } from './chainableSchemaEmitter.js';
 import { FUNCTION_ARGUMENT_MESSAGES } from './consts/argumentMessages.js';
 import type { EmittedCheck } from './types/emittedText.js';
 import type {
+  EmitterArgs,
   EmitterMethodOf,
   ParameterTypesOf,
   PostModifierStepTable,
 } from './types/methodTables.js';
+import type { CheckingTarget, EmittedPostModifierStep } from './types/schemaParts.js';
 import { emitArgument } from './utils/arguments.js';
 import { emitCheck, emitTypeCheck } from './utils/emittedText.js';
 import { js } from './utils/js.js';
@@ -23,53 +26,66 @@ import { CHECK_OPTIONS_TYPE_STRING } from './consts/checkOptions.js';
 import type { SchemaTypes, SpelledType } from '../spelledType/types.js';
 import { UNDEFINEDNESS } from '../spelledType/enums.js';
 
-/** `.min(1)` → `field0.length < 1`, reporting `TOO_SMALL`. */
-const min: EmitterMethodOf<FunctionInterpretedSchema['min']> = ({
+/** What {@link emitCountCheck} writes a Constraint from: its target and arguments, the operator the parameter count fails against the bound under, and the Issue it reports then. */
+type EmitCountCheckArgs = {
+  target: CheckingTarget;
+  args: EmitterArgs<Parameters<FunctionInterpretedSchema['min']>>;
+  failsWhenOperator: '<' | '>' | '!==';
+  code: IssueCode;
+  method: keyof typeof FUNCTION_ARGUMENT_MESSAGES;
+};
+
+/**
+ * A Constraint comparing the function's declared parameter count,
+ * `fn.length`, with its bound, its default message the one `method`'s
+ * argument message builds.
+ *
+ * ```ts
+ * emitCountCheck({ target, args: [1], failsWhenOperator: '<', code: 'TOO_SMALL', method: 'min' })
+ * // 'if (field0.length < 1) {\n  issues.push({ code: "TOO_SMALL", message: "Function must declare at least 1 parameter(s)", … });\n}'
+ * ```
+ */
+const emitCountCheck = ({
   target: { value, issuePath },
-  args: [minCount, options],
-}) => ({
+  args: [count, options],
+  failsWhenOperator,
+  code,
+  method,
+}: EmitCountCheckArgs): EmittedPostModifierStep => ({
   check: emitCheck({
-    failsWhen: js`${value}.length < ${emitArgument(minCount)}`,
+    failsWhen: js`${value}.length ${failsWhenOperator} ${emitArgument(count)}`,
     issue: emitConstraintIssue({
-      code: ISSUE_CODE.TOO_SMALL,
+      code,
       path: issuePath,
       options,
-      defaultMessage: emitDefaultMessage(FUNCTION_ARGUMENT_MESSAGES.min, minCount),
+      defaultMessage: emitDefaultMessage(FUNCTION_ARGUMENT_MESSAGES[method], count),
     }),
   }),
 });
+
+/** `.min(1)` → `field0.length < 1`, reporting `TOO_SMALL`. */
+const min: EmitterMethodOf<FunctionInterpretedSchema['min']> = ({ target, args }) =>
+  emitCountCheck({
+    target,
+    args,
+    failsWhenOperator: '<',
+    code: ISSUE_CODE.TOO_SMALL,
+    method: 'min',
+  });
 
 /** `.max(2)` → `field0.length > 2`, reporting `TOO_BIG`. */
-const max: EmitterMethodOf<FunctionInterpretedSchema['max']> = ({
-  target: { value, issuePath },
-  args: [maxCount, options],
-}) => ({
-  check: emitCheck({
-    failsWhen: js`${value}.length > ${emitArgument(maxCount)}`,
-    issue: emitConstraintIssue({
-      code: ISSUE_CODE.TOO_BIG,
-      path: issuePath,
-      options,
-      defaultMessage: emitDefaultMessage(FUNCTION_ARGUMENT_MESSAGES.max, maxCount),
-    }),
-  }),
-});
+const max: EmitterMethodOf<FunctionInterpretedSchema['max']> = ({ target, args }) =>
+  emitCountCheck({ target, args, failsWhenOperator: '>', code: ISSUE_CODE.TOO_BIG, method: 'max' });
 
 /** `.length(1)` → `field0.length !== 1`, reporting `INVALID_LENGTH`. */
-const length: EmitterMethodOf<FunctionInterpretedSchema['length']> = ({
-  target: { value, issuePath },
-  args: [exactCount, options],
-}) => ({
-  check: emitCheck({
-    failsWhen: js`${value}.length !== ${emitArgument(exactCount)}`,
-    issue: emitConstraintIssue({
-      code: ISSUE_CODE.INVALID_LENGTH,
-      path: issuePath,
-      options,
-      defaultMessage: emitDefaultMessage(FUNCTION_ARGUMENT_MESSAGES.length, exactCount),
-    }),
-  }),
-});
+const length: EmitterMethodOf<FunctionInterpretedSchema['length']> = ({ target, args }) =>
+  emitCountCheck({
+    target,
+    args,
+    failsWhenOperator: '!==',
+    code: ISSUE_CODE.INVALID_LENGTH,
+    method: 'length',
+  });
 
 export class FunctionSchemaEmitter extends ChainableSchemaEmitter {
   public static override readonly postModifierSteps = {

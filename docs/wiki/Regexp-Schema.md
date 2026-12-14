@@ -70,14 +70,20 @@ flowchart TD
 ```ts
 _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
   const issues: PvlIssue[] = [];
-  if ((() => { try { Reflect.get(RegExp.prototype, "source", value); return false; } catch { return true; } })()) {
+  let probe0: string | undefined;
+  try {
+    probe0 = Reflect.get(RegExp.prototype, "source", value);
+  } catch {
+    // No [[OriginalSource]] slot.
+  }
+  if (probe0 === undefined) {
     issues.push({ code: "INVALID_TYPE", message: "Expected regexp", path: path.length > 0 ? path : undefined });
   }
   return issues.length > 0 ? { issues } : { value };
 }
 ```
 
-With no post-modifier, the base check has no `else`.
+The getter's result is read into a local `Scope` names, in a `try` rather than an IIFE, so a check allocates no closure (`emitSlotCheck`). With no post-modifier, the base check has no `else`.
 
 ```mermaid
 flowchart TD

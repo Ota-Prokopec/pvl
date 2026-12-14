@@ -107,6 +107,9 @@ const DIFFERENTIAL_CASES: Readonly<Record<string, string>> = {
     '  id: pvl.date().coerce().min(new Date(999)).refine((value) => value.getTime() % 2 === 0).transform((value) => value.getTime()),',
     '})',
   ].join('\n'),
+  // An invalid bound fails every Date, whose default message then throws, as the interpreted one does.
+  invalidDateBounds:
+    "pvl.object({ at: pvl.date().min(new Date('x')).optional(), on: pvl.date().max(new Date('x')).optional(), id: pvl.date().exact(new Date('x')).optional() })",
   rootFunction: 'pvl.function()',
   functionConstraints: [
     'pvl.object({',
@@ -320,7 +323,9 @@ const DIFFERENTIAL_CASES: Readonly<Record<string, string>> = {
     '})',
   ].join('\n'),
   narrowedAny:
-    "pvl.any().refine((value): value is string => typeof value === 'string').refine(isNotUser).optional()",
+    "pvl.any().refine((value): value is string => typeof value === 'string').refine((value) => value !== 'user').optional()",
+  narrowedOptionalAny:
+    "pvl.object({ data: pvl.any().optional().refine((value): value is string => typeof value === 'string') })",
   importedSchema:
     'pvl.object({ owner: sharedUser, list: pvl.array(sharedUser.nullable()).max(2) })',
 };

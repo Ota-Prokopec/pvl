@@ -3,6 +3,7 @@ import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
 import type { InferInput, InferOutput, InterpretedSchemaKind } from '../types.js';
 import type { StandaloneElement } from './arrayInterpretedSchema.js';
+import { hasInternalSlot } from '../utils.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 import type { Schema } from './schema.js';
 
@@ -18,9 +19,9 @@ export const SET_SCHEMA_ISSUE_MESSAGE = {
 } as const;
 
 interface SetInterpretedSchemaKind<
-  ItemSchema extends Schema<unknown, unknown>,
-> extends InterpretedSchemaKind<SetInterpretedSchema<ItemSchema, unknown, unknown>> {
-  readonly type: SetInterpretedSchema<ItemSchema, this['Input'], this['Output']>;
+  ElementSchema extends Schema<unknown, unknown>,
+> extends InterpretedSchemaKind<SetInterpretedSchema<ElementSchema, unknown, unknown>> {
+  readonly type: SetInterpretedSchema<ElementSchema, this['Input'], this['Output']>;
 }
 
 /**
@@ -28,14 +29,8 @@ interface SetInterpretedSchemaKind<
  * included: whether it has a `[[SetData]]` slot, which
  * `Set.prototype.has` throws without. A Proxy of a Set has none.
  */
-const isSet = (value: unknown): value is ReadonlySet<unknown> => {
-  try {
-    Set.prototype.has.call(value, undefined);
-    return true;
-  } catch {
-    return false;
-  }
-};
+const isSet = (value: unknown): value is ReadonlySet<unknown> =>
+  hasInternalSlot(value, (set) => Set.prototype.has.call(set, undefined));
 
 /**
  * Validates every item of a `Set` against one shared item schema. Build one
@@ -60,21 +55,20 @@ const isSet = (value: unknown): value is ReadonlySet<unknown> => {
  * ```
  */
 export class SetInterpretedSchema<
-  ItemSchema extends Schema = Schema,
-  Input = Set<InferInput<ItemSchema>>,
-  Output = Set<InferOutput<ItemSchema>>,
+  ElementSchema extends Schema = Schema,
+  Input = Set<InferInput<ElementSchema>>,
+  Output = Set<InferOutput<ElementSchema>>,
 > extends ChainableInterpretedSchema<Input, Output> {
   /** @internal */
-  declare readonly '~kind': SetInterpretedSchemaKind<ItemSchema>;
-  private readonly itemSchema: ItemSchema;
+  declare readonly '~kind': SetInterpretedSchemaKind<ElementSchema>;
+  private readonly elementSchema: ElementSchema;
 
   /** @internal */
-  constructor(itemSchema: ItemSchema) {
+  constructor(elementSchema: ElementSchema) {
     super();
-    this.itemSchema = itemSchema;
+    this.elementSchema = elementSchema;
   }
 
-  // Opt-in as an array's `element` is (ADR-0039).
   /**
    * The schema every item of this Set is validated against, when the item
    * schema is marked `.standalone()`, so a single item can be validated on
@@ -91,11 +85,12 @@ export class SetInterpretedSchema<
    * pvl.set(pvl.string()).element; // undefined: the item isn't marked
    * ```
    */
-  get element(): StandaloneElement<ItemSchema> {
+  // Opt-in as an array's `element` is (ADR-0039).
+  get element(): StandaloneElement<ElementSchema> {
     // The type can't follow the runtime flag back to the marker type.
     return (
-      this.itemSchema._standalone ? this.itemSchema : undefined
-    ) as StandaloneElement<ItemSchema>;
+      this.elementSchema._standalone ? this.elementSchema : undefined
+    ) as StandaloneElement<ElementSchema>;
   }
 
   /** @internal */
@@ -111,7 +106,7 @@ export class SetInterpretedSchema<
     let index = 0;
 
     for (const item of set) {
-      const result = this.itemSchema._validate(item, [...path, index]);
+      const result = this.elementSchema._validate(item, [...path, index]);
       index++;
       if (result.issues) {
         issues.push(...result.issues);

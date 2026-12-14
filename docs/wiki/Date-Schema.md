@@ -65,8 +65,8 @@ flowchart TD
     R["readSchema: pvl.date().coerce().min(new Date(0))"] --> S["DateSchema<br/>calls: [coerce, min]"]
     S --> E["DateSchemaEmitter"]
     E --> CO["preModifierSteps.coerce:<br/>if (typeof value === 'string' || typeof value === 'number')<br/>value = new Date(value)"]
-    E --> BC["_emitBaseCheck:<br/>let valueTime; try { valueTime = getTime.call(value) } catch {}"]
-    E --> PMC["postModifierSteps.min:<br/>if ((value as Date).getTime() < this.arg0.getTime())"]
+    E --> BC["_emitBaseCheck:<br/>let time0; try { time0 = getTime.call(value) } catch {}"]
+    E --> PMC["postModifierSteps.min:<br/>if (!((value as Date).getTime() >= this.arg0.getTime()))"]
     CO --> FR["Frame.composeChecks"]
     BC --> FR
     PMC --> FR
@@ -83,21 +83,21 @@ _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> 
   if (typeof value === "string" || typeof value === "number") {
     value = new Date(value);
   }
-  let valueTime: number | undefined;
+  let time0: number | undefined;
   try {
-    valueTime = Date.prototype.getTime.call(value);
+    time0 = Date.prototype.getTime.call(value);
   } catch {
-    // Not a Date: it has no [[DateValue]] slot.
+    // No [[DateValue]] slot.
   }
-  if (valueTime === undefined) {
+  if (time0 === undefined) {
     issues.push({ code: "INVALID_TYPE", message: "Expected date", path: path.length > 0 ? path : undefined });
-  } else if (Number.isNaN(valueTime)) {
+  } else if (Number.isNaN(time0)) {
     issues.push({ code: "INVALID_VALUE", message: "Invalid date", path: path.length > 0 ? path : undefined });
   } else {
-    if ((value as Date).getTime() < this.arg0.getTime()) {
+    if (!((value as Date).getTime() >= this.arg0.getTime())) {
       issues.push({ code: "TOO_SMALL", message: `Date must be greater than or equal to ${this.arg0.toISOString()}`, path: path.length > 0 ? path : undefined });
     }
-    if ((value as Date).getTime() !== this.arg1.getTime()) {
+    if (!((value as Date).getTime() === this.arg1.getTime())) {
       issues.push({ code: "INVALID_VALUE", message: "not then", path: path.length > 0 ? path : undefined });
     }
   }
@@ -105,7 +105,7 @@ _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> 
 }
 ```
 
-The slot check is inlined, as the emitted code imports nothing at runtime. Its time value is read into a local named after the value (`valueTime`, `field0Time`), which is unique in its Compiled Schema. A Constraint's default message is a template literal around the bound's `toISOString()`, built when the Issue is reported, as the interpreted path builds it, rather than once in the constructor as a number's is: a Date is mutable, so a bound moved after the Schema was built is named as it now is.
+The slot check is inlined, as the emitted code imports nothing at runtime. Its time value is read into a local `Scope` names (`time0`, `time1`), unique in its Compiled Schema, in a `try` rather than an IIFE, so a check allocates no closure (`emitSlotCheck`). A Constraint's default message is a template literal around the bound's `toISOString()`, built when the Issue is reported, as the interpreted path builds it, rather than once in the constructor as a number's is: a Date is mutable, so a bound moved after the Schema was built is named as it now is.
 
 ```mermaid
 flowchart TD
@@ -114,9 +114,9 @@ flowchart TD
     T -- yes --> P1["push INVALID_TYPE"]
     T -- no --> N{"NaN?"}
     N -- yes --> P2["push INVALID_VALUE 'Invalid date'"]
-    N -- "no (else)" --> A{"time < this.arg0.getTime()?"}
+    N -- "no (else)" --> A{"not time >= this.arg0.getTime()?"}
     A -- yes --> P3["push TOO_SMALL"] --> B
-    A -- no --> B{"time !== this.arg1.getTime()?"}
+    A -- no --> B{"not time === this.arg1.getTime()?"}
     B -- yes --> P4["push INVALID_VALUE 'not then'"] --> RET
     B -- no --> RET
     P1 --> RET["return { issues } or { value }"]
@@ -125,14 +125,14 @@ flowchart TD
 
 ## Local Modifiers
 
-| Method                    | Issue code      | Default message                                    | Interpreted passes when             | Compiled fails when                 |
-| ------------------------- | --------------- | -------------------------------------------------- | ----------------------------------- | ----------------------------------- |
-| `.min(d, { message }?)`   | `TOO_SMALL`     | `Date must be greater than or equal to <d in ISO>` | `value.getTime() >= d.getTime()`    | `value.getTime() < d.getTime()`     |
-| `.max(d, { message }?)`   | `TOO_BIG`       | `Date must be less than or equal to <d in ISO>`    | `value.getTime() <= d.getTime()`    | `value.getTime() > d.getTime()`     |
-| `.exact(d, { message }?)` | `INVALID_VALUE` | `Date must be exactly <d in ISO>`                  | `value.getTime() === d.getTime()`   | `value.getTime() !== d.getTime()`   |
-| `.coerce()`               | none            | none                                               | converts a string or a number first | converts a string or a number first |
+| Method                    | Issue code      | Default message                                    | Interpreted passes when             | Compiled fails when                  |
+| ------------------------- | --------------- | -------------------------------------------------- | ----------------------------------- | ------------------------------------ |
+| `.min(d, { message }?)`   | `TOO_SMALL`     | `Date must be greater than or equal to <d in ISO>` | `value.getTime() >= d.getTime()`    | `!(value.getTime() >= d.getTime())`  |
+| `.max(d, { message }?)`   | `TOO_BIG`       | `Date must be less than or equal to <d in ISO>`    | `value.getTime() <= d.getTime()`    | `!(value.getTime() <= d.getTime())`  |
+| `.exact(d, { message }?)` | `INVALID_VALUE` | `Date must be exactly <d in ISO>`                  | `value.getTime() === d.getTime()`   | `!(value.getTime() === d.getTime())` |
+| `.coerce()`               | none            | none                                               | converts a string or a number first | converts a string or a number first  |
 
-A bound must be a valid Date: an invalid one's `toISOString()` throws a `RangeError` when its Issue is reported, interpreted and compiled alike.
+A bound must be a valid Date. The compiled check negates the interpreted comparison rather than inverting it, so an invalid bound's `NaN` fails every Date on both paths, and its `toISOString()` then throws a `RangeError` when the Issue is reported, interpreted and compiled alike.
 
 ## Source
 

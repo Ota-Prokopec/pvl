@@ -58,18 +58,6 @@ export const composeBlock = ({ head, body }: ComposeBlockArgs): string => {
 };
 
 /**
- * `statements` on lines of their own, leaving out an empty one, as the
- * checks of a Schema with none (`pvl.any()`) are.
- *
- * ```ts
- * joinStatements(['const issues = [];', '', 'return issues;']) // 'const issues = [];\nreturn issues;'
- * ```
- */
-export const joinStatements = (statements: ReadonlyArray<string>): string => {
-  return statements.filter((statement) => statement !== '').join('\n');
-};
-
-/**
  * `text` with every line after its first indented by `indentation`, so a
  * multi-line expression written where a line is indented lines up with it.
  * An empty line stays empty.

@@ -8,10 +8,11 @@
 import type { Node } from 'ts-morph';
 import { GenericAst, type FollowedConsts } from '../ast/genericAst.js';
 import { PvlAst } from '../ast/pvlAst.js';
-import type { PvlFactoryCall, SchemaCall } from '../ast/types.js';
+import type { SchemaCall } from '../ast/types.js';
 import {
   BaseException,
   RuntimeArgumentInImportedSchemaException,
+  type RuntimeArgumentCall,
   UnresolvedNodeException,
 } from '../exceptions/index.js';
 import { Diagnostic } from '../diagnostics/diagnostic.js';
@@ -263,11 +264,12 @@ const readExpression = (
     throw new UnresolvedNodeException(factory.call);
   }
 
-  const schemaClass: SchemaClass = SCHEMA_CLASS_BY_FACTORY[factory.methodName];
+  const factoryName = factory.methodName;
+  const schemaClass: SchemaClass = SCHEMA_CLASS_BY_FACTORY[factoryName];
   const buildSchema = schemaClass.readFactoryArgument(factory, {
     readNested: (nestedExpression, nestedFollowed) =>
       readExpression({ ...args, expression: nestedExpression }, nestedExpression, nestedFollowed),
-    readRuntimeArgument: (argument) => readFactoryRuntimeArgument(argument, factory, args),
+    readRuntimeArgument: (argument) => readFactoryRuntimeArgument(argument, factoryName, args),
   });
   // Read once the factory's argument is, as they are written after it.
   // `.standalone()` is a marker, not a Modifier, so it takes no place in the
@@ -301,18 +303,33 @@ const isSchemaFactory = (methodName: string): methodName is PvlFactoryName =>
   Object.hasOwn(SCHEMA_CLASS_BY_FACTORY, methodName);
 
 /**
+ * Throws a RuntimeArgumentInImportedSchemaException at `runtimeArgument`,
+ * passed to `call`, when `call` is written in another file than `module`,
+ * which a followed import reached: a Runtime Argument is evaluated in the
+ * file it is written in, so it can't be inlined into this one (ADR-0043).
+ */
+const assertRuntimeArgumentInModule = (
+  module: ReadingArgs['module'],
+  writtenAt: Node,
+  runtimeArgument: Node | undefined,
+  call: RuntimeArgumentCall,
+): void => {
+  if (runtimeArgument !== undefined && !module.contains(writtenAt)) {
+    throw new RuntimeArgumentInImportedSchemaException(runtimeArgument, call);
+  }
+};
+
+/**
  * `method`, a method chained onto a Schema, with its arguments read (see
  * `readMethodArguments`), each Runtime Argument added to
  * `args.runtimeArguments`. A method written in another file than
- * `args.module`, which a followed import reached, throws a
- * RuntimeArgumentInImportedSchemaException at its first Runtime Argument:
- * that is evaluated in the file it is written in, so it can't be inlined
- * into this one (ADR-0043).
+ * `args.module` throws at its first Runtime Argument
+ * (`assertRuntimeArgumentInModule`).
  *
  * ```ts
  * readMethodCall(<.min(3)>, args)   // { name: 'min', args: [3], location: 'line 3' }
  * readMethodCall(<.min(min)>, args) // { name: 'min', args: [<Runtime Argument min>], location: 'line 3' }
- * readMethodCall(<.max(LIMIT)>, args), in another file // throws RuntimeArgumentInImportedSchemaException(<LIMIT>, '.max()')
+ * readMethodCall(<.max(LIMIT)>, args), in another file // throws RuntimeArgumentInImportedSchemaException(<LIMIT>, { kind: 'method', name: 'max' })
  * ```
  */
 const readMethodCall = (
@@ -320,17 +337,13 @@ const readMethodCall = (
   { module, runtimeArguments }: ReadingArgs,
 ): SchemaModifierCall => {
   const args = readMethodArguments(call.getArguments(), runtimeArguments, methodName);
-  if (!module.contains(call)) {
-    const runtimeArgument = args?.find(
-      (argument): argument is RuntimeArgument => argument instanceof RuntimeArgument,
-    );
-    if (runtimeArgument !== undefined) {
-      throw new RuntimeArgumentInImportedSchemaException(
-        runtimeArgument.expression,
-        `.${methodName}()`,
-      );
-    }
-  }
+  const runtimeArgument = args?.find(
+    (argument): argument is RuntimeArgument => argument instanceof RuntimeArgument,
+  );
+  assertRuntimeArgumentInModule(module, call, runtimeArgument?.expression, {
+    kind: 'method',
+    name: methodName,
+  });
   return { name: methodName, args, location: module.spellLocation(call) };
 };
 
@@ -338,25 +351,23 @@ const readMethodCall = (
  * `argument`, a factory's argument that is always a Runtime Argument, as
  * `pvl.instance(Class)`'s class is, read as one (see `addRuntimeArgument`).
  * Throws an UnresolvedNodeException at a spread one, which has no fixed
- * position, and a RuntimeArgumentInImportedSchemaException at one written
- * in another file than `args.module` (ADR-0043).
+ * position, and at one written in another file than `args.module`
+ * (`assertRuntimeArgumentInModule`).
  *
  * ```ts
- * readFactoryRuntimeArgument(<User>, <pvl.instance(User)>, args)                  // <Runtime Argument User>
- * readFactoryRuntimeArgument(<User>, <pvl.instance(User)>, args), in another file // throws RuntimeArgumentInImportedSchemaException(<User>, 'pvl.instance()')
+ * readFactoryRuntimeArgument(<User>, 'instance', args)                  // <Runtime Argument User>
+ * readFactoryRuntimeArgument(<User>, 'instance', args), in another file // throws RuntimeArgumentInImportedSchemaException(<User>, { kind: 'factory', name: 'instance' })
  * ```
  */
 const readFactoryRuntimeArgument = (
   argument: Node,
-  { methodName }: PvlFactoryCall,
+  factoryName: PvlFactoryName,
   { module, runtimeArguments }: ReadingArgs,
 ): RuntimeArgument => {
   if (GenericAst.isSpread(argument)) {
     throw new UnresolvedNodeException(argument);
   }
-  if (!module.contains(argument)) {
-    throw new RuntimeArgumentInImportedSchemaException(argument, `pvl.${methodName}()`);
-  }
+  assertRuntimeArgumentInModule(module, argument, argument, { kind: 'factory', name: factoryName });
   return addRuntimeArgument(argument, runtimeArguments);
 };
 

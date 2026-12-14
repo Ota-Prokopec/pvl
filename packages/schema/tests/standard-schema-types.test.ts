@@ -132,10 +132,21 @@ describe('type inference', () => {
     expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<unknown>();
   });
 
-  it("narrows pvl.any()'s output to a .refine() type predicate's type, its input staying unknown", () => {
+  it("narrows pvl.any()'s output to a .refine() type predicate's type plus null and undefined, its input staying unknown", () => {
     const schema = pvl.any().refine((value): value is { name: string } => value !== null);
     expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<unknown>();
-    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<{ name: string }>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<
+      { name: string } | null | undefined
+    >();
+
+    // An unknown Output can't show the undefined .optional() lets past the predicate, so it is kept.
+    const optional = pvl
+      .any()
+      .optional()
+      .refine((value): value is string => value === 'a');
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof optional>>().toEqualTypeOf<
+      string | null | undefined
+    >();
 
     const transformed = pvl.any().transform((value) => typeof value);
     expectTypeOf<StandardSchemaV1.InferOutput<typeof transformed>>().toEqualTypeOf<

@@ -12,9 +12,9 @@ import type {
 } from './types/hookArgs.js';
 import type { CompositeLocalVariableNames, SchemaCompositeParts } from './types/schemaParts.js';
 import type { EmittedStandaloneProperty } from './types/standaloneProperties.js';
-import { emitTypeCheck, emitVariableDeclaration } from './utils/emittedText.js';
-import { emitElementProperty } from './utils/elements.js';
-import { composeBlock, js } from './utils/js.js';
+import { emitSlotCheck, emitVariableDeclaration } from './utils/emittedText.js';
+import { emitElementLoop, emitElementProperties } from './utils/elements.js';
+import { js } from './utils/js.js';
 import type { EmitBaseCheckArgs } from './schemaEmitter.js';
 import type { MapSchema } from '../schemas/mapSchema.js';
 import type { SchemaTypes, SpelledType } from '../spelledType/types.js';
@@ -38,9 +38,15 @@ export class MapSchemaEmitter extends ChainableSchemaEmitter {
    * emitted code imports nothing at runtime, as `MapInterpretedSchema`'s
    * `isMap` checks.
    */
-  public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
-    return emitTypeCheck({
-      failsWhen: js`(() => { try { Map.prototype.has.call(${value}, undefined); return false; } catch { return true; } })()`,
+  public static _emitBaseCheck({
+    target: { value, issuePath },
+    scope,
+  }: EmitBaseCheckArgs): EmittedCheck {
+    return emitSlotCheck({
+      local: scope.nextLocal('probe'),
+      localType: 'boolean',
+      probe: js`Map.prototype.has.call(${value}, undefined)`,
+      slot: '[[MapData]]',
       message: MAP_SCHEMA_ISSUE_MESSAGE._checkType(),
       issuePath,
     });
@@ -68,9 +74,9 @@ export class MapSchemaEmitter extends ChainableSchemaEmitter {
   }: EmitSchemaCompositePartsArgs<MapSchema>): SchemaCompositeParts {
     // Numbered first, so before the key's and the value's own locals.
     const locals: CompositeLocalVariableNames = scope.nextCompositeLocals();
-    const { input, output, index, element: entry, path } = locals;
-    const keyValue = scope.nextField();
-    const valueValue = scope.nextField();
+    const { input, output, element: entry } = locals;
+    const keyField = scope.nextField();
+    const valueField = scope.nextField();
     return {
       locals,
       declarations: [
@@ -81,28 +87,16 @@ export class MapSchemaEmitter extends ChainableSchemaEmitter {
         emitVariableDeclaration({ name: output, initializer: 'new Map<unknown, unknown>()' }),
       ],
       childChecks: [
-        composeBlock({
-          head: js`for (let ${index} = 0; ${index} < ${input}.length; ${index}++)`,
-          body: [
-            js`const ${entry} = ${input}[${index}] as [unknown, unknown];`,
-            key.emitter.emitNestedSchemaChecks({
-              schema: key,
-              value: keyValue,
-              valueType: 'unknown',
-              read: js`${entry}[0]`,
-              path: js`[...${path}, ${index}, "key"]`,
-              scope,
-            }),
-            value.emitter.emitNestedSchemaChecks({
-              schema: value,
-              value: valueValue,
-              valueType: 'unknown',
-              read: js`${entry}[1]`,
-              path: js`[...${path}, ${index}, "value"]`,
-              scope,
-            }),
-            js`${output}.set(${keyValue}, ${valueValue});`,
-          ].join('\n'),
+        emitElementLoop({
+          items: input,
+          locals,
+          scope,
+          elementType: '[unknown, unknown]',
+          children: [
+            { schema: key, value: keyField, read: js`${entry}[0]`, pathSuffix: ', "key"' },
+            { schema: value, value: valueField, read: js`${entry}[1]`, pathSuffix: ', "value"' },
+          ],
+          collect: js`${output}.set(${keyField}, ${valueField});`,
         }),
       ],
       setsChildrenApart: false,
@@ -131,8 +125,8 @@ export class MapSchemaEmitter extends ChainableSchemaEmitter {
 
   /**
    * A compiled Map's `key` and `value`, each as an array's `element` is
-   * (`emitElementProperty`, ADR-0039): only the marked ones, together, and
-   * none when neither is marked.
+   * (`emitElementProperties`, ADR-0039): only the marked ones, together,
+   * and none when neither is marked.
    *
    * ```ts
    * MapSchemaEmitter._emitElementProperty({ schema: <pvl.map(pvl.string(), pvl.number())>, className: 'PvlCompiledSchema0' }) // undefined
@@ -144,17 +138,6 @@ export class MapSchemaEmitter extends ChainableSchemaEmitter {
     schema: { key, value },
     className,
   }: EmitElementPropertyArgs<MapSchema>): EmittedStandaloneProperty | undefined {
-    const properties = [
-      emitElementProperty({ element: key, className, name: 'key' }),
-      emitElementProperty({ element: value, className, name: 'value' }),
-    ].filter((property) => property !== undefined);
-    if (properties.length === 0) {
-      return undefined;
-    }
-    return {
-      type: properties.map(({ type }) => type).join(' & '),
-      declaration: properties.map(({ declaration }) => declaration).join('\n'),
-      statement: properties.map(({ statement }) => statement).join('\n'),
-    };
+    return emitElementProperties({ elements: { key, value }, className });
   }
 }

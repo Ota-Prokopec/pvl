@@ -3,6 +3,7 @@ import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
 import type { CheckOptions, InterpretedSchemaKind, RetypedSchema } from '../types.js';
+import { constraintIssues } from '../utils.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 
 /**
@@ -77,15 +78,11 @@ export class DateInterpretedSchema<Input = Date, Output = Date> extends Chainabl
       fn: (value, path) => {
         return value.getTime() >= minValue.getTime()
           ? null
-          : {
-              issues: [
-                new Issue(
-                  ISSUE_CODE.TOO_SMALL,
-                  path,
-                  options?.message ?? DATE_SCHEMA_ISSUE_MESSAGE.min(minValue.toISOString()),
-                ),
-              ],
-            };
+          : constraintIssues(
+              ISSUE_CODE.TOO_SMALL,
+              path,
+              options?.message ?? DATE_SCHEMA_ISSUE_MESSAGE.min(minValue.toISOString()),
+            );
       },
     });
   }
@@ -108,15 +105,11 @@ export class DateInterpretedSchema<Input = Date, Output = Date> extends Chainabl
       fn: (value, path) => {
         return value.getTime() <= maxValue.getTime()
           ? null
-          : {
-              issues: [
-                new Issue(
-                  ISSUE_CODE.TOO_BIG,
-                  path,
-                  options?.message ?? DATE_SCHEMA_ISSUE_MESSAGE.max(maxValue.toISOString()),
-                ),
-              ],
-            };
+          : constraintIssues(
+              ISSUE_CODE.TOO_BIG,
+              path,
+              options?.message ?? DATE_SCHEMA_ISSUE_MESSAGE.max(maxValue.toISOString()),
+            );
       },
     });
   }
@@ -140,15 +133,11 @@ export class DateInterpretedSchema<Input = Date, Output = Date> extends Chainabl
       fn: (value, path) => {
         return value.getTime() === exactValue.getTime()
           ? null
-          : {
-              issues: [
-                new Issue(
-                  ISSUE_CODE.INVALID_VALUE,
-                  path,
-                  options?.message ?? DATE_SCHEMA_ISSUE_MESSAGE.exact(exactValue.toISOString()),
-                ),
-              ],
-            };
+          : constraintIssues(
+              ISSUE_CODE.INVALID_VALUE,
+              path,
+              options?.message ?? DATE_SCHEMA_ISSUE_MESSAGE.exact(exactValue.toISOString()),
+            );
       },
     });
   }

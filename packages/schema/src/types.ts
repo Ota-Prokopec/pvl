@@ -125,17 +125,20 @@ export type RetypedSchema<TSchema, Input, Output> = (TSchema extends {
  * The Output a `.refine()` narrows `Output` to: its type predicate's
  * `Refined`, plus every `null` and `undefined` in `Output`. That covers the
  * ones a short-circuit lets past the predicate, and keeps one the predicate
- * saw and rejected too, a wider type than the truth (ADR-0051).
+ * saw and rejected too, a wider type than the truth (ADR-0051). An `unknown`
+ * Output can't show the `null` or `undefined` an `.optional()` or
+ * `.nullable()` added, so both are kept then (ADR-0056).
  *
  * ```ts
  * RefinedOutput<string | null, 'ahoj'> // 'ahoj' | null
  * RefinedOutput<string, string>        // string
+ * RefinedOutput<unknown, string>       // string | null | undefined
  * ```
  *
  * @internal
  */
 export type RefinedOutput<Output, Refined extends Output> =
-  Refined | Extract<Output, null | undefined>;
+  Refined | (unknown extends Output ? null | undefined : Extract<Output, null | undefined>);
 
 // Distributes over a union, as `keyof` of a union keeps only the shared keys.
 type MethodNameOf<TSchema> = TSchema extends unknown

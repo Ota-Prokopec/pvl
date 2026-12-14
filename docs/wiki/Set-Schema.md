@@ -73,14 +73,20 @@ flowchart TD
 
 ## Compiled
 
-`SetSchemaEmitter` writes the slot check inlined, as the emitted code imports nothing at runtime, reads the items into an array, then writes the array's loop over them (`emitElementLoop`), adding each checked item to a new Set.
+`SetSchemaEmitter` writes the slot check inlined, as the emitted code imports nothing at runtime, reading `Set.prototype.has`'s result into a local in a `try` (`emitSlotCheck`), reads the items into an array, then writes the array's loop over them (`emitElementLoop`), adding each checked item to a new Set.
 
 `pvl.compile(pvl.object({ ids: pvl.set(pvl.number()) }))` compiles the `ids` field to:
 
 <!-- prettier-ignore -->
 ```ts
 let field0 = input1["ids"];
-if ((() => { try { Set.prototype.has.call(field0, undefined); return false; } catch { return true; } })()) {
+let probe0: boolean | undefined;
+try {
+  probe0 = Set.prototype.has.call(field0, undefined);
+} catch {
+  // No [[SetData]] slot.
+}
+if (probe0 === undefined) {
   issues.push({ code: "INVALID_TYPE", message: "Expected set", path: [...path1, "ids"] });
 } else {
   const path2 = [...path1, "ids"];
@@ -113,6 +119,6 @@ pvl.set(pvl.string()).element; // undefined
 - [`setInterpretedSchema.ts`](../../packages/schema/src/schemas/setInterpretedSchema.ts): `SetInterpretedSchema`, `SET_SCHEMA_ISSUE_MESSAGE`
 - [`schemas/setSchema.ts`](../../packages/compiler/src/schemas/setSchema.ts): `SetSchema`
 - [`emitters/setSchemaEmitter.ts`](../../packages/compiler/src/emitters/setSchemaEmitter.ts): `SetSchemaEmitter`
-- [`emitters/utils/elements.ts`](../../packages/compiler/src/emitters/utils/elements.ts): `emitElementLoop`, `emitElementProperty`, shared with the array (and `emitElementProperty` with the [Map](./Map-Schema.md))
+- [`emitters/utils/elements.ts`](../../packages/compiler/src/emitters/utils/elements.ts): `emitElementLoop` and `emitElementProperties`, shared with the array and the [Map](./Map-Schema.md)
 
 Further reading: [schema-types.md](../specification/schema/schema-types.md), [ADR-0012](../adr/0012-composite-schemas-collect-every-issue.md), [ADR-0054](../adr/0054-set-and-map-issue-paths-address-an-entry-by-its-iteration-index.md).

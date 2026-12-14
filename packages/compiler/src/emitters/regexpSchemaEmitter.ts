@@ -3,7 +3,7 @@
 import { REGEXP_SCHEMA_ISSUE_MESSAGE } from '@pcvl/schema';
 import { ChainableSchemaEmitter } from './chainableSchemaEmitter.js';
 import type { EmittedCheck } from './types/emittedText.js';
-import { emitTypeCheck } from './utils/emittedText.js';
+import { emitSlotCheck } from './utils/emittedText.js';
 import { js } from './utils/js.js';
 import type { EmitBaseCheckArgs } from './schemaEmitter.js';
 import type { SchemaTypes, SpelledType } from '../spelledType/types.js';
@@ -22,9 +22,15 @@ export class RegexpSchemaEmitter extends ChainableSchemaEmitter {
    * inlined, as the emitted code imports nothing at runtime, as
    * `RegexpInterpretedSchema`'s `isRegexp` checks.
    */
-  public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
-    return emitTypeCheck({
-      failsWhen: js`(() => { try { Reflect.get(RegExp.prototype, "source", ${value}); return false; } catch { return true; } })()`,
+  public static _emitBaseCheck({
+    target: { value, issuePath },
+    scope,
+  }: EmitBaseCheckArgs): EmittedCheck {
+    return emitSlotCheck({
+      local: scope.nextLocal('probe'),
+      localType: 'string',
+      probe: js`Reflect.get(RegExp.prototype, "source", ${value})`,
+      slot: '[[OriginalSource]]',
       message: REGEXP_SCHEMA_ISSUE_MESSAGE._checkType(),
       issuePath,
     });

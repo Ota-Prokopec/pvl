@@ -96,15 +96,6 @@ export class RuntimeArgument {
     return `TArg${String(this.index)}Refined`;
   }
 
-  /**
-   * The type parameter a Compiled Schema is generic in for the instance type
-   * of the class `pvl.instance()` is passed, its Input and Output:
-   * `TArg0Instance`, …
-   */
-  public get instanceTypeParameterName(): string {
-    return `TArg${String(this.index)}Instance`;
-  }
-
   /** The Compiled Schema's field holding the default message naming its value, which its constructor builds: `arg0Message`, … */
   public get messageFieldName(): string {
     return `${this.fieldName}Message`;
@@ -155,14 +146,19 @@ export class RuntimeArgument {
       .sort((left, right) => left.argument.index - right.argument.index)
       .map(({ argument, owner, call, position }) => {
         const { emitter } = owner;
-        const type = emitter._spellParameterTypes({ schema: owner, call })?.[position];
+        const type = (
+          call === undefined
+            ? emitter._spellFactoryParameterTypes?.({ schema: owner })
+            : emitter._spellParameterTypes({ schema: owner, call })
+        )?.[position];
         if (type === undefined) {
           throw new Error(
-            `${emitter.name} has no type for argument ${String(position)} of .${call.name}().`,
+            `${emitter.name} has no type for argument ${String(position)} of ${call === undefined ? `pvl.${owner.factory}` : `.${call.name}`}().`,
           );
         }
         // Only a method's first argument is a value its default message names.
-        const messageOf = position === 0 ? emitter.argumentMessages[call.name] : undefined;
+        const messageOf =
+          call !== undefined && position === 0 ? emitter.argumentMessages[call.name] : undefined;
         return {
           fieldName: argument.fieldName,
           type: typeof type === 'string' ? type : type.text,

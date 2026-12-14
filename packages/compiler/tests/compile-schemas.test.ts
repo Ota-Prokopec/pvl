@@ -888,7 +888,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
       import { pvl } from '@pcvl/schema';
       import type { Issue as PvlIssue, Result as PvlResult, SCHEMA_BRAND as PVL_SCHEMA_BRAND, Schema as PvlSchema, StandaloneMarker as PvlStandaloneMarker, StandardSchemaProps as PvlStandardSchemaProps } from '@pcvl/schema';
 
-      export const payload = (<TArg0Refined extends unknown | undefined = unknown | undefined,>(arg0: ((value: unknown | undefined) => value is TArg0Refined) | ((value: unknown | undefined) => boolean)): PvlSchema<{ data?: unknown | undefined }, { data?: TArg0Refined | undefined }> & { readonly shape: {} } => new (class PvlCompiledSchema0 implements PvlSchema<{ data?: unknown | undefined }, { data?: TArg0Refined | undefined }> {
+      export const payload = (<TArg0Refined extends unknown | undefined = unknown | undefined,>(arg0: ((value: unknown | undefined) => value is TArg0Refined) | ((value: unknown | undefined) => boolean)): PvlSchema<{ data?: unknown | undefined }, { data?: TArg0Refined | null | undefined | undefined }> & { readonly shape: {} } => new (class PvlCompiledSchema0 implements PvlSchema<{ data?: unknown | undefined }, { data?: TArg0Refined | null | undefined | undefined }> {
         declare readonly [PVL_SCHEMA_BRAND]: true;
         readonly _standalone: boolean = false;
 
@@ -896,12 +896,12 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
 
         constructor(readonly arg0: ((value: unknown | undefined) => value is TArg0Refined) | ((value: unknown | undefined) => boolean)) {}
 
-        get "~standard"(): PvlStandardSchemaProps<{ data?: unknown | undefined }, { data?: TArg0Refined | undefined }> {
+        get "~standard"(): PvlStandardSchemaProps<{ data?: unknown | undefined }, { data?: TArg0Refined | null | undefined | undefined }> {
           return { version: 1, vendor: "@pcvl/schema", types: undefined, validate: (value: unknown) => this.validate(value) };
         }
 
-        validate(value: unknown): PvlResult<{ data?: TArg0Refined | undefined }> {
-          return this._validate(value, []) as PvlResult<{ data?: TArg0Refined | undefined }>;
+        validate(value: unknown): PvlResult<{ data?: TArg0Refined | null | undefined | undefined }> {
+          return this._validate(value, []) as PvlResult<{ data?: TArg0Refined | null | undefined | undefined }>;
         }
 
         _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
@@ -1007,7 +1007,13 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
 
         _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
           const issues: PvlIssue[] = [];
-          if ((() => { try { Reflect.get(RegExp.prototype, "source", value); return false; } catch { return true; } })()) {
+          let probe0: string | undefined;
+          try {
+            probe0 = Reflect.get(RegExp.prototype, "source", value);
+          } catch {
+            // No [[OriginalSource]] slot.
+          }
+          if (probe0 === undefined) {
             issues.push({ code: "INVALID_TYPE", message: "Expected regexp", path: path.length > 0 ? path : undefined });
           }
           return issues.length > 0 ? { issues } : { value };
@@ -1102,21 +1108,21 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
           if (typeof value === "string" || typeof value === "number") {
             value = new Date(value);
           }
-          let valueTime: number | undefined;
+          let time0: number | undefined;
           try {
-            valueTime = Date.prototype.getTime.call(value);
+            time0 = Date.prototype.getTime.call(value);
           } catch {
-            // Not a Date: it has no [[DateValue]] slot.
+            // No [[DateValue]] slot.
           }
-          if (valueTime === undefined) {
+          if (time0 === undefined) {
             issues.push({ code: "INVALID_TYPE", message: "Expected date", path: path.length > 0 ? path : undefined });
-          } else if (Number.isNaN(valueTime)) {
+          } else if (Number.isNaN(time0)) {
             issues.push({ code: "INVALID_VALUE", message: "Invalid date", path: path.length > 0 ? path : undefined });
           } else {
-            if ((value as Date).getTime() < this.arg0.getTime()) {
+            if (!((value as Date).getTime() >= this.arg0.getTime())) {
               issues.push({ code: "TOO_SMALL", message: \`Date must be greater than or equal to \${this.arg0.toISOString()}\`, path: path.length > 0 ? path : undefined });
             }
-            if ((value as Date).getTime() !== this.arg1.getTime()) {
+            if (!((value as Date).getTime() === this.arg1.getTime())) {
               issues.push({ code: "INVALID_VALUE", message: "not then", path: path.length > 0 ? path : undefined });
             }
           }
@@ -1981,7 +1987,13 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
         _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
           const issues: PvlIssue[] = [];
           if (!((value === undefined))) {
-            if ((() => { try { Set.prototype.has.call(value, undefined); return false; } catch { return true; } })()) {
+            let probe0: boolean | undefined;
+            try {
+              probe0 = Set.prototype.has.call(value, undefined);
+            } catch {
+              // No [[SetData]] slot.
+            }
+            if (probe0 === undefined) {
               issues.push({ code: "INVALID_TYPE", message: "Expected set", path: path.length > 0 ? path : undefined });
             } else {
               const path1 = path;
@@ -2032,7 +2044,13 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
 
             // ids
             let field0 = input1["ids"];
-            if ((() => { try { Set.prototype.has.call(field0, undefined); return false; } catch { return true; } })()) {
+            let probe0: boolean | undefined;
+            try {
+              probe0 = Set.prototype.has.call(field0, undefined);
+            } catch {
+              // No [[SetData]] slot.
+            }
+            if (probe0 === undefined) {
               issues.push({ code: "INVALID_TYPE", message: "Expected set", path: [...path1, "ids"] });
             } else {
               const path2 = [...path1, "ids"];
@@ -2132,7 +2150,13 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
         _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
           const issues: PvlIssue[] = [];
           if (!((value === undefined))) {
-            if ((() => { try { Map.prototype.has.call(value, undefined); return false; } catch { return true; } })()) {
+            let probe0: boolean | undefined;
+            try {
+              probe0 = Map.prototype.has.call(value, undefined);
+            } catch {
+              // No [[MapData]] slot.
+            }
+            if (probe0 === undefined) {
               issues.push({ code: "INVALID_TYPE", message: "Expected map", path: path.length > 0 ? path : undefined });
             } else {
               const path1 = path;
@@ -2188,7 +2212,13 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
 
             // scores
             let field0 = input1["scores"];
-            if ((() => { try { Map.prototype.has.call(field0, undefined); return false; } catch { return true; } })()) {
+            let probe0: boolean | undefined;
+            try {
+              probe0 = Map.prototype.has.call(field0, undefined);
+            } catch {
+              // No [[MapData]] slot.
+            }
+            if (probe0 === undefined) {
               issues.push({ code: "INVALID_TYPE", message: "Expected map", path: [...path1, "scores"] });
             } else {
               const path2 = [...path1, "scores"];

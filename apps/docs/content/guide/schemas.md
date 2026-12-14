@@ -230,7 +230,7 @@ Accepts every value, with no type check: the escape hatch for a part of your dat
 ```ts
 pvl.any().validate(Symbol('id')); // { value: Symbol(id) }
 
-const user = pvl.any().refine((value): value is User => isUser(value)); // outputs User
+const user = pvl.any().refine((value): value is User => isUser(value)); // outputs User | null | undefined
 const message = pvl.object({ id: pvl.number(), payload: pvl.any() });
 ```
 
