@@ -22,6 +22,7 @@
 - [BigInt](./BigInt-Schema.md)
 - [Boolean](./Boolean-Schema.md)
 - [Symbol](./Symbol-Schema.md)
+- [Regexp](./Regexp-Schema.md)
 - [Date](./Date-Schema.md)
 - [Function](./Function-Schema.md)
 - [Never](./Never-Schema.md)

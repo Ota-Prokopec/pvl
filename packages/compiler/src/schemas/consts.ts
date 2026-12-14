@@ -13,6 +13,7 @@ import { MapSchema } from './mapSchema.js';
 import { NeverSchema } from './neverSchema.js';
 import { NumberSchema } from './numberSchema.js';
 import { ObjectSchema } from './objectSchema.js';
+import { RegexpSchema } from './regexpSchema.js';
 import { SetSchema } from './setSchema.js';
 import type { SchemaClass } from './types/schemaClass.js';
 import { StringSchema } from './stringSchema.js';
@@ -30,6 +31,7 @@ export const SCHEMA_CLASS_BY_FACTORY = {
   [PVL_FACTORY_NAMES_ENUM.ANY]: AnySchema,
   [PVL_FACTORY_NAMES_ENUM.DATE]: DateSchema,
   [PVL_FACTORY_NAMES_ENUM.FUNCTION]: FunctionSchema,
+  [PVL_FACTORY_NAMES_ENUM.REGEXP]: RegexpSchema,
   [PVL_FACTORY_NAMES_ENUM.LITERAL]: LiteralSchema,
   [PVL_FACTORY_NAMES_ENUM.ENUM]: EnumSchema,
   [PVL_FACTORY_NAMES_ENUM.OBJECT]: ObjectSchema,

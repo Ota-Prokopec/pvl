@@ -48,6 +48,11 @@ describe('pvl.compile()', () => {
     expect(pvl.compile(schema)).toBe(schema);
   });
 
+  it('returns the given regexp schema unchanged pre-compilation', () => {
+    const schema = pvl.regexp();
+    expect(pvl.compile(schema)).toBe(schema);
+  });
+
   it('returns the given symbol schema unchanged pre-compilation', () => {
     const schema = pvl.symbol();
     expect(pvl.compile(schema)).toBe(schema);

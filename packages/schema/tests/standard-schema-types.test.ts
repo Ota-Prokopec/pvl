@@ -102,6 +102,24 @@ describe('type inference', () => {
     >();
   });
 
+  it("infers pvl.regexp()'s input/output as RegExp, widened by its Shared Modifiers", () => {
+    const schema = pvl.regexp();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<RegExp>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<RegExp>();
+
+    const optionalNullable = pvl.regexp().optional().nullable();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof optionalNullable>>().toEqualTypeOf<
+      RegExp | undefined | null
+    >();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof optionalNullable>>().toEqualTypeOf<
+      RegExp | undefined | null
+    >();
+
+    const transformed = pvl.regexp().transform((value) => value.source);
+    expectTypeOf<StandardSchemaV1.InferInput<typeof transformed>>().toEqualTypeOf<RegExp>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof transformed>>().toEqualTypeOf<string>();
+  });
+
   it("infers a transformed pvl.symbol()'s differing input/output", () => {
     const schema = pvl.symbol().transform((value) => value.description);
     expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<symbol>();

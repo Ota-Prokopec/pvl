@@ -14,6 +14,7 @@ import { MapInterpretedSchema } from './schemas/mapInterpretedSchema.js';
 import { NeverInterpretedSchema } from './schemas/neverInterpretedSchema.js';
 import { NumberInterpretedSchema } from './schemas/numberInterpretedSchema.js';
 import { ObjectInterpretedSchema, type ObjectShape } from './schemas/objectInterpretedSchema.js';
+import { RegexpInterpretedSchema } from './schemas/regexpInterpretedSchema.js';
 import { SetInterpretedSchema } from './schemas/setInterpretedSchema.js';
 import { StringInterpretedSchema } from './schemas/stringInterpretedSchema.js';
 import { SymbolInterpretedSchema } from './schemas/symbolInterpretedSchema.js';
@@ -190,6 +191,21 @@ export const pvl = {
    * ```
    */
   function: (): FunctionInterpretedSchema => new FunctionInterpretedSchema(),
+
+  /**
+   * A schema accepting a JavaScript `RegExp` from any realm, recognised by
+   * its internal slot, never its prototype or `Symbol.match`. It says
+   * nothing about the pattern's safety (ReDoS).
+   *
+   * @example
+   * ```ts
+   * import { pvl } from '@pcvl/schema';
+   *
+   * pvl.regexp().validate(/\d+/u); // { value: /\d+/u }
+   * pvl.regexp().validate('\\d+'); // { issues: [{ code: 'INVALID_TYPE', ... }] }
+   * ```
+   */
+  regexp: (): RegexpInterpretedSchema => new RegexpInterpretedSchema(),
 
   /**
    * A schema accepting a valid JavaScript `Date`, from any realm, recognised

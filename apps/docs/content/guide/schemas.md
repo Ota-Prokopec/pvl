@@ -177,6 +177,19 @@ reducer.validate(() => 0); // { issues: [{ code: 'TOO_SMALL', ... }] }
 [How `function` works](https://github.com/Ota-Prokopec/pvl/wiki/Function-Schema), interpreted and compiled, graphed step by step.
 :::
 
+## `regexp`
+
+Accepts a `RegExp`, from any realm, and hands back the same instance. It recognises a RegExp by its internal slot, not its prototype or `Symbol.match`, so a duck-typed object or a Proxy of a RegExp is rejected with `INVALID_TYPE`. It says nothing about whether the pattern is safe to run (ReDoS).
+
+```ts
+pvl.regexp().validate(/\d+/u); // { value: /\d+/u }
+pvl.regexp().validate('\\d+'); // { issues: [{ code: 'INVALID_TYPE', message: 'Expected regexp', ... }] }
+```
+
+::: info Behind the scenes
+[How `regexp` works](https://github.com/Ota-Prokopec/pvl/wiki/Regexp-Schema), interpreted and compiled, graphed step by step.
+:::
+
 ## `never`
 
 Accepts no value at all. Its Modifiers make it the schema of `undefined` or `null` alone, so there is no `pvl.undefined()` or `pvl.null()`: `.optional()` accepts only `undefined`, `.nullable()` only `null`, and both chained accept either. Its output type is `never`, widened to `undefined` or `null` by those Modifiers.

@@ -120,6 +120,7 @@ classDiagram
     ChainableSchemaEmitter <|-- BigintSchemaEmitter
     ChainableSchemaEmitter <|-- BooleanSchemaEmitter
     ChainableSchemaEmitter <|-- SymbolSchemaEmitter
+    ChainableSchemaEmitter <|-- RegexpSchemaEmitter
     ChainableSchemaEmitter <|-- DateSchemaEmitter
     ChainableSchemaEmitter <|-- FunctionSchemaEmitter
     ChainableSchemaEmitter <|-- NeverSchemaEmitter
