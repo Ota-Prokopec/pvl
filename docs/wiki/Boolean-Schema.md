@@ -87,7 +87,7 @@ None.
 
 ## Source
 
-- [`booleanInterpretedSchema.ts`](../../packages/schema/src/schemas/booleanInterpretedSchema.ts): `BooleanInterpretedSchema`, `BOOLEAN_SCHEMA_ISSUE_MESSAGE`
+- [`booleanInterpretedSchema.ts`](../../packages/schema/src/schemas/booleanInterpretedSchema.ts): `BooleanInterpretedSchema`
 - [`schemas/booleanSchema.ts`](../../packages/compiler/src/schemas/booleanSchema.ts): `BooleanSchema`
 - [`emitters/booleanSchemaEmitter.ts`](../../packages/compiler/src/emitters/booleanSchemaEmitter.ts): `BooleanSchemaEmitter`
 

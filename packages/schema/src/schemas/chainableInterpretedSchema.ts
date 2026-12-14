@@ -1,3 +1,4 @@
+import { DEFAULT_MESSAGES } from '../consts.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import { MODIFIER_TAG } from '../modifiers/enums.js';
@@ -181,7 +182,15 @@ export abstract class ChainableInterpretedSchema<
       fn: (value, path) => {
         return predicate(value)
           ? null
-          : { issues: [new Issue(ISSUE_CODE.CUSTOM, path, options?.message)] };
+          : {
+              issues: [
+                new Issue(
+                  ISSUE_CODE.CUSTOM,
+                  path,
+                  options?.message ?? DEFAULT_MESSAGES.common.refine,
+                ),
+              ],
+            };
       },
     }) as unknown as RetypedSchema<this, Input, RefinedOutput<Output, Refined>>;
   }

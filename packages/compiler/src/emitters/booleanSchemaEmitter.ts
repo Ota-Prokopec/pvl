@@ -1,7 +1,7 @@
 // The code a `BooleanSchema` compiles to: its type check, as it has no
 // Constraint, and `.coerce()`, its conversion, held in its
 // `preModifierSteps` table.
-import { BOOLEAN_SCHEMA_ISSUE_MESSAGE, type BooleanInterpretedSchema } from '@pcvl/schema';
+import { DEFAULT_MESSAGES, type BooleanInterpretedSchema } from '@pcvl/schema';
 import { ChainableSchemaEmitter } from './chainableSchemaEmitter.js';
 import type { EmittedCheck } from './types/emittedText.js';
 import type { EmitterMethodOf, PreModifierStepTable } from './types/methodTables.js';
@@ -28,7 +28,7 @@ export class BooleanSchemaEmitter extends ChainableSchemaEmitter {
   public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "boolean"`,
-      message: BOOLEAN_SCHEMA_ISSUE_MESSAGE._checkType,
+      message: DEFAULT_MESSAGES.booleanSchema.type,
       issuePath,
     });
   }

@@ -1,4 +1,5 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec';
+import { DEFAULT_MESSAGES } from '../consts.js';
 import type { IssueCode } from './enums.js';
 
 /**
@@ -16,7 +17,7 @@ import type { IssueCode } from './enums.js';
  * @internal
  */
 export const replaceEmptyIssueMessage = (message: string | undefined): string => {
-  return message ? message : 'Invalid type';
+  return message ? message : DEFAULT_MESSAGES.common.empty;
 };
 
 // Extra fields stay structurally compatible with `StandardSchemaV1.Issue`, so

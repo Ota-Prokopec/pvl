@@ -55,7 +55,7 @@ flowchart TD
     R["readSchema: pvl.literal('OWNER')"] --> RFA["LiteralSchema.readFactoryArgument<br/>GenericAst.readLiteral → 'OWNER'"]
     RFA --> S["LiteralSchema<br/>value: 'OWNER'"]
     S --> E["LiteralSchemaEmitter"]
-    E --> BC["_emitBaseCheck:<br/>!Object.is(value, #quot;OWNER#quot;), code INVALID_VALUE,<br/>message LITERAL_SCHEMA_ISSUE_MESSAGE._checkType"]
+    E --> BC["_emitBaseCheck:<br/>!Object.is(value, #quot;OWNER#quot;), code INVALID_VALUE,<br/>message DEFAULT_MESSAGES.literalSchema.type"]
     E --> CO["_emitCoercion (only with .coerce()):<br/>by typeof schema.value, the matching<br/>emitCoerceTo… of the primitive"]
     E --> TY["_spellFactoryTypes:<br/>Input and Output are the literal type #quot;OWNER#quot;"]
     BC --> FR["Frame.composeChecks"]
@@ -92,7 +92,7 @@ None.
 
 ## Source
 
-- [`literalInterpretedSchema.ts`](../../packages/schema/src/schemas/literalInterpretedSchema.ts): `LiteralInterpretedSchema`, `LITERAL_SCHEMA_ISSUE_MESSAGE`
+- [`literalInterpretedSchema.ts`](../../packages/schema/src/schemas/literalInterpretedSchema.ts): `LiteralInterpretedSchema`
 - [`schemas/literalSchema.ts`](../../packages/compiler/src/schemas/literalSchema.ts): `LiteralSchema`
 - [`emitters/literalSchemaEmitter.ts`](../../packages/compiler/src/emitters/literalSchemaEmitter.ts): `LiteralSchemaEmitter`
 

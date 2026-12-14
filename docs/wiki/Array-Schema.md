@@ -167,7 +167,7 @@ The array's own `_validate` never calls `element`: its checks are inlined in the
 
 ## Source
 
-- [`arrayInterpretedSchema.ts`](../../packages/schema/src/schemas/arrayInterpretedSchema.ts): `ArrayInterpretedSchema`, `ARRAY_SCHEMA_ISSUE_MESSAGE`
+- [`arrayInterpretedSchema.ts`](../../packages/schema/src/schemas/arrayInterpretedSchema.ts): `ArrayInterpretedSchema`
 - [`schemas/arraySchema.ts`](../../packages/compiler/src/schemas/arraySchema.ts): `ArraySchema`
 - [`emitters/arraySchemaEmitter.ts`](../../packages/compiler/src/emitters/arraySchemaEmitter.ts): `ArraySchemaEmitter`, `emitLoop`
 

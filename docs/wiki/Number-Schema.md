@@ -112,7 +112,7 @@ flowchart TD
 
 ## Source
 
-- [`numberInterpretedSchema.ts`](../../packages/schema/src/schemas/numberInterpretedSchema.ts): `NumberInterpretedSchema`, `NUMBER_SCHEMA_ISSUE_MESSAGE`
+- [`numberInterpretedSchema.ts`](../../packages/schema/src/schemas/numberInterpretedSchema.ts): `NumberInterpretedSchema`
 - [`schemas/numberSchema.ts`](../../packages/compiler/src/schemas/numberSchema.ts): `NumberSchema`
 - [`emitters/numberSchemaEmitter.ts`](../../packages/compiler/src/emitters/numberSchemaEmitter.ts): `NumberSchemaEmitter`
 

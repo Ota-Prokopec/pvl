@@ -62,7 +62,7 @@ export const username = (new (class PvlCompiledSchema0 implements PvlSchema<stri
 | `_validate(value, path)` | The emitted checks                                                                                            |
 | `standalone()`           | Returns a marked copy, as the interpreted `standalone()` does                                                 |
 
-The class implements the `Schema` type and extends nothing, so the code imports only types from `@pcvl/schema`: nothing of the library runs during validation. Every default message is written in as text, read from `@pcvl/schema`'s own `<SCHEMA>_SCHEMA_ISSUE_MESSAGE` while compiling, so the two can't drift apart. The final `as PvlSchema<…>` types the result exactly as `pvl.compile()` typed it before compiling, so swapping the source for the Destination Directory changes no type.
+The class implements the `Schema` type and extends nothing, so the code imports only types from `@pcvl/schema`: nothing of the library runs during validation. Every default message is written in as text, read from `@pcvl/schema`'s own `DEFAULT_MESSAGES` while compiling, so the two can't drift apart. The final `as PvlSchema<…>` types the result exactly as `pvl.compile()` typed it before compiling, so swapping the source for the Destination Directory changes no type.
 
 ## How the checks are written
 

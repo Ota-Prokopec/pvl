@@ -83,7 +83,7 @@ None.
 
 ## Source
 
-- [`unionInterpretedSchema.ts`](../../packages/schema/src/schemas/unionInterpretedSchema.ts): `UnionInterpretedSchema`, `UNION_SCHEMA_ISSUE_MESSAGE`
+- [`unionInterpretedSchema.ts`](../../packages/schema/src/schemas/unionInterpretedSchema.ts): `UnionInterpretedSchema`
 - [`schemas/unionSchema.ts`](../../packages/compiler/src/schemas/unionSchema.ts): `UnionSchema`
 - [`schemas/schema.ts`](../../packages/compiler/src/schemas/schema.ts): `findUncompilableDiagnostics`
 

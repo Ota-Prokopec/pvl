@@ -2,11 +2,7 @@
 // `BigintInterpretedSchema` it mirrors: its Constraints, held in its
 // `postModifierSteps` table, and `.coerce()`, its conversion, held in its
 // `preModifierSteps` table.
-import {
-  BIGINT_SCHEMA_ISSUE_MESSAGE,
-  type BigintInterpretedSchema,
-  ISSUE_CODE,
-} from '@pcvl/schema';
+import { DEFAULT_MESSAGES, type BigintInterpretedSchema, ISSUE_CODE } from '@pcvl/schema';
 import { ChainableSchemaEmitter } from './chainableSchemaEmitter.js';
 import type { EmittedCheck } from './types/emittedText.js';
 import type {
@@ -35,7 +31,7 @@ const min: EmitterMethodOf<BigintInterpretedSchema['min']> = ({
       code: ISSUE_CODE.TOO_SMALL,
       path: issuePath,
       options,
-      defaultMessage: BIGINT_SCHEMA_ISSUE_MESSAGE.min,
+      defaultMessage: DEFAULT_MESSAGES.bigintSchema.min,
     }),
   }),
 });
@@ -51,7 +47,7 @@ const max: EmitterMethodOf<BigintInterpretedSchema['max']> = ({
       code: ISSUE_CODE.TOO_BIG,
       path: issuePath,
       options,
-      defaultMessage: BIGINT_SCHEMA_ISSUE_MESSAGE.max,
+      defaultMessage: DEFAULT_MESSAGES.bigintSchema.max,
     }),
   }),
 });
@@ -84,7 +80,7 @@ export class BigintSchemaEmitter extends ChainableSchemaEmitter {
   public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "bigint"`,
-      message: BIGINT_SCHEMA_ISSUE_MESSAGE._checkType,
+      message: DEFAULT_MESSAGES.bigintSchema.type,
       issuePath,
     });
   }

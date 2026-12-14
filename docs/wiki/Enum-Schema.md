@@ -91,7 +91,7 @@ None.
 
 ## Source
 
-- [`enumInterpretedSchema.ts`](../../packages/schema/src/schemas/enumInterpretedSchema.ts): `EnumInterpretedSchema`, `ENUM_SCHEMA_ISSUE_MESSAGE`
+- [`enumInterpretedSchema.ts`](../../packages/schema/src/schemas/enumInterpretedSchema.ts): `EnumInterpretedSchema`
 - [`schemas/enumSchema.ts`](../../packages/compiler/src/schemas/enumSchema.ts): `EnumSchema`
 - [`emitters/enumSchemaEmitter.ts`](../../packages/compiler/src/emitters/enumSchemaEmitter.ts): `EnumSchemaEmitter`
 
