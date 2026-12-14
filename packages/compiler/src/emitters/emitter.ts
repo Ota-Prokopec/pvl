@@ -213,11 +213,12 @@ export abstract class Emitter {
   protected static _emitShapeProperty?(args: EmitShapePropertyArgs): EmittedStandaloneProperty;
 
   /**
-   * What a compiled array exposes besides validating, its `element`: the
-   * element's own Compiled Schema, when it is marked `.standalone()`, and
-   * nothing otherwise, as an unmarked element is exposed nowhere
-   * (ADR-0039). Only the array Emitter has it, and `emitCompiledSchema`
-   * skips it for a transformed Schema, whose value needn't have one.
+   * What a compiled array or Set exposes besides validating, its `element`
+   * (a Map its `key` and `value`): the element's own Compiled Schema, when
+   * it is marked `.standalone()`, and nothing otherwise, as an unmarked
+   * element is exposed nowhere (ADR-0039). Only the array's, the Set's and
+   * the Map's Emitters have it, and `emitCompiledSchema` skips it for a
+   * transformed Schema, whose value needn't have one.
    *
    * ```ts
    * StringSchemaEmitter._emitElementProperty // undefined: nothing to expose

@@ -259,6 +259,19 @@ const DIFFERENTIAL_CASES: Readonly<Record<string, string>> = {
   standaloneSetElement: 'pvl.set(pvl.string().min(1).standalone()).nullable()',
   defaultedSet: "pvl.set(pvl.string()).default(new Set(['a'])).optional()",
   transformedSet: 'pvl.set(pvl.string().standalone()).transform((value) => [...value].length)',
+  // A Map is recognised by its [[MapData]] slot, its keys and values pathed by iteration index.
+  mapOfStrings: "pvl.map(pvl.string().min(1, { message: 'empty' }), pvl.number().int())",
+  mapOfObjects:
+    'pvl.object({ scores: pvl.map(pvl.string(), pvl.object({ name: pvl.string() }).strict()).optional(), list: pvl.array(pvl.map(pvl.number(), pvl.boolean())) })',
+  mapOfMaps: 'pvl.map(pvl.map(pvl.string(), pvl.number()).nullable(), pvl.set(pvl.boolean()))',
+  transformedMapEntries:
+    'pvl.map(pvl.string().transform((key) => key.length), pvl.number().coerce().transform((value) => value * 2)).refine((value) => value.size !== 2)',
+  standaloneMapKeyAndValue:
+    'pvl.map(pvl.string().min(1).standalone(), pvl.number().standalone()).nullable()',
+  standaloneMapValue: "pvl.map(pvl.string(), pvl.enum(['A', 'B']).standalone())",
+  defaultedMap: "pvl.map(pvl.string(), pvl.number()).default(new Map([['a', 1]])).optional()",
+  transformedMap:
+    'pvl.map(pvl.string().standalone(), pvl.number()).transform((value) => value.size)',
   importedSchema:
     'pvl.object({ owner: sharedUser, list: pvl.array(sharedUser.nullable()).max(2) })',
 };
@@ -372,6 +385,9 @@ const { fieldValue } = fc.letrec<{ fieldValue: unknown }>((tie) => {
       record,
       fc.array(tie('fieldValue'), { maxLength: 3 }),
       fc.array(tie('fieldValue'), { maxLength: 3 }).map((items) => new Set(items)),
+      fc
+        .array(fc.tuple(tie('fieldValue'), tie('fieldValue')), { maxLength: 3 })
+        .map((entries) => new Map(entries)),
       fc.constantFrom(
         new Date(0),
         new Date(999),
@@ -395,6 +411,7 @@ const validatedValue: fc.Arbitrary<unknown> = fc.oneof(
   fc.record(Object.fromEntries(KEYS.map((key) => [key, fieldValue])), { requiredKeys: [] }),
   fc.array(fieldValue, { maxLength: 4 }),
   fc.array(fieldValue, { maxLength: 4 }).map((items) => new Set(items)),
+  fc.array(fc.tuple(fieldValue, fieldValue), { maxLength: 4 }).map((entries) => new Map(entries)),
   fc.anything({ withBigInt: true }),
 );
 
@@ -408,10 +425,12 @@ const parentValue: fc.Arbitrary<unknown> = fc.record(
   { requiredKeys: [] },
 );
 
-/** A Schema's `shape` and `element`, either of which it may lack, as may an absent Schema. */
+/** A Schema's `shape`, `element`, `key` and `value`, any of which it may lack, as may an absent Schema. */
 type SchemaStructure = {
   shape?: Readonly<Record<string, SchemasModule[string]>>;
   element?: SchemasModule[string];
+  key?: SchemasModule[string];
+  value?: SchemasModule[string];
 };
 
 /** The {@link SchemaStructure} `schema` holds at runtime, typed or not. */
@@ -419,8 +438,8 @@ const readStructure = (schema: SchemasModule[string] | undefined): SchemaStructu
   (schema ?? {}) as SchemaStructure;
 
 /**
- * Every Schema the compiled `compiled` exposes through `shape` and
- * `element`, at any depth, by the path it is read at
+ * Every Schema the compiled `compiled` exposes through `shape`,
+ * `element`, `key` and `value`, at any depth, by the path it is read at
  * (`shape.inner.shape.name`), itself at `''`, beside the one the
  * interpreted `interpreted` holds at that path, `undefined` where it holds
  * none: what both must expose, and validate alike. Walked from the compiled
@@ -434,7 +453,7 @@ const findExposedSchemas = (
   interpreted: SchemasModule[string] | undefined,
   at = '',
 ): Array<[string, SchemasModule[string], SchemasModule[string] | undefined]> => {
-  const { shape, element } = readStructure(compiled);
+  const { shape, element, key, value } = readStructure(compiled);
   const interpretedStructure = readStructure(interpreted);
   return [
     [at, compiled, interpreted],
@@ -460,6 +479,10 @@ const findExposedSchemas = (
     ...(element === undefined
       ? []
       : findExposedSchemas(element, interpretedStructure.element, `${at}.element`)),
+    ...(key === undefined ? [] : findExposedSchemas(key, interpretedStructure.key, `${at}.key`)),
+    ...(value === undefined
+      ? []
+      : findExposedSchemas(value, interpretedStructure.value, `${at}.value`)),
   ];
 };
 
@@ -539,16 +562,20 @@ describe('runCompilation(): Compiled Schemas validate as the interpreted path do
 });
 
 // Values a slot check must tell apart, which the generated ones can't hold:
-// vitest's own comparison reads `.size` off a fake Set a passthrough keeps.
+// vitest's own comparison reads `.size` off a fake Set or Map a passthrough keeps.
 const SLOT_CHECK_VALUES: ReadonlyArray<unknown> = [
   vm.runInNewContext('new Set(["a", 1])'),
   new Proxy(new Set(['a']), {}),
   Object.create(Set.prototype) as object,
   new (class Tags extends Set<string> {})(['a']),
+  vm.runInNewContext('new Map([["a", 1], ["", 2.5]])'),
+  new Proxy(new Map([['a', 1]]), {}),
+  Object.create(Map.prototype) as object,
+  new (class Scores extends Map<string, number> {})([['a', 1]]),
 ];
 
 describe('runCompilation(): Compiled Schemas recognise a value by its internal slot as the interpreted path does', () => {
-  it('accepts a Set from another realm or a subclass, and rejects a Proxy of one or a fake one', async () => {
+  it('accepts a Set or a Map from another realm or a subclass, and rejects a Proxy of one or a fake one', async () => {
     const { root, payload } = await compileDifferentialFixture();
     const interpreted = (await import(path.join(root, 'src/schemas/cases.ts'))) as SchemasModule;
     const compiled = (await import(path.join(root, '.pvl/schemas/cases.ts'))) as SchemasModule;
@@ -560,6 +587,10 @@ describe('runCompilation(): Compiled Schemas recognise a value by its internal s
         ['setOfSets', new Set([slotValue])],
         ['standaloneSetElement', slotValue],
         ['setOfObjects', { tags: slotValue, list: [slotValue] }],
+        ['mapOfStrings', slotValue],
+        ['mapOfMaps', new Map([[slotValue, new Set()]])],
+        ['standaloneMapKeyAndValue', slotValue],
+        ['mapOfObjects', { scores: slotValue, list: [slotValue] }],
       ] as const) {
         expect(describeValidation(compiled[exportName]!, value)).toStrictEqual(
           describeValidation(interpreted[exportName]!, value),
@@ -568,6 +599,15 @@ describe('runCompilation(): Compiled Schemas recognise a value by its internal s
     }
     expect(describeValidation(compiled.setOfStrings!, SLOT_CHECK_VALUES[1])).toStrictEqual({
       issues: [{ code: 'INVALID_TYPE', message: 'Expected set', path: undefined }],
+    });
+    expect(describeValidation(compiled.mapOfStrings!, SLOT_CHECK_VALUES[5])).toStrictEqual({
+      issues: [{ code: 'INVALID_TYPE', message: 'Expected map', path: undefined }],
+    });
+    expect(describeValidation(compiled.mapOfStrings!, SLOT_CHECK_VALUES[4])).toStrictEqual({
+      issues: [
+        { code: 'TOO_SMALL', message: 'empty', path: [1, 'key'] },
+        { code: 'NOT_INTEGER', message: 'Number must be an integer', path: [1, 'value'] },
+      ],
     });
   });
 });

@@ -7,6 +7,7 @@ import { BooleanSchema } from './booleanSchema.js';
 import { DateSchema } from './dateSchema.js';
 import { EnumSchema } from './enumSchema.js';
 import { LiteralSchema } from './literalSchema.js';
+import { MapSchema } from './mapSchema.js';
 import { NumberSchema } from './numberSchema.js';
 import { ObjectSchema } from './objectSchema.js';
 import { SetSchema } from './setSchema.js';
@@ -28,5 +29,6 @@ export const SCHEMA_CLASS_BY_FACTORY = {
   [PVL_FACTORY_NAMES_ENUM.OBJECT]: ObjectSchema,
   [PVL_FACTORY_NAMES_ENUM.ARRAY]: ArraySchema,
   [PVL_FACTORY_NAMES_ENUM.SET]: SetSchema,
+  [PVL_FACTORY_NAMES_ENUM.MAP]: MapSchema,
   [PVL_FACTORY_NAMES_ENUM.UNION]: UnionSchema,
 } satisfies { readonly [Factory in PvlFactoryName]: SchemaClass & { readonly factory: Factory } };

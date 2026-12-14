@@ -8,6 +8,7 @@ import {
   LiteralInterpretedSchema,
   type PossibleLiteralValue,
 } from './schemas/literalInterpretedSchema.js';
+import { MapInterpretedSchema } from './schemas/mapInterpretedSchema.js';
 import { NumberInterpretedSchema } from './schemas/numberInterpretedSchema.js';
 import { ObjectInterpretedSchema, type ObjectShape } from './schemas/objectInterpretedSchema.js';
 import { SetInterpretedSchema } from './schemas/setInterpretedSchema.js';
@@ -26,12 +27,13 @@ type CompiledSchemaOf<TSchema extends Schema<unknown, unknown>> = Schema<
   CompiledStructureOf<TSchema> &
   StandaloneMarkerOf<TSchema>;
 
-// The `shape` and `element` of `TSchema`'s Compiled Schema, so they type alike
-// on both sides of the import swap: each Standalone Key is compiled, and so is
-// a marked element, the only kind an array's `element` holds (ADR-0036,
-// ADR-0039). An unmarked element's `undefined` matches no Schema, so its
-// Compiled Schema has no `element`, as the compiler writes none. A
-// transformed schema has neither.
+// The `shape`, `element`, `key` and `value` of `TSchema`'s Compiled Schema, so
+// they type alike on both sides of the import swap: each Standalone Key is
+// compiled, and so is a marked element, the only kind an array's or a Set's
+// `element` and a Map's `key` and `value` hold (ADR-0036, ADR-0039). An
+// unmarked element's `undefined` matches no Schema, so its Compiled Schema
+// has no `element`, as the compiler writes none. A transformed schema has
+// none of them.
 type CompiledStructureOf<TSchema> = (TSchema extends {
   readonly shape: infer Shape extends Readonly<Record<string, Schema<unknown, unknown>>>;
 }
@@ -39,6 +41,12 @@ type CompiledStructureOf<TSchema> = (TSchema extends {
   : unknown) &
   (TSchema extends { readonly element: infer Element extends Schema<unknown, unknown> }
     ? { readonly element: CompiledSchemaOf<Element> }
+    : unknown) &
+  (TSchema extends { readonly key: infer Key extends Schema<unknown, unknown> }
+    ? { readonly key: CompiledSchemaOf<Key> }
+    : unknown) &
+  (TSchema extends { readonly value: infer Value extends Schema<unknown, unknown> }
+    ? { readonly value: CompiledSchemaOf<Value> }
     : unknown);
 
 /**
@@ -218,6 +226,27 @@ export const pvl = {
    */
   set: <Item extends Schema<unknown, unknown>>(item: Item): SetInterpretedSchema<Item> =>
     new SetInterpretedSchema(item),
+
+  /**
+   * A schema accepting a `Map`, from any realm, whose every key matches one
+   * shared key schema and every value one shared value schema. Every entry
+   * is checked, a failure pathed with the entry's iteration index and
+   * `'key'` or `'value'`, and a valid Map comes out as a new `Map` of each
+   * entry's key and value output.
+   *
+   * @example
+   * ```ts
+   * import { pvl } from '@pcvl/schema';
+   *
+   * const scores = pvl.map(pvl.string(), pvl.number());
+   *
+   * scores.validate(new Map([['ada', 'x']])); // { issues: [{ path: [0, 'value'], code: 'INVALID_TYPE', ... }] }
+   * ```
+   */
+  map: <Key extends Schema<unknown, unknown>, Value extends Schema<unknown, unknown>>(
+    key: Key,
+    value: Value,
+  ): MapInterpretedSchema<Key, Value> => new MapInterpretedSchema(key, value),
 
   /**
    * A schema accepting one of a fixed set of values, from either an `as

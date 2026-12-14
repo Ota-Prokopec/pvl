@@ -1,6 +1,7 @@
-// What every composite holding one shared element Schema emits alike, an
-// array's and a Set's: the loop checking each element at its index, and the
-// `element` a compiled one exposes when that element is marked (ADR-0039).
+// What every composite holding shared element Schemas emits alike, an
+// array's, a Set's and a Map's: the loop checking each element at its index,
+// an array's and a Set's, and the `element`, or a Map's `key` and `value`, a
+// compiled one exposes when that Schema is marked (ADR-0039).
 import type { Schema } from '../../schemas/schema.js';
 import type { Scope } from '../../scope.js';
 import type { CompositeLocalVariableNames } from '../types/schemaParts.js';
@@ -55,39 +56,45 @@ export const emitElementLoop = ({
   });
 };
 
-/** What {@link emitElementProperty} emits a compiled `element` for: the element's Schema, and the name of its composite's class. */
+/** What {@link emitElementProperty} emits a compiled `element` for: the element's Schema, the name of its composite's class, and the property's name. */
 export type EmitElementPropertyArgs = {
   element: Schema;
   /** The name of the composite's class, which names its marked element's class: `PvlCompiledSchema0_element`. */
   className: string;
+  /** The property exposing it: an array's or a Set's `element` (the default), a Map's `key` or `value`. */
+  name?: 'element' | 'key' | 'value';
 };
 
 /**
- * A compiled composite's `element`: the element's own Compiled Schema,
- * built by the constructor, when it is marked `.standalone()`, and none
- * otherwise, as the interpreted `element` is `undefined` then (ADR-0039).
+ * A compiled composite's `element`, or the property `name` names: the
+ * element's own Compiled Schema, built by the constructor, when it is
+ * marked `.standalone()`, and none otherwise, as the interpreted property
+ * is `undefined` then (ADR-0039).
  *
  * ```ts
  * emitElementProperty({ element: <pvl.string()>, className: 'PvlCompiledSchema0' }) // undefined
  * emitElementProperty({ element: <pvl.string().standalone()>, className: 'PvlCompiledSchema0' })
  * // { type: '{ readonly element: PvlSchema<string, string> & PvlStandaloneMarker }', declaration: 'readonly element: …;', statement: 'this.element = (new (class PvlCompiledSchema0_element …)() as …);' }
+ * emitElementProperty({ element: <pvl.number().standalone()>, className: 'PvlCompiledSchema0', name: 'value' })
+ * // { type: '{ readonly value: PvlSchema<number, number> & PvlStandaloneMarker }', …, statement: 'this.value = (new (class PvlCompiledSchema0_value …)() as …);' }
  * ```
  */
 export const emitElementProperty = ({
   element,
   className,
+  name = 'element',
 }: EmitElementPropertyArgs): EmittedStandaloneProperty | undefined => {
   if (!element.isStandalone) {
     return undefined;
   }
   const elementSchema = element.emitter.emitStandaloneCompiledSchema({
     schema: element,
-    className: js`${className}_element`,
+    className: js`${className}_${name}`,
   });
   return {
-    type: js`{ readonly element: ${elementSchema.type} }`,
-    declaration: js`readonly element: ${elementSchema.type};`,
+    type: js`{ readonly ${name}: ${elementSchema.type} }`,
+    declaration: js`readonly ${name}: ${elementSchema.type};`,
     // A plain template: `js` would strip the multi-line class's indentation.
-    statement: `this.element = ${elementSchema.expression};`,
+    statement: `this.${name} = ${elementSchema.expression};`,
   };
 };

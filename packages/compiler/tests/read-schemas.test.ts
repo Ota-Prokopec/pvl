@@ -203,6 +203,33 @@ describe('SetSchema', () => {
   });
 });
 
+describe('MapSchema', () => {
+  it('reads its key and its value, through a const', async () => {
+    expect(
+      await compileClassHeads(
+        'const value = pvl.set(pvl.boolean());\nexport const a = pvl.compile(pvl.map(pvl.string(), value));',
+      ),
+    ).toEqual([
+      'class PvlCompiledSchema0 implements PvlSchema<Map<string, Set<boolean>>, Map<string, Set<boolean>>> {',
+    ]);
+  });
+
+  it('rejects a key or value that is no Schema, and a missing one', async () => {
+    await expectCompileFailure(
+      [
+        "export const a = pvl.compile(pvl.map('a', pvl.number()));",
+        "export const b = pvl.compile(pvl.map(pvl.string(), 'b'));",
+        'export const c = pvl.compile(pvl.map(pvl.string()));',
+      ].join('\n'),
+      [
+        DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
+        DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
+        DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
+      ],
+    );
+  });
+});
+
 describe('UnionSchema', () => {
   it('reads its members, yet reports UNSUPPORTED_SCHEMA wrapped and nested alike', async () => {
     await expectCompileFailure(

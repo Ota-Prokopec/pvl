@@ -25,6 +25,7 @@ export const PVL_OBJECT_PROPERTY_NAMES_ENUM = {
   OBJECT: 'object',
   ARRAY: 'array',
   SET: 'set',
+  MAP: 'map',
   UNION: 'union',
   COMPILE: 'compile',
 } as const satisfies {
@@ -69,6 +70,8 @@ export const PVL_SCHEMA_PROPERTY_NAMES_ENUM = {
   TRANSFORM: 'transform',
   ELEMENT: 'element',
   SHAPE: 'shape',
+  KEY: 'key',
+  VALUE: 'value',
 } as const satisfies {
   readonly [Name in PvlSchemaPropertyName as Uppercase<Name>]: Name;
 };
@@ -82,6 +85,8 @@ export const PVL_SCHEMA_METHOD_NAME_ENUM = omit(
   PVL_SCHEMA_PROPERTY_NAMES_ENUM,
   'ELEMENT',
   'SHAPE',
+  'KEY',
+  'VALUE',
 ) satisfies {
   readonly [Name in PvlSchemaMethodName as Uppercase<Name>]: Name;
 };

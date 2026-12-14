@@ -28,4 +28,5 @@
 - [Object](./Object-Schema.md)
 - [Array](./Array-Schema.md)
 - [Set](./Set-Schema.md)
+- [Map](./Map-Schema.md)
 - [Union](./Union-Schema.md)

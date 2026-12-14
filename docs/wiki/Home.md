@@ -53,4 +53,5 @@ Every schema has these six. Each page shows the Modifier interpreted and compile
 | [Object](./Object-Schema.md)   | an object whose fields match their schemas | yes       |
 | [Array](./Array-Schema.md)     | an array whose elements match one schema   | yes       |
 | [Set](./Set-Schema.md)         | a `Set` whose items match one schema       | yes       |
+| [Map](./Map-Schema.md)         | a `Map` whose keys and values match theirs | yes       |
 | [Union](./Union-Schema.md)     | a value one of several schemas accepts     | not yet   |

@@ -752,7 +752,7 @@ describe('runCompilation(): diagnostics', () => {
     }
   });
 
-  it('COMPILE_RESULT_MODIFIED: a Modifier chained onto the result, but not validate(), standalone(), shape or element', async () => {
+  it('COMPILE_RESULT_MODIFIED: a Modifier chained onto the result, but not validate(), standalone(), shape, element, key or value', async () => {
     const schemaFilePath = 'src/schemas/compiled.ts';
     const root = await createFixture({
       'pvlconfig.json': configJson({}),
@@ -765,6 +765,8 @@ describe('runCompilation(): diagnostics', () => {
         'export const marked = pvl.compile(pvl.string()).standalone();',
         'export const shape = pvl.compile(pvl.object({ name: pvl.string().standalone() })).shape;',
         'export const element = pvl.compile(pvl.array(pvl.string().standalone())).element;',
+        'export const key = pvl.compile(pvl.map(pvl.string().standalone(), pvl.number())).key;',
+        'export const value = pvl.compile(pvl.map(pvl.string(), pvl.number().standalone())).value;',
         '',
       ].join('\n'),
     });

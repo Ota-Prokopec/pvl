@@ -283,6 +283,26 @@ A value is a Set when it has a Set's internal slot, not when `instanceof Set` ho
 [How `set` works](https://github.com/Ota-Prokopec/pvl/wiki/Set-Schema), interpreted and compiled, graphed step by step.
 :::
 
+## `map`
+
+Validates every entry of a `Map`: its key against one shared key schema, its value against one shared value schema.
+
+```ts
+const scores = pvl.map(pvl.string().min(1), pvl.number());
+
+scores.validate(new Map([['ada', 1]])); // { value: Map { 'ada' => 1 } }
+scores.validate(new Map([['', 'x']]));
+// { issues: [{ path: [0, 'key'], code: 'TOO_SMALL', ... }, { path: [0, 'value'], code: 'INVALID_TYPE', ... }] }
+```
+
+A value is a Map when it has a Map's internal slot, not when `instanceof Map` holds: a Map from another realm (an iframe, `node:vm`) and a subclass pass, and a `Proxy` of a Map or an object faking `Map.prototype` fail with `INVALID_TYPE` "Expected map".
+
+**Every key and value is checked.** A key needn't be a property key, so a failure is pathed with the entry's position in iteration order, then `'key'` or `'value'`. A valid Map comes out as a **new** `Map` of each entry's key output and value output. There is no `.coerce()` and no size constraint; chain `.refine((map) => map.size > 0)` for one. Its `key` and `value` hold the key and value schemas when they are marked [`.standalone()`](#standalone), as an array's `element` does.
+
+::: info Behind the scenes
+[How `map` works](https://github.com/Ota-Prokopec/pvl/wiki/Map-Schema), interpreted and compiled, graphed step by step.
+:::
+
 ## `object`
 
 Validates each declared key against its own field schema.

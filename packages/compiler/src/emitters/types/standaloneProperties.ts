@@ -1,5 +1,6 @@
 // What a compiled composite exposes besides validating: an object's `shape`
-// (ADR-0036) and an array's marked `element` (ADR-0039).
+// (ADR-0036), an array's or a Set's marked `element` and a Map's marked `key`
+// and `value` (ADR-0039).
 
 /** A compiled object's `shape` (ADR-0036) or a compiled array's marked `element` (ADR-0039), as its class holds it. */
 export type EmittedStandaloneProperty = {

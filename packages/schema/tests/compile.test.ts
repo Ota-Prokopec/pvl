@@ -18,6 +18,11 @@ describe('pvl.compile()', () => {
     expect(pvl.compile(schema)).toBe(schema);
   });
 
+  it('returns the given map schema unchanged pre-compilation', () => {
+    const schema = pvl.map(pvl.string(), pvl.number());
+    expect(pvl.compile(schema)).toBe(schema);
+  });
+
   it('still validates correctly through the normal interpreted path', () => {
     const objectSchema = pvl.compile(pvl.object({ name: pvl.string() }));
     expect(objectSchema.validate({ name: 'Ada' }).issues).toBeUndefined();
@@ -230,6 +235,23 @@ describe('pvl.compile()', () => {
       >();
       expectTypeOf(pvl.compile(pvl.set(pvl.string()))).toEqualTypeOf<
         Schema<Set<string>, Set<string>>
+      >();
+      expectTypeOf(
+        pvl.compile(pvl.map(pvl.string().standalone(), pvl.number().standalone())),
+      ).toEqualTypeOf<
+        Schema<Map<string, number>, Map<string, number>> & {
+          readonly key: Schema<string, string> & StandaloneMarker;
+        } & {
+          readonly value: Schema<number, number> & StandaloneMarker;
+        }
+      >();
+      expectTypeOf(pvl.compile(pvl.map(pvl.string(), pvl.number().standalone()))).toEqualTypeOf<
+        Schema<Map<string, number>, Map<string, number>> & {
+          readonly value: Schema<number, number> & StandaloneMarker;
+        }
+      >();
+      expectTypeOf(pvl.compile(pvl.map(pvl.string(), pvl.number()))).toEqualTypeOf<
+        Schema<Map<string, number>, Map<string, number>>
       >();
     });
   });

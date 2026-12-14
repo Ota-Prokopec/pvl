@@ -113,6 +113,6 @@ pvl.set(pvl.string()).element; // undefined
 - [`setInterpretedSchema.ts`](../../packages/schema/src/schemas/setInterpretedSchema.ts): `SetInterpretedSchema`, `SET_SCHEMA_ISSUE_MESSAGE`
 - [`schemas/setSchema.ts`](../../packages/compiler/src/schemas/setSchema.ts): `SetSchema`
 - [`emitters/setSchemaEmitter.ts`](../../packages/compiler/src/emitters/setSchemaEmitter.ts): `SetSchemaEmitter`
-- [`emitters/utils/elements.ts`](../../packages/compiler/src/emitters/utils/elements.ts): `emitElementLoop`, `emitElementProperty`, shared with the array
+- [`emitters/utils/elements.ts`](../../packages/compiler/src/emitters/utils/elements.ts): `emitElementLoop`, `emitElementProperty`, shared with the array (and `emitElementProperty` with the [Map](./Map-Schema.md))
 
 Further reading: [schema-types.md](../specification/schema/schema-types.md), [ADR-0012](../adr/0012-composite-schemas-collect-every-issue.md), [ADR-0054](../adr/0054-set-and-map-issue-paths-address-an-entry-by-its-iteration-index.md).

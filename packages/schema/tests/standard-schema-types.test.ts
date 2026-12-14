@@ -281,6 +281,21 @@ describe('type inference', () => {
     }>();
   });
 
+  it("infers pvl.map()'s input/output as a Map of the key's and value's types, transformed ones differing", () => {
+    const schema = pvl.map(
+      pvl.string().transform((key) => key.length),
+      pvl.number().transform((value) => String(value)),
+    );
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<Map<string, number>>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<
+      Map<number, string>
+    >();
+    const optional = pvl.object({ scores: pvl.map(pvl.string(), pvl.number()).optional() });
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof optional>>().toEqualTypeOf<{
+      scores?: Map<string, number> | undefined;
+    }>();
+  });
+
   it("infers an array of objects' element type", () => {
     const schema = pvl.array(pvl.object({ name: pvl.string() }));
     expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<{ name: string }[]>();
