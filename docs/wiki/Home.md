@@ -50,6 +50,7 @@ Every schema has these six. Each page shows the Modifier interpreted and compile
 | [Date](./Date-Schema.md)         | a valid `Date`, from any realm             | yes       |
 | [Function](./Function-Schema.md) | any callable                               | yes       |
 | [Regexp](./Regexp-Schema.md)     | a `RegExp`, from any realm                 | yes       |
+| [Instance](./Instance-Schema.md) | an `instanceof` a given class              | yes       |
 | [Never](./Never-Schema.md)       | nothing, `undefined`/`null` by Modifier    | yes       |
 | [Any](./Any-Schema.md)           | every value, typed `unknown`               | yes       |
 | [Literal](./Literal-Schema.md)   | exactly one value                          | yes       |

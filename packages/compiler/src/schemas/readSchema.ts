@@ -8,7 +8,7 @@
 import type { Node } from 'ts-morph';
 import { GenericAst, type FollowedConsts } from '../ast/genericAst.js';
 import { PvlAst } from '../ast/pvlAst.js';
-import type { SchemaCall } from '../ast/types.js';
+import type { PvlFactoryCall, SchemaCall } from '../ast/types.js';
 import {
   BaseException,
   RuntimeArgumentInImportedSchemaException,
@@ -267,6 +267,7 @@ const readExpression = (
   const buildSchema = schemaClass.readFactoryArgument(factory, {
     readNested: (nestedExpression, nestedFollowed) =>
       readExpression({ ...args, expression: nestedExpression }, nestedExpression, nestedFollowed),
+    readRuntimeArgument: (argument) => readFactoryRuntimeArgument(argument, factory, args),
   });
   // Read once the factory's argument is, as they are written after it.
   // `.standalone()` is a marker, not a Modifier, so it takes no place in the
@@ -311,7 +312,7 @@ const isSchemaFactory = (methodName: string): methodName is PvlFactoryName =>
  * ```ts
  * readMethodCall(<.min(3)>, args)   // { name: 'min', args: [3], location: 'line 3' }
  * readMethodCall(<.min(min)>, args) // { name: 'min', args: [<Runtime Argument min>], location: 'line 3' }
- * readMethodCall(<.max(LIMIT)>, args), in another file // throws RuntimeArgumentInImportedSchemaException(<LIMIT>, 'max')
+ * readMethodCall(<.max(LIMIT)>, args), in another file // throws RuntimeArgumentInImportedSchemaException(<LIMIT>, '.max()')
  * ```
  */
 const readMethodCall = (
@@ -324,10 +325,39 @@ const readMethodCall = (
       (argument): argument is RuntimeArgument => argument instanceof RuntimeArgument,
     );
     if (runtimeArgument !== undefined) {
-      throw new RuntimeArgumentInImportedSchemaException(runtimeArgument.expression, methodName);
+      throw new RuntimeArgumentInImportedSchemaException(
+        runtimeArgument.expression,
+        `.${methodName}()`,
+      );
     }
   }
   return { name: methodName, args, location: module.spellLocation(call) };
+};
+
+/**
+ * `argument`, a factory's argument that is always a Runtime Argument, as
+ * `pvl.instance(Class)`'s class is, read as one (see `addRuntimeArgument`).
+ * Throws an UnresolvedNodeException at a spread one, which has no fixed
+ * position, and a RuntimeArgumentInImportedSchemaException at one written
+ * in another file than `args.module` (ADR-0043).
+ *
+ * ```ts
+ * readFactoryRuntimeArgument(<User>, <pvl.instance(User)>, args)                  // <Runtime Argument User>
+ * readFactoryRuntimeArgument(<User>, <pvl.instance(User)>, args), in another file // throws RuntimeArgumentInImportedSchemaException(<User>, 'pvl.instance()')
+ * ```
+ */
+const readFactoryRuntimeArgument = (
+  argument: Node,
+  { methodName }: PvlFactoryCall,
+  { module, runtimeArguments }: ReadingArgs,
+): RuntimeArgument => {
+  if (GenericAst.isSpread(argument)) {
+    throw new UnresolvedNodeException(argument);
+  }
+  if (!module.contains(argument)) {
+    throw new RuntimeArgumentInImportedSchemaException(argument, `pvl.${methodName}()`);
+  }
+  return addRuntimeArgument(argument, runtimeArguments);
 };
 
 /** `argument` as a Runtime Argument, numbered on from the ones `runtimeArguments` holds, which it is added to. */

@@ -6,6 +6,7 @@ import { BooleanInterpretedSchema } from './schemas/booleanInterpretedSchema.js'
 import { DateInterpretedSchema } from './schemas/dateInterpretedSchema.js';
 import { EnumInterpretedSchema, type EnumSource } from './schemas/enumInterpretedSchema.js';
 import { FunctionInterpretedSchema } from './schemas/functionInterpretedSchema.js';
+import { InstanceInterpretedSchema } from './schemas/instanceInterpretedSchema.js';
 import {
   LiteralInterpretedSchema,
   type PossibleLiteralValue,
@@ -19,7 +20,7 @@ import { SetInterpretedSchema } from './schemas/setInterpretedSchema.js';
 import { StringInterpretedSchema } from './schemas/stringInterpretedSchema.js';
 import { SymbolInterpretedSchema } from './schemas/symbolInterpretedSchema.js';
 import { UnionInterpretedSchema, type UnionMembers } from './schemas/unionInterpretedSchema.js';
-import type { InferInput, InferOutput } from './types.js';
+import type { AbstractClass, InferInput, InferOutput } from './types.js';
 
 // What `pvl.compile()` hands back for `TSchema`: a plain Schema of its input
 // and output, keeping its Standalone marker, and its `shape` or `element` as
@@ -223,6 +224,25 @@ export const pvl = {
    * ```
    */
   date: (): DateInterpretedSchema => new DateInterpretedSchema(),
+
+  /**
+   * A schema accepting a value whose prototype chain holds
+   * `Class.prototype` (`value instanceof Class`): a class's instance, an
+   * `Error`, a typed array, an `ArrayBuffer`, a `URL`. `instanceof` is
+   * realm-specific and follows the class's `Symbol.hasInstance`.
+   *
+   * @example
+   * ```ts
+   * import { pvl } from '@pcvl/schema';
+   *
+   * pvl.instance(Error).validate(new TypeError('x')); // { value: <the same TypeError> }
+   * pvl.instance(Error).validate({ message: 'x' }); // { issues: [{ code: 'INVALID_TYPE', ... }] }
+   * ```
+   */
+  instance: <Class extends AbstractClass>(
+    Class: Class,
+  ): InstanceInterpretedSchema<InstanceType<Class>, InstanceType<Class>> =>
+    new InstanceInterpretedSchema(Class),
 
   /**
    * A schema matching exactly one constant value, compared with `Object.is`.

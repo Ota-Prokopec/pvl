@@ -63,6 +63,11 @@ describe('pvl.compile()', () => {
     expect(pvl.compile(schema)).toBe(schema);
   });
 
+  it('returns the given instance schema unchanged pre-compilation', () => {
+    const schema = pvl.instance(Error);
+    expect(pvl.compile(schema)).toBe(schema);
+  });
+
   it('returns the given function schema unchanged pre-compilation', () => {
     const schema = pvl.function().min(1).max(2);
     expect(pvl.compile(schema)).toBe(schema);

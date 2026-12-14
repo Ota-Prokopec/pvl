@@ -123,6 +123,7 @@ classDiagram
     ChainableSchemaEmitter <|-- RegexpSchemaEmitter
     ChainableSchemaEmitter <|-- DateSchemaEmitter
     ChainableSchemaEmitter <|-- FunctionSchemaEmitter
+    ChainableSchemaEmitter <|-- InstanceSchemaEmitter
     ChainableSchemaEmitter <|-- NeverSchemaEmitter
     ChainableSchemaEmitter <|-- AnySchemaEmitter
     ChainableSchemaEmitter <|-- LiteralSchemaEmitter

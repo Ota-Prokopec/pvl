@@ -177,6 +177,32 @@ describe('type inference', () => {
     expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<number>();
   });
 
+  it("infers pvl.instance(Class)'s input/output as InstanceType<Class>, abstract classes included", () => {
+    class User {
+      constructor(readonly name: string) {}
+    }
+    abstract class Shape {
+      abstract area(): number;
+    }
+    const schema = pvl.instance(User).nullable();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<User | null>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<User | null>();
+
+    const abstractSchema = pvl.instance(Shape);
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof abstractSchema>>().toEqualTypeOf<Shape>();
+
+    const typedArray = pvl.instance(Uint8Array);
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof typedArray>>().toEqualTypeOf<
+      Uint8Array<ArrayBuffer>
+    >();
+  });
+
+  it("infers a transformed pvl.instance(Class)'s differing input/output", () => {
+    const schema = pvl.instance(Error).transform((value) => value.message);
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<Error>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<string>();
+  });
+
   it("infers pvl.literal()'s input/output as the literal type", () => {
     const schema = pvl.literal('OWNER');
     expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<'OWNER'>();

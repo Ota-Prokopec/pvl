@@ -2,6 +2,7 @@
 import type { EnumMember, PossibleLiteralValue } from '@pcvl/schema';
 import type { Node } from 'ts-morph';
 import type { Module } from '../../module/module.js';
+import type { RuntimeArgument } from '../../runtimeArgument/runtimeArgument.js';
 import type { Schema } from '../schema.js';
 import type { SchemaModifierCall } from './modifierCall.js';
 
@@ -33,6 +34,11 @@ export type SetSchemaOptions = SchemaOptions & {
 export type MapSchemaOptions = SchemaOptions & {
   key: Schema;
   value: Schema;
+};
+
+/** What an InstanceSchema holds besides what every Schema does. */
+export type InstanceSchemaOptions = SchemaOptions & {
+  classArgument: RuntimeArgument;
 };
 
 /** What an EnumSchema holds besides what every Schema does. */

@@ -24,6 +24,7 @@ export const PVL_OBJECT_PROPERTY_NAMES_ENUM = {
   FUNCTION: 'function',
   REGEXP: 'regexp',
   NEVER: 'never',
+  INSTANCE: 'instance',
   LITERAL: 'literal',
   ENUM: 'enum',
   OBJECT: 'object',

@@ -65,6 +65,19 @@ export type CheckOptions = IssueEditableProps;
 export type UnknownFunction = (...args: unknown[]) => unknown;
 
 /**
+ * Any class, abstract ones included: what `pvl.instance()` takes, whose
+ * `InstanceType` is its Input and Output.
+ *
+ * @example
+ * ```ts
+ * import { pvl, type AbstractClass } from '@pcvl/schema';
+ *
+ * const instanceOf = (Class: AbstractClass) => pvl.instance(Class);
+ * ```
+ */
+export type AbstractClass = abstract new (...args: never) => unknown;
+
+/**
  * What the pre-modifiers hand on to `_checkType` and the post-modifiers: the
  * current value, every Issue collected so far, and whether a `SHORT_CIRCUIT`
  * step accepted the value.

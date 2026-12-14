@@ -190,6 +190,23 @@ pvl.regexp().validate('\\d+'); // { issues: [{ code: 'INVALID_TYPE', message: 'E
 [How `regexp` works](https://github.com/Ota-Prokopec/pvl/wiki/Regexp-Schema), interpreted and compiled, graphed step by step.
 :::
 
+## `instance`
+
+Accepts a value whose prototype chain holds `Class.prototype`, `value instanceof Class`: an instance of your own class or a subclass, an `Error`, a typed array, an `ArrayBuffer`, a `URL`. Its output type is `InstanceType<Class>`, for an abstract class too.
+
+```ts
+class User {}
+
+pvl.instance(User).validate(new User()); // { value: <the same User> }
+pvl.instance(User).validate({}); // { issues: [{ code: 'INVALID_TYPE', message: 'Expected instance of User', ... }] }
+```
+
+`instanceof` is realm-specific, so an instance from an iframe or a `node:vm` context fails, and a class's `Symbol.hasInstance` decides it in place of the prototype chain. A detached `ArrayBuffer` passes: reject one with `.refine((buffer) => !buffer.detached)`.
+
+::: info Behind the scenes
+[How `instance` works](https://github.com/Ota-Prokopec/pvl/wiki/Instance-Schema), interpreted and compiled, graphed step by step.
+:::
+
 ## `never`
 
 Accepts no value at all. Its Modifiers make it the schema of `undefined` or `null` alone, so there is no `pvl.undefined()` or `pvl.null()`: `.optional()` accepts only `undefined`, `.nullable()` only `null`, and both chained accept either. Its output type is `never`, widened to `undefined` or `null` by those Modifiers.

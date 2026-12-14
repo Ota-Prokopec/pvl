@@ -203,6 +203,26 @@ describe('SetSchema', () => {
   });
 });
 
+describe('InstanceSchema', () => {
+  it('reads its class, any expression, as a Runtime Argument numbered before the methods chained onto it', async () => {
+    expect(
+      await compileClassHeads(
+        "export const a = pvl.compile(pvl.instance(globalThis.Error).refine((value) => value.message !== ''));",
+      ),
+    ).toEqual(['class PvlCompiledSchema0 implements PvlSchema<TArg0Instance, TArg1Refined> {']);
+  });
+
+  it('rejects a missing class, and a spread one', async () => {
+    await expectCompileFailure(
+      'export const a = pvl.compile(pvl.instance());\nexport const b = (...classes: [ErrorConstructor]) => pvl.compile(pvl.instance(...classes));',
+      [
+        DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
+        DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
+      ],
+    );
+  });
+});
+
 describe('MapSchema', () => {
   it('reads its key and its value, through a const', async () => {
     expect(

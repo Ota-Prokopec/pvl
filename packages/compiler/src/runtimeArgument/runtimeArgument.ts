@@ -96,6 +96,15 @@ export class RuntimeArgument {
     return `TArg${String(this.index)}Refined`;
   }
 
+  /**
+   * The type parameter a Compiled Schema is generic in for the instance type
+   * of the class `pvl.instance()` is passed, its Input and Output:
+   * `TArg0Instance`, …
+   */
+  public get instanceTypeParameterName(): string {
+    return `TArg${String(this.index)}Instance`;
+  }
+
   /** The Compiled Schema's field holding the default message naming its value, which its constructor builds: `arg0Message`, … */
   public get messageFieldName(): string {
     return `${this.fieldName}Message`;

@@ -25,6 +25,7 @@
 - [Regexp](./Regexp-Schema.md)
 - [Date](./Date-Schema.md)
 - [Function](./Function-Schema.md)
+- [Instance](./Instance-Schema.md)
 - [Never](./Never-Schema.md)
 - [Any](./Any-Schema.md)
 - [Literal](./Literal-Schema.md)

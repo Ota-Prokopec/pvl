@@ -8,6 +8,7 @@ import { BooleanSchema } from './booleanSchema.js';
 import { DateSchema } from './dateSchema.js';
 import { EnumSchema } from './enumSchema.js';
 import { FunctionSchema } from './functionSchema.js';
+import { InstanceSchema } from './instanceSchema.js';
 import { LiteralSchema } from './literalSchema.js';
 import { MapSchema } from './mapSchema.js';
 import { NeverSchema } from './neverSchema.js';
@@ -32,6 +33,7 @@ export const SCHEMA_CLASS_BY_FACTORY = {
   [PVL_FACTORY_NAMES_ENUM.DATE]: DateSchema,
   [PVL_FACTORY_NAMES_ENUM.FUNCTION]: FunctionSchema,
   [PVL_FACTORY_NAMES_ENUM.REGEXP]: RegexpSchema,
+  [PVL_FACTORY_NAMES_ENUM.INSTANCE]: InstanceSchema,
   [PVL_FACTORY_NAMES_ENUM.LITERAL]: LiteralSchema,
   [PVL_FACTORY_NAMES_ENUM.ENUM]: EnumSchema,
   [PVL_FACTORY_NAMES_ENUM.OBJECT]: ObjectSchema,

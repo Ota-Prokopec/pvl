@@ -12,7 +12,7 @@ Each section below says when it applies and which file to read. Read only the se
 
 ## Entry point: the `pvl` namespace
 
-The single public entry point is a `pvl` namespace object (`import { pvl } from '@pcvl/schema'`), not a set of flat named exports. Every factory hangs off it: `pvl.string()`, `pvl.number()`, `pvl.boolean()`, `pvl.bigint()`, `pvl.symbol()`, `pvl.date()`, `pvl.function()`, `pvl.regexp()`, `pvl.never()`, `pvl.any()`, `pvl.object(shape)`, `pvl.array(item)`, `pvl.set(item)`, `pvl.map(key, value)`, `pvl.union(schemas)`, `pvl.literal(value)`, `pvl.enum(source)`, `pvl.compile(schema)`.
+The single public entry point is a `pvl` namespace object (`import { pvl } from '@pcvl/schema'`), not a set of flat named exports. Every factory hangs off it: `pvl.string()`, `pvl.number()`, `pvl.boolean()`, `pvl.bigint()`, `pvl.symbol()`, `pvl.date()`, `pvl.function()`, `pvl.regexp()`, `pvl.instance(Class)`, `pvl.never()`, `pvl.any()`, `pvl.object(shape)`, `pvl.array(item)`, `pvl.set(item)`, `pvl.map(key, value)`, `pvl.union(schemas)`, `pvl.literal(value)`, `pvl.enum(source)`, `pvl.compile(schema)`.
 
 ## Implementation rules
 

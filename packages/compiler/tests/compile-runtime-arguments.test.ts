@@ -134,6 +134,30 @@ const describeBothWindows = (
   return result;
 };
 
+// A scanned file whose pvl.instance() class is a call, counted, and one an
+// export renames after the Schema is built.
+const INSTANCE_CLASS_FILE = schemaFile(
+  [
+    'export class Point {}',
+    'export let classReads = 0;',
+    'const readClass = (): typeof Point => {',
+    '  classReads++;',
+    '  return Point;',
+    '};',
+    'export const point = pvl.compile(pvl.instance(readClass()));',
+    'export const renamePoint = (): void => {',
+    "  Object.defineProperty(Point, 'name', { value: 'Moved' });",
+    '};',
+  ].join('\n'),
+);
+
+type InstanceClassModule = {
+  Point: new () => object;
+  classReads: number;
+  point: Pick<Schema<unknown>, 'validate'>;
+  renamePoint: () => void;
+};
+
 describe('runCompilation(): Runtime Arguments', () => {
   it('evaluates each one once, where it is written, and binds each name in its own scope, as the interpreted path does', async () => {
     const root = await createFixture({
@@ -265,5 +289,37 @@ describe('runCompilation(): Runtime Arguments', () => {
         { code: 'INVALID_VALUE', message: 'Date must be exactly 1970-01-01T00:00:04.000Z' },
       ],
     });
+  });
+
+  it("evaluates pvl.instance()'s class once, where it is written, and names it by its name when it fails, as the interpreted path does", async () => {
+    const root = await createFixture({
+      'pvlconfig.json': configJson({}),
+      'src/schemas/point.ts': INSTANCE_CLASS_FILE,
+    });
+    await linkSchemaPackage(root);
+    const payload = await compileProject({ cwd: root });
+    const interpreted = (await import(
+      path.join(root, 'src/schemas/point.ts')
+    )) as InstanceClassModule;
+    const compiled = (await import(
+      path.join(root, '.pvl/schemas/point.ts')
+    )) as InstanceClassModule;
+
+    expect(payload.diagnostics).toEqual([]);
+    expect(compiled.classReads).toBe(1);
+    const instance = new compiled.Point();
+    expect(compiled.point.validate(instance)).toStrictEqual({ value: instance });
+    expect(compiled.classReads).toBe(1);
+    expect(describeResult(compiled.point.validate({}))).toStrictEqual(
+      describeResult(interpreted.point.validate({})),
+    );
+    interpreted.renamePoint();
+    compiled.renamePoint();
+    expect(describeResult(compiled.point.validate({}))).toMatchObject({
+      issues: [{ code: 'INVALID_TYPE', message: 'Expected instance of Moved' }],
+    });
+    expect(describeResult(compiled.point.validate({}))).toStrictEqual(
+      describeResult(interpreted.point.validate({})),
+    );
   });
 });
