@@ -31,6 +31,14 @@ Every schema type ships with seam 1 coverage, and every composite (`object`, `ar
 | `pvl.number().refine(isEven, { message: 'must be even' }).int()` on `2.5`                             | `CUSTOM 'must be even'`, `NOT_INTEGER`, in chain order                             |
 | `pvl.string().coerce().optional()` on `undefined`                                                     | `{ value: 'undefined' }` (coerce runs first)                                       |
 | `pvl.string().optional().coerce()` on `undefined`                                                     | `{ value: undefined }` (optional short-circuits first)                             |
+| `pvl.string().default('x')` on `undefined`                                                            | `{ value: 'x' }`                                                                   |
+| `pvl.string().min(5).default('')` on `undefined`                                                      | `TOO_SMALL` (the default is validated, by a post-modifier chained before it too)   |
+| `pvl.string().optional().default('x')` on `undefined`                                                 | `{ value: undefined }` (optional short-circuits first)                             |
+| `pvl.string().default('x').optional()` on `undefined`                                                 | `{ value: 'x' }` (default runs first)                                              |
+| `pvl.string().coerce().default('x')` on `undefined`                                                   | `{ value: 'undefined' }` (coerce runs first)                                       |
+| `pvl.string().default('x').transform(f)` on `undefined`                                               | `f('x')` is the output                                                             |
+| `pvl.string().default('x')` on `null`                                                                 | `INVALID_TYPE` (only `undefined` is defaulted)                                     |
+| `pvl.array(pvl.string()).default(tags)` on `undefined`, twice                                         | equal to `tags`, a fresh copy each time (the type check builds the output)         |
 | `pvl.string().nullable().transform(f)` on `null`                                                      | `f(null)` is called, and its return value is the output                            |
 | `pvl.string().nullable().refine(p)` on `null`                                                         | `{ value: null }`, `p` is not called                                               |
 | `pvl.object({ id: pvl.string() }).passthrough().refine((v) => 'meta' in v)` on `{ id: 'a', meta: 1 }` | passes: `.refine()` sees `meta`                                                    |

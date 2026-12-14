@@ -10,6 +10,7 @@
 
 - [Optional](./Optional.md)
 - [Nullable](./Nullable.md)
+- [Default](./Default.md)
 - [Coerce](./Coerce.md)
 - [Refine](./Refine.md)
 - [Transform](./Transform.md)

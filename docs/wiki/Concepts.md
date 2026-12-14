@@ -30,7 +30,7 @@ A method that returns a new Schema with one more step: `.min(3)`, `.optional()`,
 
 Where a Modifier's step runs:
 
-- A **pre-modifier** runs before the type check: `.optional()`, `.nullable()`, `.coerce()`.
+- A **pre-modifier** runs before the type check: `.optional()`, `.nullable()`, `.default()`, `.coerce()`.
 - A **post-modifier** runs after the type check passed: the Constraints, `.refine()`, `.strict()`, `.transform()`.
 
 ### Short-circuit
@@ -39,7 +39,7 @@ What `.optional()` and `.nullable()` do with the value they're there for: they a
 
 ### Shared Modifier and Local Modifier
 
-A **Shared Modifier** is on every Schema: `.optional()`, `.nullable()`, `.coerce()`, `.refine()`, `.transform()`. A **Local Modifier** is on one kind only, like `string`'s `.min()` or `object`'s `.strict()`.
+A **Shared Modifier** is on every Schema: `.optional()`, `.nullable()`, `.default()`, `.coerce()`, `.refine()`, `.transform()`. A **Local Modifier** is on one kind only, like `string`'s `.min()` or `object`'s `.strict()`.
 
 ### Constraint
 

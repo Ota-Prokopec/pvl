@@ -212,6 +212,25 @@ const DIFFERENTIAL_CASES: Readonly<Record<string, string>> = {
     '  count: pvl.string().standalone().transform((value) => value.length),',
     '})',
   ].join('\n'),
+  // `.default()` replaces `undefined`, and the value is then validated, in chain order.
+  defaultedFields: [
+    'pvl.object({',
+    "  name: pvl.string().min(2).default('guest'),",
+    "  code: pvl.string().min(5).default('ab'),",
+    "  role: pvl.string().optional().default('dead'),",
+    "  kind: pvl.string().default('first').optional(),",
+    '  admin: pvl.boolean().coerce().default(true),',
+    '  age: pvl.number().default(LIMIT).nullable(),',
+    "  list: pvl.array(pvl.string()).default(['a']).min(1),",
+    "  inner: pvl.object({ name: pvl.string().default('x') }).default({ name: 'y' }),",
+    "  count: pvl.string().default('abc').transform((value) => value.length),",
+    '})',
+  ].join('\n'),
+  defaultedRoot: 'pvl.string().refine(isNotUser).max(4).default(getMessage())',
+  defaultedAfterBooleanRefine: "pvl.string().refine(isNotUser).default('guest')",
+  defaultedNarrowedRoot: "pvl.string().refine(isAhoj).default('ahoj')",
+  defaultedEnum: "pvl.enum(['A', 'B']).default('B')",
+  defaultedLiteral: 'pvl.literal(1n).default(1n)',
   importedSchema:
     'pvl.object({ owner: sharedUser, list: pvl.array(sharedUser.nullable()).max(2) })',
 };

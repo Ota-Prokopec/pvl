@@ -49,7 +49,7 @@ A chainable method on a Chainable Schema that returns a new Schema with one more
 _Avoid_: Combinator, wrapper.
 
 **Shared Modifier**:
-A Modifier every Chainable Schema offers, primitive or composite: `.optional()`, `.nullable()`, `.refine()` and `.transform()`. See [ADR-0006](./docs/adr/0006-chained-instance-method-api-via-shared-base-schema-class.md).
+A Modifier every Chainable Schema offers, primitive or composite: `.optional()`, `.nullable()`, `.default()`, `.refine()` and `.transform()`. See [ADR-0006](./docs/adr/0006-chained-instance-method-api-via-shared-base-schema-class.md) and, for `.default()`, [ADR-0053](./docs/adr/0053-default-is-a-pre-modifier-that-replaces-undefined-and-the-value-is-then-validated.md).
 _Avoid_: Common modifier, base modifier, global modifier.
 
 **Local Modifier**:

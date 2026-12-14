@@ -19,6 +19,7 @@ import {
   PVL_OBJECT_PROPERTY_NAMES_ENUM,
   PVL_SCHEMA_METHOD_NAME_ENUM,
   type PvlFactoryName,
+  type PvlSchemaMethodName,
 } from '@pcvl/schema';
 import { DIAGNOSTIC_CODE } from '../diagnostics/enums.js';
 import { SCHEMA_CLASS_BY_FACTORY } from './consts.js';
@@ -317,7 +318,7 @@ const readMethodCall = (
   { call, methodName }: SchemaCall,
   { module, runtimeArguments }: ReadingArgs,
 ): SchemaModifierCall => {
-  const args = readMethodArguments(call.getArguments(), runtimeArguments);
+  const args = readMethodArguments(call.getArguments(), runtimeArguments, methodName);
   if (!module.contains(call)) {
     const runtimeArgument = args?.find(
       (argument): argument is RuntimeArgument => argument instanceof RuntimeArgument,
@@ -329,39 +330,55 @@ const readMethodCall = (
   return { name: methodName, args, location: module.spellLocation(call) };
 };
 
+/** `argument` as a Runtime Argument, numbered on from the ones `runtimeArguments` holds, which it is added to. */
+const addRuntimeArgument = (
+  argument: Node,
+  runtimeArguments: RuntimeArgument[],
+): RuntimeArgument => {
+  const runtimeArgument = new RuntimeArgument(argument, runtimeArguments.length);
+  runtimeArguments.push(runtimeArgument);
+  return runtimeArgument;
+};
+
 /**
  * A method's arguments, each read as the literal it is written as
  * (`GenericAst.readLiteral`), or else a Runtime Argument, numbered on from
- * the ones `runtimeArguments` holds, which it is added to. A `const` is
+ * the ones `runtimeArguments` holds, which it is added to. Every argument
+ * of `.default()`, which `methodName` names, is a Runtime Argument. A `const` is
  * never followed, so one is read where it is written, as the interpreted
  * path reads it (ADR-0030). `undefined` when one is spread (`...limits`,
  * or `{ ...options }` written in place), as it has no fixed position.
  * Never throws for an argument it can't read.
  *
  * ```ts
- * readMethodArguments([<3>, <{ message: 'short' }>], []) // [3, { message: 'short' }]
- * readMethodArguments([<MIN>], [])                       // [<Runtime Argument MIN>], with `const MIN = 3`
- * readMethodArguments([<min>, <options>], [])            // [<Runtime Argument min>, <Runtime Argument options>], with parameters `min` and `options`
- * readMethodArguments([<...limits>], [])                 // undefined
+ * readMethodArguments([<3>, <{ message: 'short' }>], [], 'min') // [3, { message: 'short' }]
+ * readMethodArguments([<MIN>], [], 'min')                       // [<Runtime Argument MIN>], with `const MIN = 3`
+ * readMethodArguments([<min>, <options>], [], 'min')            // [<Runtime Argument min>, <Runtime Argument options>], with parameters `min` and `options`
+ * readMethodArguments([<'guest'>], [], 'default')               // [<Runtime Argument 'guest'>]
+ * readMethodArguments([<...limits>], [], 'min')                 // undefined
  * ```
  */
 const readMethodArguments = (
   args: ReadonlyArray<Node>,
   runtimeArguments: RuntimeArgument[],
+  methodName: PvlSchemaMethodName,
 ): SchemaModifierCallArgument[] | undefined => {
   if (args.some((argument) => GenericAst.isSpread(argument))) {
     return undefined;
   }
   return args.map((argument) => {
+    // Its value is evaluated once where it is written, as the interpreted
+    // path holds it, so it compiles alike whether written as a literal or not.
+    if (methodName === PVL_SCHEMA_METHOD_NAME_ENUM.DEFAULT) {
+      return addRuntimeArgument(argument, runtimeArguments);
+    }
     try {
       return GenericAst.readLiteral(argument);
     } catch (error) {
       if (!(error instanceof UnresolvedNodeException)) {
         throw error;
       }
-      const runtimeArgument = new RuntimeArgument(argument, runtimeArguments.length);
-      runtimeArguments.push(runtimeArgument);
-      return runtimeArgument;
+      return addRuntimeArgument(argument, runtimeArguments);
     }
   });
 };

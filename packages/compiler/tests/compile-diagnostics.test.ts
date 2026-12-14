@@ -613,6 +613,31 @@ describe('runCompilation(): diagnostics', () => {
     ]);
   });
 
+  it("RUNTIME_ARGUMENT_IN_IMPORTED_SCHEMA: an Imported Schema's .default() value, a Runtime Argument even written as a literal", async () => {
+    const schemaFilePath = 'src/schemas/compiled.ts';
+    const root = await createFixture({
+      'pvlconfig.json': configJson({}),
+      'src/shared/user.ts': [
+        "import { pvl } from '@pcvl/schema';",
+        '',
+        "export const user = pvl.object({ role: pvl.string().default('guest') });",
+        '',
+      ].join('\n'),
+      [schemaFilePath]: schemaFile(
+        "import { user } from '../shared/user.js';\nexport const team = pvl.compile(pvl.object({ user }));",
+      ),
+    });
+
+    const payload = await compileProject({ cwd: root });
+
+    expectFailure(payload, [
+      {
+        code: DIAGNOSTIC_CODE.RUNTIME_ARGUMENT_IN_IMPORTED_SCHEMA,
+        file: path.join(root, schemaFilePath),
+      },
+    ]);
+  });
+
   it('COMPILE_ARGUMENT_UNRESOLVABLE: a factory argument naming what shadows a top-level const', async () => {
     const schemaFilePath = 'src/schemas/compiled.ts';
     const root = await createFixture({

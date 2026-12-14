@@ -8,7 +8,7 @@ An interpreted Schema holds two lists of steps: the [pre-modifiers](./Concepts.m
 
 ```mermaid
 flowchart LR
-    V["value"] --> PRE["pre-modifiers<br/>.optional() .nullable() .coerce()"]
+    V["value"] --> PRE["pre-modifiers<br/>.optional() .nullable() .default() .coerce()"]
     PRE --> TC["type check<br/>_checkType"]
     TC --> POST["post-modifiers<br/>Constraints, .refine(), .strict(), .transform()"]
     POST --> R["Result"]

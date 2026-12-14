@@ -159,6 +159,24 @@ describe('pvl.object()', () => {
       expect(result.value).toEqual({ age: 36 });
     });
 
+    it('fills in an omitted .default() field in the output', () => {
+      const schema = pvl.object({ name: pvl.string(), role: pvl.string().default('guest') });
+      const result = schema.validate({ name: 'Ada' });
+      assertSuccess(result);
+      expect(result.value).toEqual({ name: 'Ada', role: 'guest' });
+    });
+
+    it("reports an omitted field's failing .default() at the field's path", () => {
+      const schema = pvl.object({ name: pvl.string().min(3).default('') });
+      expect(schema.validate({}).issues).toEqual([
+        {
+          code: 'TOO_SMALL',
+          message: 'String must contain at least 3 character(s)',
+          path: ['name'],
+        },
+      ]);
+    });
+
     it("reports a failing field's .refine()", () => {
       const schema = pvl.object({
         name: pvl.string().refine((value) => value.length > 3, {

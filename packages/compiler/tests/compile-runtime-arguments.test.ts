@@ -84,6 +84,26 @@ const SELF_REFERENCING_CONST_FILE = schemaFile(
   ].join('\n'),
 );
 
+// A scanned file whose `.default()` values count their evaluations, or are
+// an array an export mutates after the Schema is built.
+const DEFAULTS_FILE = schemaFile(
+  [
+    'export const counts = { getRole: 0 };',
+    "const getRole = (): string => { counts.getRole++; return 'guest'; };",
+    'export const makeRole = () => pvl.compile(pvl.string().default(getRole()));',
+    "const TAGS = ['a'];",
+    'export const tags = pvl.compile(pvl.array(pvl.string()).default(TAGS));',
+    "export const addTag = (): void => { TAGS.push('b'); };",
+  ].join('\n'),
+);
+
+type DefaultsModule = {
+  counts: Readonly<Record<string, number>>;
+  makeRole: () => Pick<Schema<unknown>, 'validate'>;
+  tags: Pick<Schema<unknown>, 'validate'>;
+  addTag: () => void;
+};
+
 describe('runCompilation(): Runtime Arguments', () => {
   it('evaluates each one once, where it is written, and binds each name in its own scope, as the interpreted path does', async () => {
     const root = await createFixture({
@@ -152,5 +172,32 @@ describe('runCompilation(): Runtime Arguments', () => {
     await expect(import(path.join(root, '.pvl/schemas/late.ts'))).rejects.toThrow(ReferenceError);
     await expect(import(path.join(root, 'src/schemas/cycle.ts'))).rejects.toThrow(ReferenceError);
     await expect(import(path.join(root, '.pvl/schemas/cycle.ts'))).rejects.toThrow(ReferenceError);
+  });
+
+  it(".default()'s value is evaluated once, where it is written, and read on every call, as the interpreted path does", async () => {
+    const root = await createFixture({
+      'pvlconfig.json': configJson({}),
+      'src/schemas/defaults.ts': DEFAULTS_FILE,
+    });
+    await linkSchemaPackage(root);
+    const payload = await compileProject({ cwd: root });
+    const interpreted = (await import(
+      path.join(root, 'src/schemas/defaults.ts')
+    )) as DefaultsModule;
+    const compiled = (await import(path.join(root, '.pvl/schemas/defaults.ts'))) as DefaultsModule;
+
+    expect(payload.diagnostics).toEqual([]);
+    for (const module of [interpreted, compiled]) {
+      const role = module.makeRole();
+      role.validate(undefined);
+      role.validate(undefined);
+      module.addTag();
+    }
+    expect(compiled.counts).toStrictEqual({ getRole: 1 });
+    expect(interpreted.counts).toStrictEqual({ getRole: 1 });
+    expect(describeResult(compiled.tags.validate(undefined))).toStrictEqual(
+      describeResult(interpreted.tags.validate(undefined)),
+    );
+    expect(compiled.tags.validate(undefined)).toStrictEqual({ value: ['a', 'b'] });
   });
 });
