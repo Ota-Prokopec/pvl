@@ -46,6 +46,29 @@ describe('pvl.object()', () => {
     expect(result.issues).toBeDefined();
   });
 
+  it.each([
+    ['a class instance', new (class User {})()],
+    ['a Date', new Date()],
+    ['a Map', new Map()],
+    ['an object with a non-plain prototype', Object.create({ name: 'ada' })],
+    [
+      'an array with Object.prototype as its prototype',
+      Object.setPrototypeOf([], Object.prototype),
+    ],
+  ])('rejects %s with one INVALID_TYPE Issue', (_, value) => {
+    const result = pvl.object({}).validate(value);
+    expect(issueCodes(result)).toEqual(['INVALID_TYPE']);
+  });
+
+  it('accepts an object with a null prototype and outputs a plain copy', () => {
+    const value: Record<string, unknown> = Object.create(null);
+    value.name = 'ada';
+    const result = pvl.object({ name: pvl.string() }).validate(value);
+    assertSuccess(result);
+    expect(result.value).toEqual({ name: 'ada' });
+    expect(Object.getPrototypeOf(result.value)).toBe(Object.prototype);
+  });
+
   it('reports one issue per failing field rather than stopping at the first', () => {
     const schema = pvl.object({ name: pvl.string(), age: pvl.number() });
     const result = schema.validate({ name: 42, age: 'old' });

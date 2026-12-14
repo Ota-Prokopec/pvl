@@ -24,6 +24,10 @@ _Avoid_: Container Schema, complex Schema, parent Schema (for the kind; a compos
 A Schema another one holds, at any depth, as a field, an element or a union member, as opposed to the root Schema, the outermost one, which no other holds and which is validated or marked to compile. Being one is a place, not a kind: a primitive and a Composite Schema can both be nested. The ones a composite holds directly are its children. The compiler inlines every Nested Schema into its root's Compiled Schema ([ADR-0023](./docs/adr/0023-compiled-schemas-inline-nested-schemas-and-mirror-schema-methods.md)), checked at `Frame.createNestedCheckingTarget` rather than `Frame.rootCheckingTarget`; a Standalone Key also gets a Compiled Schema of its own.
 _Avoid_: Inner Schema, sub-schema, child Schema (for one at any depth).
 
+**Plain Object**:
+The only value `pvl.object()` accepts: a non-null, non-array object whose prototype is `Object.prototype` or `null`, such as an object literal, `JSON.parse` output or `Object.create(null)`. A class instance, a `Date`, a `Map` or a plain object from another realm isn't one ([ADR-0053](./docs/adr/0053-pvl-object-accepts-only-plain-objects.md)).
+_Avoid_: Record, POJO, object (for this narrower kind).
+
 **Pvl Object**:
 The `pvl` object `@pcvl/schema` exports, which every Pvl Schema is built from: it holds one Pvl Factory per schema type and `compile`, which isn't one, as it builds no Schema but marks one for AOT Compilation. In code, `pvl` in `packages/schema/src/pvl.ts`, whose members `PvlObjectPropertyName` names.
 _Avoid_: pvl namespace, Schema builder, factory object.
