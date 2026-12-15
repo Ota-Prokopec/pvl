@@ -41,6 +41,12 @@ const DIFFERENTIAL_CASES: Readonly<Record<string, string>> = {
   strictThenPassthrough: 'pvl.object({ name: pvl.string() }).strict().passthrough()',
   strictReplacedAfterRefine:
     "pvl.object({ name: pvl.string() }).strict().refine((value) => value.name !== 'a').strict({ message: 'extra' })",
+  extended:
+    'pvl.object({ id: pvl.string(), name: pvl.string().optional() }).extend({ id: pvl.number().int(), age: pvl.number() })',
+  omitted:
+    'pvl.object({ id: pvl.string(), password: pvl.string(), name: pvl.string().standalone() }).omit({ password: true }).strict()',
+  picked:
+    'pvl.object({ id: pvl.string(), password: pvl.string(), tags: pvl.array(pvl.string()) }).extend({ age: pvl.number() }).pick({ id: true, age: true }).passthrough()',
   empty: 'pvl.object({})',
   integerKeys: 'pvl.object({ b: pvl.string(), 1: pvl.number(), 0: pvl.boolean() })',
   duplicateEnumMembers: "pvl.array(pvl.enum(['A', 'A', 'B']))",

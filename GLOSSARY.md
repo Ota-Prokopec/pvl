@@ -60,6 +60,10 @@ _Avoid_: Common modifier, base modifier, global modifier.
 A Modifier a Schema defines on its own class, so not every Chainable Schema offers it, such as `.min()`, `.coerce()` or `object`'s `.strict()`. What separates it from a Shared Modifier is reach, not importance. See [ADR-0006](./docs/adr/0006-chained-instance-method-api-via-shared-base-schema-class.md) and [ADR-0041](./docs/adr/0041-coerce-is-a-local-modifier-of-the-primitives-and-literal.md).
 _Avoid_: Specific modifier, per-type modifier.
 
+**Shape Method**:
+A chained method of `pvl.object()`'s Schema that builds a new object Schema from a changed shape, exactly as `pvl.object(newShape)` written by hand would: `.extend(shape)`, `.omit(mask)` and `.pick(mask)`. It is no Modifier: it runs once, where the Schema is defined, never while a value is validated, and takes no place in the pipeline. Shape Methods come first in the chain: once any other call is chained, `.standalone()` included, they are gone from the Schema and its type, and the compiler folds them into the shape it reads, so they cost nothing at runtime. In code, `ShapeableObjectSchema`, the `ObjectInterpretedSchema` subclass `pvl.object()` and each Shape Method hand back. See [ADR-0057](./docs/adr/0057-shape-methods-build-a-new-object-schema-and-come-first-in-the-chain.md).
+_Avoid_: Object helper, shape modifier, merge (Zod's `.merge()` takes a Schema, not a shape).
+
 **Constraint**:
 A built-in check on a value, such as "at least 3 characters" or "a whole number", that a Schema gains through a Local Modifier (`.min()`, `.max()`, `.length()`, `.int()`). On `pvl.function()` they bound the declared parameter count, `fn.length`. Not every Local Modifier adds a Constraint: `object`'s `.strict()`/`.passthrough()` decide what happens to undeclared keys rather than checking a value. A user-supplied check is a Refinement, not a Constraint. See [ADR-0008](./docs/adr/0008-no-regex-backed-constraints-in-v1.md).
 _Avoid_: Rule, validator, assertion.

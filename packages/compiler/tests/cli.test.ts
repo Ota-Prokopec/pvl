@@ -551,6 +551,15 @@ const ERROR_CASES: ReadonlyArray<{
     argv: ['--destination', 'out'],
   },
   {
+    code: DIAGNOSTIC_CODE.SHAPE_METHOD_UNKNOWN_KEY,
+    files: {
+      'src/schemas/user.ts': schemaFile(
+        'export const user = pvl.compile(pvl.object({ id: pvl.string() }).omit({ ID: true }));',
+      ),
+    },
+    argv: ['--destination', 'out'],
+  },
+  {
     code: DIAGNOSTIC_CODE.UNSUPPORTED_SCHEMA,
     files: {
       'src/schemas/user.ts': schemaFile(

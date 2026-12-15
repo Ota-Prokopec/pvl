@@ -51,6 +51,10 @@ A built-in check a Local Modifier adds: "at least 3 characters" (`.min(3)`), "a 
 - A **Coercion** converts the raw input before the type check, added with `.coerce()`: `'42'` becomes `42` for a number.
 - A **Transform** converts the accepted value into something else at the very end, added with `.transform(fn)`. It ends the chain: nothing can be chained after it.
 
+### Shape Method
+
+`.extend(shape)`, `.omit(mask)` and `.pick(mask)` on `pvl.object()`: each builds a new object schema from a changed shape, as `pvl.object(newShape)` would. It is no Modifier: it runs once, where the schema is defined, and never while a value is validated. Shape Methods come first: any other call drops them. See [Object schema](./Object-Schema.md#shape-methods).
+
 ## The two ways to validate
 
 ### Interpreted Schema
