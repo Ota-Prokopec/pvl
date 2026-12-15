@@ -29,7 +29,7 @@
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "pvl": "./dist/bin.js"
+    "pvl": "./bin/pvl.js"
   },
   "exports": {
     ".": {
@@ -45,6 +45,7 @@
     "./json-schema": "./dist/json-schema.json"
   },
   "files": [
+    "bin",
     "dist"
   ],
   "scripts": {

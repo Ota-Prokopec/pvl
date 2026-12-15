@@ -2,7 +2,7 @@ import * as fsPromises from 'node:fs/promises';
 import { defineConfig } from 'tsup';
 
 export default defineConfig({
-  // `bin.ts` is the `pvl` executable `package.json`'s `bin` points at.
+  // `bin.ts` is the CLI `bin/pvl.js`, the `pvl` executable, loads.
   entry: ['src/index.ts', 'src/bin.ts'],
   format: ['esm', 'cjs'],
   target: 'es2022',

@@ -60,6 +60,9 @@ export const config: Linter.Config[] = defineConfig(
   },
   {
     files: ['**/*.{js,mjs,cjs}'],
+    // The `pvl` bin stub must exist before the build and run under `node_modules`,
+    // where Node won't strip types (packages/compiler/AGENTS.md).
+    ignores: ['packages/compiler/bin/pvl.js'],
     rules: {
       '@repo/conventions/no-javascript-files': 'error',
     },
