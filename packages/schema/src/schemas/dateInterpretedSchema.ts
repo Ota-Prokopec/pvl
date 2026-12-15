@@ -1,3 +1,4 @@
+import { DEFAULT_MESSAGES } from '../consts.js';
 import { coerceToDate } from '../coercions.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
@@ -5,23 +6,6 @@ import type { Result } from '../result.js';
 import type { CheckOptions, InterpretedSchemaKind, RetypedSchema } from '../types.js';
 import { constraintIssues } from '../utils.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
-
-/**
- * The default message of every Issue `DateInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema.
- *
- * @internal
- */
-export const DATE_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (): string => 'Expected date',
-  invalidDate: (): string => 'Invalid date',
-  // Each takes its bound's `toISOString()`, which a Compiled Schema reads
-  // when it reports the Issue, as a Date argument is never a literal.
-  min: (minIsoString: string): string => `Date must be greater than or equal to ${minIsoString}`,
-  max: (maxIsoString: string): string => `Date must be less than or equal to ${maxIsoString}`,
-  exact: (isoString: string): string => `Date must be exactly ${isoString}`,
-} as const;
 
 interface DateInterpretedSchemaKind extends InterpretedSchemaKind<
   DateInterpretedSchema<unknown, unknown>
@@ -56,13 +40,12 @@ export class DateInterpretedSchema<Input = Date, Output = Date> extends Chainabl
   declare readonly '~kind': DateInterpretedSchemaKind;
 
   /** @internal */
-  constructor() {
-    super();
+  constructor(options?: CheckOptions) {
+    super(options);
   }
 
   /**
-   * Requires a Date at or after `minValue`, compared by time value. The
-   * default message names the bound with `toISOString()`.
+   * Requires a Date at or after `minValue`, compared by time value.
    *
    * @example
    * ```ts
@@ -81,15 +64,14 @@ export class DateInterpretedSchema<Input = Date, Output = Date> extends Chainabl
           : constraintIssues(
               ISSUE_CODE.TOO_SMALL,
               path,
-              options?.message ?? DATE_SCHEMA_ISSUE_MESSAGE.min(minValue.toISOString()),
+              options?.message ?? DEFAULT_MESSAGES.dateSchema.min,
             );
       },
     });
   }
 
   /**
-   * Requires a Date at or before `maxValue`, compared by time value. The
-   * default message names the bound with `toISOString()`.
+   * Requires a Date at or before `maxValue`, compared by time value.
    *
    * @example
    * ```ts
@@ -108,7 +90,7 @@ export class DateInterpretedSchema<Input = Date, Output = Date> extends Chainabl
           : constraintIssues(
               ISSUE_CODE.TOO_BIG,
               path,
-              options?.message ?? DATE_SCHEMA_ISSUE_MESSAGE.max(maxValue.toISOString()),
+              options?.message ?? DEFAULT_MESSAGES.dateSchema.max,
             );
       },
     });
@@ -116,7 +98,7 @@ export class DateInterpretedSchema<Input = Date, Output = Date> extends Chainabl
 
   /**
    * Requires a Date with the same time value as `exactValue`, which needn't be
-   * the same instance. The default message names it with `toISOString()`.
+   * the same instance.
    *
    * @example
    * ```ts
@@ -136,7 +118,7 @@ export class DateInterpretedSchema<Input = Date, Output = Date> extends Chainabl
           : constraintIssues(
               ISSUE_CODE.INVALID_VALUE,
               path,
-              options?.message ?? DATE_SCHEMA_ISSUE_MESSAGE.exact(exactValue.toISOString()),
+              options?.message ?? DEFAULT_MESSAGES.dateSchema.exact,
             );
       },
     });
@@ -174,13 +156,23 @@ export class DateInterpretedSchema<Input = Date, Output = Date> extends Chainabl
       time = Date.prototype.getTime.call(value);
     } catch {
       return {
-        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, DATE_SCHEMA_ISSUE_MESSAGE._checkType())],
+        issues: [
+          new Issue(
+            ISSUE_CODE.INVALID_TYPE,
+            path,
+            this._pickBaseCheckMessage(DEFAULT_MESSAGES.dateSchema.type),
+          ),
+        ],
       };
     }
     if (Number.isNaN(time)) {
       return {
         issues: [
-          new Issue(ISSUE_CODE.INVALID_VALUE, path, DATE_SCHEMA_ISSUE_MESSAGE.invalidDate()),
+          new Issue(
+            ISSUE_CODE.INVALID_VALUE,
+            path,
+            this._pickBaseCheckMessage(DEFAULT_MESSAGES.dateSchema.invalidDate),
+          ),
         ],
       };
     }

@@ -1,3 +1,4 @@
+import { DEFAULT_MESSAGES } from '../consts.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Modifier } from '../modifiers/modifiers.js';
@@ -105,18 +106,6 @@ export type StandaloneShape<Shape extends ObjectShape> = {
   readonly [Key in keyof Shape as Shape[Key] extends StandaloneMarker ? Key : never]: Shape[Key];
 };
 
-/**
- * The default message of every Issue `ObjectInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
- *
- * @internal
- */
-export const OBJECT_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (): string => 'Expected object',
-  strict: (key: string): string => `Unrecognized key "${key}"`,
-} as const;
-
 // What `.passthrough()` does to an output type that a modifier may already
 // have widened. Distributive, so `{ … } | undefined` gains the index
 // signature on the object branch and leaves the `undefined` branch alone.
@@ -137,7 +126,7 @@ const unknownKeysStrictModifier = (
         new Issue(
           ISSUE_CODE.UNRECOGNIZED_KEY,
           [...path, key],
-          options?.message ?? OBJECT_SCHEMA_ISSUE_MESSAGE.strict(key),
+          options?.message ?? DEFAULT_MESSAGES.objectSchema.strict,
         ),
     );
     return issues.length > 0 ? { issues } : null;
@@ -211,8 +200,8 @@ export class ObjectInterpretedSchema<
   private _keepsUnknownKeys = false;
 
   /** @internal */
-  constructor(shape: Shape) {
-    super();
+  constructor(shape: Shape, options?: CheckOptions) {
+    super(options);
     const shapeKeys = new Set(Object.keys(shape));
     // Spreading a generic widens to its constraint, which is what the
     // assertion restores; the copy is per-construction, not per-`.validate()`.
@@ -348,7 +337,11 @@ export class ObjectInterpretedSchema<
     if (prototype !== Object.prototype && prototype !== null) {
       return {
         issues: [
-          new Issue(ISSUE_CODE.INVALID_TYPE, path, OBJECT_SCHEMA_ISSUE_MESSAGE._checkType()),
+          new Issue(
+            ISSUE_CODE.INVALID_TYPE,
+            path,
+            this._pickBaseCheckMessage(DEFAULT_MESSAGES.objectSchema.type),
+          ),
         ],
       };
     }

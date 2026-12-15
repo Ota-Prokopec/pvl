@@ -1,22 +1,10 @@
+import { DEFAULT_MESSAGES } from '../consts.js';
 import { coerceToBigint } from '../coercions.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
 import type { CheckOptions, InterpretedSchemaKind, RetypedSchema } from '../types.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
-
-/**
- * The default message of every Issue `BigintInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
- *
- * @internal
- */
-export const BIGINT_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (): string => 'Expected bigint',
-  min: (minValue: bigint): string => `Bigint must be greater than or equal to ${minValue}`,
-  max: (maxValue: bigint): string => `Bigint must be less than or equal to ${maxValue}`,
-} as const;
 
 interface BigintInterpretedSchemaKind extends InterpretedSchemaKind<
   BigintInterpretedSchema<unknown, unknown>
@@ -60,8 +48,8 @@ export class BigintInterpretedSchema<
   declare readonly '~kind': BigintInterpretedSchemaKind;
 
   /** @internal */
-  constructor() {
-    super();
+  constructor(options?: CheckOptions) {
+    super(options);
   }
 
   /**
@@ -87,7 +75,7 @@ export class BigintInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.TOO_SMALL,
                   path,
-                  options?.message ?? BIGINT_SCHEMA_ISSUE_MESSAGE.min(minValue),
+                  options?.message ?? DEFAULT_MESSAGES.bigintSchema.min,
                 ),
               ],
             };
@@ -118,7 +106,7 @@ export class BigintInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.TOO_BIG,
                   path,
-                  options?.message ?? BIGINT_SCHEMA_ISSUE_MESSAGE.max(maxValue),
+                  options?.message ?? DEFAULT_MESSAGES.bigintSchema.max,
                 ),
               ],
             };
@@ -156,7 +144,11 @@ export class BigintInterpretedSchema<
     if (typeof value !== 'bigint') {
       return {
         issues: [
-          new Issue(ISSUE_CODE.INVALID_TYPE, path, BIGINT_SCHEMA_ISSUE_MESSAGE._checkType()),
+          new Issue(
+            ISSUE_CODE.INVALID_TYPE,
+            path,
+            this._pickBaseCheckMessage(DEFAULT_MESSAGES.bigintSchema.type),
+          ),
         ],
       };
     }

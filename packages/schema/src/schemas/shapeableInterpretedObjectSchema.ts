@@ -99,7 +99,8 @@ type UnmarkedSchema = { readonly _standalone: boolean; readonly [STANDALONE_BRAN
  * The object schema `pvl.object()` hands back: an
  * {@link ObjectInterpretedSchema} with the Shape Methods, `.extend()`,
  * `.omit()` and `.pick()`, each of which builds a new object schema from a
- * changed shape, as if `pvl.object(newShape)` were written by hand.
+ * changed shape, as if `pvl.object(newShape)` were written by hand, with
+ * the `{ message }` its factory was passed (ADR-0060).
  *
  * The Shape Methods come first: once anything else is chained, a Modifier,
  * `.strict()`, `.passthrough()` or `.standalone()`, they are gone, from the
@@ -142,11 +143,12 @@ export class ShapeableInterpretedObjectSchema<
     this: UnmarkedSchema,
     shape: Extra,
   ): ShapeableInterpretedObjectSchema<ExtendedShape<Shape, Extra>> {
+    const self = this as ShapeableInterpretedObjectSchema<Shape>;
     // A spread keeps a replaced key at its first place.
-    return new ShapeableInterpretedObjectSchema({
-      ...(this as ShapeableInterpretedObjectSchema<Shape>)._shape,
-      ...shape,
-    } as ExtendedShape<Shape, Extra>);
+    return new ShapeableInterpretedObjectSchema(
+      { ...self._shape, ...shape } as ExtendedShape<Shape, Extra>,
+      self._factoryOptions,
+    );
   }
 
   /**
@@ -220,7 +222,7 @@ export class ShapeableInterpretedObjectSchema<
     if ('unknownKey' in masked) {
       throw new TypeError(shapeMethodErrorMessage.unknownKey(methodName, masked.unknownKey));
     }
-    return new ShapeableInterpretedObjectSchema(masked.shape as Derived);
+    return new ShapeableInterpretedObjectSchema(masked.shape as Derived, this._factoryOptions);
   }
 
   /**

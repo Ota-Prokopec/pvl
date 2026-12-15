@@ -3,6 +3,24 @@ import { pvl } from '../src/index.js';
 import { assertSuccess, issueCodes } from './helpers.js';
 
 describe('pvl.never()', () => {
+  describe('{ message }', () => {
+    it("replaces the type check's message and keeps its code", () => {
+      expect(pvl.never({ message: 'custom' }).validate('x').issues).toMatchObject([
+        { code: 'INVALID_TYPE', message: 'custom' },
+      ]);
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.never({ message: '' }).validate('x').issues?.[0]?.message).toBe('Invalid type');
+    });
+
+    it('still lets the value a Modifier short-circuits past', () => {
+      expect(pvl.never({ message: 'custom' }).optional().validate(undefined)).toStrictEqual({
+        value: undefined,
+      });
+    });
+  });
+
   it.each([
     ['undefined', undefined],
     ['null', null],

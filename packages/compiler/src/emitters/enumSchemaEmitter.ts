@@ -1,6 +1,6 @@
 // The code an `EnumSchema` compiles to: its membership check, as it has no
 // Constraint.
-import { ENUM_SCHEMA_ISSUE_MESSAGE, ISSUE_CODE } from '@pcvl/schema';
+import { DEFAULT_MESSAGES, ISSUE_CODE } from '@pcvl/schema';
 import type { EnumSchema } from '../schemas/enumSchema.js';
 import { ChainableSchemaEmitter } from './chainableSchemaEmitter.js';
 import type { EmittedCheck } from './types/emittedText.js';
@@ -19,11 +19,14 @@ export class EnumSchemaEmitter extends ChainableSchemaEmitter {
    */
   public static _emitBaseCheck({
     target: { value, issuePath },
-    schema: { members },
+    schema,
   }: EmitBaseCheckArgs<EnumSchema>): EmittedCheck {
     return emitTypeCheck({
-      failsWhen: members.map((member) => js`${value} !== ${emitLiteral(member)}`).join(' && '),
-      message: ENUM_SCHEMA_ISSUE_MESSAGE._checkType(members),
+      failsWhen: schema.members
+        .map((member) => js`${value} !== ${emitLiteral(member)}`)
+        .join(' && '),
+      options: schema.factoryOptions,
+      defaultMessage: DEFAULT_MESSAGES.enumSchema.type,
       issuePath,
       issueCode: ISSUE_CODE.INVALID_VALUE,
     });

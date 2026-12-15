@@ -6,7 +6,7 @@
 const age = pvl.number().int().min(0);
 
 age.validate(36); // { value: 36 }
-age.validate(-1.5); // { issues: [NOT_INTEGER 'Number must be an integer', TOO_SMALL 'Number must be greater than or equal to 0'] }
+age.validate(-1.5); // { issues: [NOT_INTEGER 'Number must be an integer', TOO_SMALL 'Number is too small'] }
 age.validate(NaN); // { issues: [{ code: 'INVALID_TYPE', message: 'Expected number' }] }
 ```
 
@@ -32,7 +32,7 @@ flowchart LR
 
 `NumberInterpretedSchema` runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own parts:
 
-- **`_checkType`**: `typeof value !== 'number' || Number.isNaN(value)` reports `INVALID_TYPE`, `"Expected number"`.
+- **`_checkType`**: `typeof value !== 'number' || Number.isNaN(value)` reports `INVALID_TYPE`, `"Expected number"`; a `{ message }` passed to the factory replaces that message and keeps the code ([ADR-0060](../adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)).
 - **`.min()`, `.max()`, `.int()`**: each appends a [post-modifier](./Concepts.md#pre-modifier-and-post-modifier), run in chain order once the type check passed, every failing one reported.
 - **`_coerceInput`**: `coerceToNumber`, for [`.coerce()`](./Coerce.md): a `string` or `boolean` becomes `Number(value)`.
 
@@ -83,7 +83,7 @@ _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> 
       issues.push({ code: "NOT_INTEGER", message: "Number must be an integer", path: path.length > 0 ? path : undefined });
     }
     if (value < 0) {
-      issues.push({ code: "TOO_SMALL", message: "Number must be greater than or equal to 0", path: path.length > 0 ? path : undefined });
+      issues.push({ code: "TOO_SMALL", message: "Number is too small", path: path.length > 0 ? path : undefined });
     }
   }
   return issues.length > 0 ? { issues } : { value };
@@ -104,15 +104,15 @@ flowchart TD
 
 ## Local Modifiers
 
-| Method                  | Issue code    | Default message                             | Interpreted passes when   | Compiled fails when        |
-| ----------------------- | ------------- | ------------------------------------------- | ------------------------- | -------------------------- |
-| `.min(n, { message }?)` | `TOO_SMALL`   | `Number must be greater than or equal to n` | `value >= n`              | `value < n`                |
-| `.max(n, { message }?)` | `TOO_BIG`     | `Number must be less than or equal to n`    | `value <= n`              | `value > n`                |
-| `.int({ message }?)`    | `NOT_INTEGER` | `Number must be an integer`                 | `Number.isInteger(value)` | `!Number.isInteger(value)` |
+| Method                  | Issue code    | Default message             | Interpreted passes when   | Compiled fails when        |
+| ----------------------- | ------------- | --------------------------- | ------------------------- | -------------------------- |
+| `.min(n, { message }?)` | `TOO_SMALL`   | `Number is too small`       | `value >= n`              | `value < n`                |
+| `.max(n, { message }?)` | `TOO_BIG`     | `Number is too big`         | `value <= n`              | `value > n`                |
+| `.int({ message }?)`    | `NOT_INTEGER` | `Number must be an integer` | `Number.isInteger(value)` | `!Number.isInteger(value)` |
 
 ## Source
 
-- [`numberInterpretedSchema.ts`](../../packages/schema/src/schemas/numberInterpretedSchema.ts): `NumberInterpretedSchema`, `NUMBER_SCHEMA_ISSUE_MESSAGE`
+- [`numberInterpretedSchema.ts`](../../packages/schema/src/schemas/numberInterpretedSchema.ts): `NumberInterpretedSchema`
 - [`schemas/numberSchema.ts`](../../packages/compiler/src/schemas/numberSchema.ts): `NumberSchema`
 - [`emitters/numberSchemaEmitter.ts`](../../packages/compiler/src/emitters/numberSchemaEmitter.ts): `NumberSchemaEmitter`
 

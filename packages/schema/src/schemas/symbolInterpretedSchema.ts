@@ -1,19 +1,9 @@
+import { DEFAULT_MESSAGES } from '../consts.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
-import type { InterpretedSchemaKind } from '../types.js';
+import type { CheckOptions, InterpretedSchemaKind } from '../types.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
-
-/**
- * The default message of every Issue `SymbolInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
- *
- * @internal
- */
-export const SYMBOL_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (): string => 'Expected symbol',
-} as const;
 
 interface SymbolInterpretedSchemaKind extends InterpretedSchemaKind<
   SymbolInterpretedSchema<unknown, unknown>
@@ -51,8 +41,8 @@ export class SymbolInterpretedSchema<
   declare readonly '~kind': SymbolInterpretedSchemaKind;
 
   /** @internal */
-  constructor() {
-    super();
+  constructor(options?: CheckOptions) {
+    super(options);
   }
 
   /** @internal */
@@ -60,7 +50,11 @@ export class SymbolInterpretedSchema<
     if (typeof value !== 'symbol') {
       return {
         issues: [
-          new Issue(ISSUE_CODE.INVALID_TYPE, path, SYMBOL_SCHEMA_ISSUE_MESSAGE._checkType()),
+          new Issue(
+            ISSUE_CODE.INVALID_TYPE,
+            path,
+            this._pickBaseCheckMessage(DEFAULT_MESSAGES.symbolSchema.type),
+          ),
         ],
       };
     }

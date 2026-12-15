@@ -54,7 +54,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
               issues.push({ code: "INVALID_TYPE", message: "Expected string", path: [...path1, "name"] });
             } else {
               if (field0.length < 3) {
-                issues.push({ code: "TOO_SMALL", message: "String must contain at least 3 character(s)", path: [...path1, "name"] });
+                issues.push({ code: "TOO_SMALL", message: "String is too short", path: [...path1, "name"] });
               }
             }
 
@@ -164,13 +164,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
 
           readonly shape: {} = {};
 
-          readonly arg0Message: string;
-          readonly arg2Message: string;
-
-          constructor(readonly arg0: number, readonly arg1: { message?: string } | undefined, readonly arg2: number, readonly arg3: { message?: string } | undefined) {
-            this.arg0Message = \`String must contain at most \${arg0} character(s)\`;
-            this.arg2Message = \`Number must be greater than or equal to \${arg2}\`;
-          }
+          constructor(readonly arg0: number, readonly arg1: { message?: string } | undefined, readonly arg2: number, readonly arg3: { message?: string } | undefined) {}
 
           get "~standard"(): PvlStandardSchemaProps<{ name: string; age?: number | undefined }, { name: string; age?: number | undefined }> {
             return { version: 1, vendor: "@pcvl/schema", types: undefined, validate: (value: unknown) => this.validate(value) };
@@ -195,7 +189,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
                 issues.push({ code: "INVALID_TYPE", message: "Expected string", path: [...path1, "name"] });
               } else {
                 if (field0.length > this.arg0) {
-                  issues.push({ code: "TOO_BIG", message: (this.arg1?.message ?? this.arg0Message) || "Invalid type", path: [...path1, "name"] });
+                  issues.push({ code: "TOO_BIG", message: (this.arg1?.message ?? "String is too long") || "Invalid type", path: [...path1, "name"] });
                 }
               }
 
@@ -206,7 +200,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
                   issues.push({ code: "INVALID_TYPE", message: "Expected number", path: [...path1, "age"] });
                 } else {
                   if (field1 < this.arg2) {
-                    issues.push({ code: "TOO_SMALL", message: this.arg2Message, path: [...path1, "age"] });
+                    issues.push({ code: "TOO_SMALL", message: "Number is too small", path: [...path1, "age"] });
                   }
                 }
               }
@@ -219,7 +213,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
               if (issues.length === issueCountBeforeValueChildrenValidation) {
                 for (const key of Object.keys(input1)) {
                   if (key !== "name" && key !== "age") {
-                    issues.push({ code: "UNRECOGNIZED_KEY", message: (this.arg3?.message ?? \`Unrecognized key "\${key}"\`) || "Invalid type", path: [...path1, key] });
+                    issues.push({ code: "UNRECOGNIZED_KEY", message: (this.arg3?.message ?? "Unrecognized key") || "Invalid type", path: [...path1, key] });
                   }
                 }
               }
@@ -236,7 +230,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
     `);
   });
 
-  it('passes a const a method argument names to the constructor, which builds the default message naming it once', async () => {
+  it('passes a const a method argument names to the constructor, whose check writes its default message as a literal', async () => {
     const root = await createFixture({
       'pvlconfig.json': configJson({}),
       'src/schemas/user.ts': schemaFile(
@@ -257,11 +251,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
         declare readonly [PVL_SCHEMA_BRAND]: true;
         readonly _standalone: boolean = false;
 
-        readonly arg0Message: string;
-
-        constructor(readonly arg0: number) {
-          this.arg0Message = \`String must contain at most \${arg0} character(s)\`;
-        }
+        constructor(readonly arg0: number) {}
 
         get "~standard"(): PvlStandardSchemaProps<string, string> {
           return { version: 1, vendor: "@pcvl/schema", types: undefined, validate: (value: unknown) => this.validate(value) };
@@ -277,7 +267,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
             issues.push({ code: "INVALID_TYPE", message: "Expected string", path: path.length > 0 ? path : undefined });
           } else {
             if (value.length > this.arg0) {
-              issues.push({ code: "TOO_BIG", message: this.arg0Message, path: path.length > 0 ? path : undefined });
+              issues.push({ code: "TOO_BIG", message: "String is too long", path: path.length > 0 ? path : undefined });
             }
           }
           return issues.length > 0 ? { issues } : { value };
@@ -320,11 +310,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
         declare readonly [PVL_SCHEMA_BRAND]: true;
         readonly _standalone: boolean = false;
 
-        readonly arg0Message: string;
-
-        constructor(readonly arg0: number) {
-          this.arg0Message = \`Number must be less than or equal to \${arg0}\`;
-        }
+        constructor(readonly arg0: number) {}
 
         get "~standard"(): PvlStandardSchemaProps<number, number> {
           return { version: 1, vendor: "@pcvl/schema", types: undefined, validate: (value: unknown) => this.validate(value) };
@@ -340,7 +326,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
             issues.push({ code: "INVALID_TYPE", message: "Expected number", path: path.length > 0 ? path : undefined });
           } else {
             if (value > this.arg0) {
-              issues.push({ code: "TOO_BIG", message: this.arg0Message, path: path.length > 0 ? path : undefined });
+              issues.push({ code: "TOO_BIG", message: "Number is too big", path: path.length > 0 ? path : undefined });
             }
             if (value < -1) {
               issues.push({ code: "TOO_SMALL", message: "too small", path: path.length > 0 ? path : undefined });
@@ -388,11 +374,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
         declare readonly [PVL_SCHEMA_BRAND]: true;
         readonly _standalone: boolean = false;
 
-        readonly arg0Message: string;
-
-        constructor(readonly arg0: number) {
-          this.arg0Message = \`String must contain at most \${arg0} character(s)\`;
-        }
+        constructor(readonly arg0: number) {}
 
         get "~standard"(): PvlStandardSchemaProps<string, string> {
           return { version: 1, vendor: "@pcvl/schema", types: undefined, validate: (value: unknown) => this.validate(value) };
@@ -408,7 +390,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
             issues.push({ code: "INVALID_TYPE", message: "Expected string", path: path.length > 0 ? path : undefined });
           } else {
             if (value.length > this.arg0) {
-              issues.push({ code: "TOO_BIG", message: this.arg0Message, path: path.length > 0 ? path : undefined });
+              issues.push({ code: "TOO_BIG", message: "String is too long", path: path.length > 0 ? path : undefined });
             }
           }
           return issues.length > 0 ? { issues } : { value };
@@ -422,13 +404,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
         declare readonly [PVL_SCHEMA_BRAND]: true;
         readonly _standalone: boolean = false;
 
-        readonly arg0Message: string;
-        readonly arg1Message: string;
-
-        constructor(readonly arg0: number, readonly arg1: number) {
-          this.arg0Message = \`String must contain at most \${arg0} character(s)\`;
-          this.arg1Message = \`String must contain at least \${arg1} character(s)\`;
-        }
+        constructor(readonly arg0: number, readonly arg1: number) {}
 
         get "~standard"(): PvlStandardSchemaProps<string, string> {
           return { version: 1, vendor: "@pcvl/schema", types: undefined, validate: (value: unknown) => this.validate(value) };
@@ -444,10 +420,10 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
             issues.push({ code: "INVALID_TYPE", message: "Expected string", path: path.length > 0 ? path : undefined });
           } else {
             if (value.length > this.arg0) {
-              issues.push({ code: "TOO_BIG", message: this.arg0Message, path: path.length > 0 ? path : undefined });
+              issues.push({ code: "TOO_BIG", message: "String is too long", path: path.length > 0 ? path : undefined });
             }
             if (value.length < this.arg1) {
-              issues.push({ code: "TOO_SMALL", message: this.arg1Message, path: path.length > 0 ? path : undefined });
+              issues.push({ code: "TOO_SMALL", message: "String is too short", path: path.length > 0 ? path : undefined });
             }
           }
           return issues.length > 0 ? { issues } : { value };
@@ -539,7 +515,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
             }
             if (issues.length === issueCountBeforeValueChildrenValidation) {
               if (output1.length > 3) {
-                issues.push({ code: "TOO_BIG", message: "Array must contain at most 3 element(s)", path: path.length > 0 ? path : undefined });
+                issues.push({ code: "TOO_BIG", message: "Array has too many elements", path: path.length > 0 ? path : undefined });
               }
             }
             value = output1;
@@ -589,7 +565,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
             if (issues.length === issueCountBeforeValueChildrenValidation) {
               for (const key of Object.keys(input1)) {
                 if (key !== "age") {
-                  issues.push({ code: "UNRECOGNIZED_KEY", message: \`Unrecognized key "\${key}"\`, path: [...path1, key] });
+                  issues.push({ code: "UNRECOGNIZED_KEY", message: "Unrecognized key", path: [...path1, key] });
                 }
               }
             }
@@ -671,7 +647,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
                   if (issues.length === issueCountBeforeElement2ChildrenValidation) {
                     for (const key of Object.keys(input3)) {
                       if (key !== "sku") {
-                        issues.push({ code: "UNRECOGNIZED_KEY", message: \`Unrecognized key "\${key}"\`, path: [...path3, key] });
+                        issues.push({ code: "UNRECOGNIZED_KEY", message: "Unrecognized key", path: [...path3, key] });
                       }
                     }
                   }
@@ -681,7 +657,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
               }
               if (issues.length === issueCountBeforeField0ChildrenValidation) {
                 if (output2.length < 1) {
-                  issues.push({ code: "TOO_SMALL", message: "Array must contain at least 1 element(s)", path: [...path1, "lines"] });
+                  issues.push({ code: "TOO_SMALL", message: "Array has too few elements", path: [...path1, "lines"] });
                 }
               }
               field0 = output2;
@@ -734,8 +710,78 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
             issues.push({ code: "INVALID_TYPE", message: "Expected string", path: path.length > 0 ? path : undefined });
           } else {
             if (value.length > 2) {
-              issues.push({ code: "TOO_BIG", message: "String must contain at most 2 character(s)", path: path.length > 0 ? path : undefined });
+              issues.push({ code: "TOO_BIG", message: "String is too long", path: path.length > 0 ? path : undefined });
             }
+          }
+          return issues.length > 0 ? { issues } : { value };
+        }
+
+        standalone(): this & PvlStandaloneMarker {
+          return Object.assign(Object.create(Object.getPrototypeOf(this) as object) as this, this, { _standalone: true }) as unknown as this & PvlStandaloneMarker;
+        }
+      })() as PvlSchema<string, string>);
+      "
+    `);
+  });
+
+  it("writes a factory's { message } into its base check: a literal as one, a Runtime Argument read off the instance", async () => {
+    const root = await createFixture({
+      'pvlconfig.json': configJson({}),
+      'src/schemas/kind.ts': schemaFile(
+        "export const makeKind = (message: string) => pvl.compile(pvl.literal('a', { message }));\nexport const name = pvl.compile(pvl.string({ message: 'not text' }));",
+      ),
+    });
+
+    const payload = await compileProject({ cwd: root });
+
+    expect(payload.diagnostics).toEqual([]);
+    expect(await readFixtureFile(root, '.pvl/schemas/kind.ts')).toMatchInlineSnapshot(`
+      "// @generated by @pcvl/compiler. Do not edit: run \`pvl compile\` to regenerate.
+      import { pvl } from '@pcvl/schema';
+      import type { Issue as PvlIssue, Result as PvlResult, SCHEMA_BRAND as PVL_SCHEMA_BRAND, Schema as PvlSchema, StandaloneMarker as PvlStandaloneMarker, StandardSchemaProps as PvlStandardSchemaProps } from '@pcvl/schema';
+
+      export const makeKind = (message: string) => (new (class PvlCompiledSchema0 implements PvlSchema<"a", "a"> {
+        declare readonly [PVL_SCHEMA_BRAND]: true;
+        readonly _standalone: boolean = false;
+
+        constructor(readonly arg0: { message?: string } | undefined) {}
+
+        get "~standard"(): PvlStandardSchemaProps<"a", "a"> {
+          return { version: 1, vendor: "@pcvl/schema", types: undefined, validate: (value: unknown) => this.validate(value) };
+        }
+
+        validate(value: unknown): PvlResult<"a"> {
+          return this._validate(value, []) as PvlResult<"a">;
+        }
+
+        _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
+          const issues: PvlIssue[] = [];
+          if (!Object.is(value, "a")) {
+            issues.push({ code: "INVALID_VALUE", message: (this.arg0?.message ?? "Value does not match the literal") || "Invalid type", path: path.length > 0 ? path : undefined });
+          }
+          return issues.length > 0 ? { issues } : { value };
+        }
+
+        standalone(): this & PvlStandaloneMarker {
+          return Object.assign(Object.create(Object.getPrototypeOf(this) as object) as this, this, { _standalone: true }) as unknown as this & PvlStandaloneMarker;
+        }
+      })({ message }) as PvlSchema<"a", "a">);
+      export const name = (new (class PvlCompiledSchema1 implements PvlSchema<string, string> {
+        declare readonly [PVL_SCHEMA_BRAND]: true;
+        readonly _standalone: boolean = false;
+
+        get "~standard"(): PvlStandardSchemaProps<string, string> {
+          return { version: 1, vendor: "@pcvl/schema", types: undefined, validate: (value: unknown) => this.validate(value) };
+        }
+
+        validate(value: unknown): PvlResult<string> {
+          return this._validate(value, []) as PvlResult<string>;
+        }
+
+        _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
+          const issues: PvlIssue[] = [];
+          if (typeof value !== "string") {
+            issues.push({ code: "INVALID_TYPE", message: "not text", path: path.length > 0 ? path : undefined });
           }
           return issues.length > 0 ? { issues } : { value };
         }
@@ -782,7 +828,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
         _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
           const issues: PvlIssue[] = [];
           if (!Object.is(value, "user")) {
-            issues.push({ code: "INVALID_VALUE", message: "Expected \\"user\\"", path: path.length > 0 ? path : undefined });
+            issues.push({ code: "INVALID_VALUE", message: "Value does not match the literal", path: path.length > 0 ? path : undefined });
           }
           return issues.length > 0 ? { issues } : { value };
         }
@@ -806,7 +852,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
         _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
           const issues: PvlIssue[] = [];
           if (value !== "ADMIN" && value !== "USER") {
-            issues.push({ code: "INVALID_VALUE", message: "Expected one of \\"ADMIN\\", \\"USER\\"", path: path.length > 0 ? path : undefined });
+            issues.push({ code: "INVALID_VALUE", message: "Value matches no enum option", path: path.length > 0 ? path : undefined });
           }
           return issues.length > 0 ? { issues } : { value };
         }
@@ -1055,7 +1101,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
     `);
   });
 
-  it("compiles an instance, passing its class as a Runtime Argument and building the message from the class's name when it fails", async () => {
+  it('compiles an instance, passing its class as a Runtime Argument', async () => {
     const root = await createFixture({
       'pvlconfig.json': configJson({}),
       'src/schemas/failure.ts': schemaFile(
@@ -1088,7 +1134,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
         _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
           const issues: PvlIssue[] = [];
           if (!(value instanceof this.arg0)) {
-            issues.push({ code: "INVALID_TYPE", message: \`Expected instance of \${this.arg0.name}\`, path: path.length > 0 ? path : undefined });
+            issues.push({ code: "INVALID_TYPE", message: "Expected an instance of the expected class", path: path.length > 0 ? path : undefined });
           }
           return issues.length > 0 ? { issues } : { value };
         }
@@ -1101,7 +1147,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
     `);
   });
 
-  it("compiles a date, inlining its slot check and .coerce(), and building a Constraint's message from its bound when it fails", async () => {
+  it("compiles a date, inlining its slot check and .coerce(), and reading each Constraint's bound off the instance", async () => {
     const root = await createFixture({
       'pvlconfig.json': configJson({}),
       'src/schemas/createdAt.ts': schemaFile(
@@ -1148,7 +1194,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
             issues.push({ code: "INVALID_VALUE", message: "Invalid date", path: path.length > 0 ? path : undefined });
           } else {
             if (!((value as Date).getTime() >= this.arg0.getTime())) {
-              issues.push({ code: "TOO_SMALL", message: \`Date must be greater than or equal to \${this.arg0.toISOString()}\`, path: path.length > 0 ? path : undefined });
+              issues.push({ code: "TOO_SMALL", message: "Date is too early", path: path.length > 0 ? path : undefined });
             }
             if (!((value as Date).getTime() === this.arg1.getTime())) {
               issues.push({ code: "INVALID_VALUE", message: "not then", path: path.length > 0 ? path : undefined });
@@ -1185,11 +1231,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
         declare readonly [PVL_SCHEMA_BRAND]: true;
         readonly _standalone: boolean = false;
 
-        readonly arg0Message: string;
-
-        constructor(readonly arg0: number) {
-          this.arg0Message = \`Function must declare at most \${arg0} parameter(s)\`;
-        }
+        constructor(readonly arg0: number) {}
 
         get "~standard"(): PvlStandardSchemaProps<((...args: unknown[]) => unknown) | undefined, ((...args: unknown[]) => unknown) | undefined> {
           return { version: 1, vendor: "@pcvl/schema", types: undefined, validate: (value: unknown) => this.validate(value) };
@@ -1206,10 +1248,10 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
               issues.push({ code: "INVALID_TYPE", message: "Expected function", path: path.length > 0 ? path : undefined });
             } else {
               if (value.length < 1) {
-                issues.push({ code: "TOO_SMALL", message: "Function must declare at least 1 parameter(s)", path: path.length > 0 ? path : undefined });
+                issues.push({ code: "TOO_SMALL", message: "Function declares too few parameters", path: path.length > 0 ? path : undefined });
               }
               if (value.length > this.arg0) {
-                issues.push({ code: "TOO_BIG", message: this.arg0Message, path: path.length > 0 ? path : undefined });
+                issues.push({ code: "TOO_BIG", message: "Function declares too many parameters", path: path.length > 0 ? path : undefined });
               }
               if (value.length !== 2) {
                 issues.push({ code: "INVALID_LENGTH", message: "two", path: path.length > 0 ? path : undefined });
@@ -1265,7 +1307,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
               issues.push({ code: "INVALID_TYPE", message: "Expected string", path: path.length > 0 ? path : undefined });
             } else {
               if (value.length > 2) {
-                issues.push({ code: "TOO_BIG", message: "String must contain at most 2 character(s)", path: path.length > 0 ? path : undefined });
+                issues.push({ code: "TOO_BIG", message: "String is too long", path: path.length > 0 ? path : undefined });
               }
             }
           }
@@ -1471,7 +1513,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
             issues.push({ code: "INVALID_TYPE", message: "Expected string", path: path.length > 0 ? path : undefined });
           } else {
             if (value.length < 3) {
-              issues.push({ code: "TOO_SMALL", message: "String must contain at least 3 character(s)", path: path.length > 0 ? path : undefined });
+              issues.push({ code: "TOO_SMALL", message: "String is too short", path: path.length > 0 ? path : undefined });
             }
           }
           return issues.length > 0 ? { issues } : { value };
@@ -1588,21 +1630,14 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
 
           readonly shape: { readonly name: PvlSchema<string, string> & PvlStandaloneMarker; readonly address: PvlSchema<{ city: string } | undefined, { city: string } | undefined> & PvlStandaloneMarker & { readonly shape: { readonly city: PvlSchema<string, string> & PvlStandaloneMarker } }; readonly tags: PvlSchema<(string)[], (string)[]> & PvlStandaloneMarker };
 
-          readonly arg0Message: string;
-
           constructor(readonly arg0: number) {
-            this.arg0Message = \`String must contain at most \${arg0} character(s)\`;
             this.shape = {
               "name": (new (class PvlCompiledSchema0_0 implements PvlSchema<string, string> {
                 declare readonly [PVL_SCHEMA_BRAND]: true;
                 declare readonly [PVL_STANDALONE_BRAND]: true;
                 readonly _standalone: boolean = true;
 
-                readonly arg0Message: string;
-
-                constructor(readonly arg0: number) {
-                  this.arg0Message = \`String must contain at most \${arg0} character(s)\`;
-                }
+                constructor(readonly arg0: number) {}
 
                 get "~standard"(): PvlStandardSchemaProps<string, string> {
                   return { version: 1, vendor: "@pcvl/schema", types: undefined, validate: (value: unknown) => this.validate(value) };
@@ -1618,7 +1653,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
                     issues.push({ code: "INVALID_TYPE", message: "Expected string", path: path.length > 0 ? path : undefined });
                   } else {
                     if (value.length > this.arg0) {
-                      issues.push({ code: "TOO_BIG", message: this.arg0Message, path: path.length > 0 ? path : undefined });
+                      issues.push({ code: "TOO_BIG", message: "String is too long", path: path.length > 0 ? path : undefined });
                     }
                   }
                   return issues.length > 0 ? { issues } : { value };
@@ -1726,7 +1761,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
                         issues.push({ code: "INVALID_TYPE", message: "Expected string", path: [...path1, index1] });
                       } else {
                         if (element1.length < 1) {
-                          issues.push({ code: "TOO_SMALL", message: "String must contain at least 1 character(s)", path: [...path1, index1] });
+                          issues.push({ code: "TOO_SMALL", message: "String is too short", path: [...path1, index1] });
                         }
                       }
                       output1.push(element1);
@@ -1765,7 +1800,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
                 issues.push({ code: "INVALID_TYPE", message: "Expected string", path: [...path1, "name"] });
               } else {
                 if (field0.length > this.arg0) {
-                  issues.push({ code: "TOO_BIG", message: this.arg0Message, path: [...path1, "name"] });
+                  issues.push({ code: "TOO_BIG", message: "String is too long", path: [...path1, "name"] });
                 }
               }
 
@@ -1809,7 +1844,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
                     issues.push({ code: "INVALID_TYPE", message: "Expected string", path: [...path3, index3] });
                   } else {
                     if (element3.length < 1) {
-                      issues.push({ code: "TOO_SMALL", message: "String must contain at least 1 character(s)", path: [...path3, index3] });
+                      issues.push({ code: "TOO_SMALL", message: "String is too short", path: [...path3, index3] });
                     }
                   }
                   output3.push(element3);
@@ -1992,7 +2027,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
                 issues.push({ code: "INVALID_TYPE", message: "Expected string", path: path.length > 0 ? path : undefined });
               } else {
                 if (value.length < 1) {
-                  issues.push({ code: "TOO_SMALL", message: "String must contain at least 1 character(s)", path: path.length > 0 ? path : undefined });
+                  issues.push({ code: "TOO_SMALL", message: "String is too short", path: path.length > 0 ? path : undefined });
                 }
               }
               return issues.length > 0 ? { issues } : { value };
@@ -2033,7 +2068,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
                   issues.push({ code: "INVALID_TYPE", message: "Expected string", path: [...path1, index1] });
                 } else {
                   if (element1.length < 1) {
-                    issues.push({ code: "TOO_SMALL", message: "String must contain at least 1 character(s)", path: [...path1, index1] });
+                    issues.push({ code: "TOO_SMALL", message: "String is too short", path: [...path1, index1] });
                   }
                 }
                 output1.add(element1);
@@ -2155,7 +2190,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
                 issues.push({ code: "INVALID_TYPE", message: "Expected string", path: path.length > 0 ? path : undefined });
               } else {
                 if (value.length < 1) {
-                  issues.push({ code: "TOO_SMALL", message: "String must contain at least 1 character(s)", path: path.length > 0 ? path : undefined });
+                  issues.push({ code: "TOO_SMALL", message: "String is too short", path: path.length > 0 ? path : undefined });
                 }
               }
               return issues.length > 0 ? { issues } : { value };
@@ -2197,7 +2232,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
                   issues.push({ code: "INVALID_TYPE", message: "Expected string", path: [...path1, index1, "key"] });
                 } else {
                   if (field0.length < 1) {
-                    issues.push({ code: "TOO_SMALL", message: "String must contain at least 1 character(s)", path: [...path1, index1, "key"] });
+                    issues.push({ code: "TOO_SMALL", message: "String is too short", path: [...path1, index1, "key"] });
                   }
                 }
                 const field1: unknown = element1[1];

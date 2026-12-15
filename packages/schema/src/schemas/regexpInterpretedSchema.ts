@@ -1,20 +1,10 @@
+import { DEFAULT_MESSAGES } from '../consts.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
-import type { InterpretedSchemaKind } from '../types.js';
+import type { CheckOptions, InterpretedSchemaKind } from '../types.js';
 import { hasInternalSlot } from '../utils.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
-
-/**
- * The default message of every Issue `RegexpInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
- *
- * @internal
- */
-export const REGEXP_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (): string => 'Expected regexp',
-} as const;
 
 interface RegexpInterpretedSchemaKind extends InterpretedSchemaKind<
   RegexpInterpretedSchema<unknown, unknown>
@@ -60,8 +50,8 @@ export class RegexpInterpretedSchema<
   declare readonly '~kind': RegexpInterpretedSchemaKind;
 
   /** @internal */
-  constructor() {
-    super();
+  constructor(options?: CheckOptions) {
+    super(options);
   }
 
   /** @internal */
@@ -69,7 +59,11 @@ export class RegexpInterpretedSchema<
     if (!isRegexp(value)) {
       return {
         issues: [
-          new Issue(ISSUE_CODE.INVALID_TYPE, path, REGEXP_SCHEMA_ISSUE_MESSAGE._checkType()),
+          new Issue(
+            ISSUE_CODE.INVALID_TYPE,
+            path,
+            this._pickBaseCheckMessage(DEFAULT_MESSAGES.regexpSchema.type),
+          ),
         ],
       };
     }

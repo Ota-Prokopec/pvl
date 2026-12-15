@@ -10,14 +10,14 @@ createdAt.validate('1970-01-01'); // { issues: [{ code: 'INVALID_TYPE', message:
 createdAt.validate(new Date('x')); // { issues: [{ code: 'INVALID_VALUE', message: 'Invalid date' }] }
 ```
 
-Bound it with `.min()`, `.max()` and `.exact()`. Each takes a `Date`, compares time values inclusively, and names its bound with `toISOString()` in its default message. Accept a JSON timestamp with `.coerce()`:
+Bound it with `.min()`, `.max()` and `.exact()`. Each takes a `Date` and compares time values inclusively. Accept a JSON timestamp with `.coerce()`:
 
 ```ts
 const booking = pvl.date().coerce().min(new Date('2027-01-01'));
 
 booking.validate('2027-03-01T10:00:00.000Z'); // { value: 2027-03-01T10:00:00.000Z }
 booking.validate('2026-12-14T00:00:00.000Z');
-// { issues: [{ code: 'TOO_SMALL', message: 'Date must be greater than or equal to 2027-01-01T00:00:00.000Z' }] }
+// { issues: [{ code: 'TOO_SMALL', message: 'Date is too early' }] }
 ```
 
 ## At a glance
@@ -38,9 +38,9 @@ flowchart LR
 
 `DateInterpretedSchema` runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own part:
 
-- **`_checkType`**: calls `Date.prototype.getTime` on the value inside a `try`. A throw (no `[[DateValue]]` slot) reports `INVALID_TYPE`, `"Expected date"`. A `NaN` time value reports `INVALID_VALUE`, `"Invalid date"`. A valid Date comes out as itself.
+- **`_checkType`**: calls `Date.prototype.getTime` on the value inside a `try`. A throw (no `[[DateValue]]` slot) reports `INVALID_TYPE`, `"Expected date"`. A `NaN` time value reports `INVALID_VALUE`, `"Invalid date"`. A `{ message }` passed to the factory replaces the message of both and keeps their codes, and a Constraint keeps its own ([ADR-0060](../adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)). A valid Date comes out as itself.
 - **`.coerce()`**, a pre-modifier, turns a `string` or a `number` into `new Date(value)` and leaves every other value alone, a Date included. An unparseable string becomes an invalid Date, which `_checkType` rejects with `INVALID_VALUE`.
-- **`.min()`, `.max()`, `.exact()`**, post-modifiers, compare `value.getTime()` with the bound's `getTime()`. Each reads its bound when it validates, and builds its default message from the bound's `toISOString()` only when it reports an Issue.
+- **`.min()`, `.max()`, `.exact()`**, post-modifiers, compare `value.getTime()` with the bound's `getTime()`. Each reads its bound when it validates.
 
 ```mermaid
 flowchart TD
@@ -95,7 +95,7 @@ _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> 
     issues.push({ code: "INVALID_VALUE", message: "Invalid date", path: path.length > 0 ? path : undefined });
   } else {
     if (!((value as Date).getTime() >= this.arg0.getTime())) {
-      issues.push({ code: "TOO_SMALL", message: `Date must be greater than or equal to ${this.arg0.toISOString()}`, path: path.length > 0 ? path : undefined });
+      issues.push({ code: "TOO_SMALL", message: "Date is too early", path: path.length > 0 ? path : undefined });
     }
     if (!((value as Date).getTime() === this.arg1.getTime())) {
       issues.push({ code: "INVALID_VALUE", message: "not then", path: path.length > 0 ? path : undefined });
@@ -105,7 +105,7 @@ _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> 
 }
 ```
 
-The slot check is inlined, as the emitted code imports nothing at runtime. Its time value is read into a local `Scope` names (`time0`, `time1`), unique in its Compiled Schema, in a `try` rather than an IIFE, so a check allocates no closure (`emitSlotCheck`). A Constraint's default message is a template literal around the bound's `toISOString()`, built when the Issue is reported, as the interpreted path builds it, rather than once in the constructor as a number's is: a Date is mutable, so a bound moved after the Schema was built is named as it now is.
+The slot check is inlined, as the emitted code imports nothing at runtime. Its time value is read into a local `Scope` names (`time0`, `time1`), unique in its Compiled Schema, in a `try` rather than an IIFE, so a check allocates no closure (`emitSlotCheck`). Each Constraint's default message is the `DEFAULT_MESSAGES.dateSchema` text the interpreted Schema reports, written in as text: it names no bound.
 
 ```mermaid
 flowchart TD
@@ -125,21 +125,22 @@ flowchart TD
 
 ## Local Modifiers
 
-| Method                    | Issue code      | Default message                                    | Interpreted passes when             | Compiled fails when                  |
-| ------------------------- | --------------- | -------------------------------------------------- | ----------------------------------- | ------------------------------------ |
-| `.min(d, { message }?)`   | `TOO_SMALL`     | `Date must be greater than or equal to <d in ISO>` | `value.getTime() >= d.getTime()`    | `!(value.getTime() >= d.getTime())`  |
-| `.max(d, { message }?)`   | `TOO_BIG`       | `Date must be less than or equal to <d in ISO>`    | `value.getTime() <= d.getTime()`    | `!(value.getTime() <= d.getTime())`  |
-| `.exact(d, { message }?)` | `INVALID_VALUE` | `Date must be exactly <d in ISO>`                  | `value.getTime() === d.getTime()`   | `!(value.getTime() === d.getTime())` |
-| `.coerce()`               | none            | none                                               | converts a string or a number first | converts a string or a number first  |
+| Method                    | Issue code      | Default message                 | Interpreted passes when             | Compiled fails when                  |
+| ------------------------- | --------------- | ------------------------------- | ----------------------------------- | ------------------------------------ |
+| `.min(d, { message }?)`   | `TOO_SMALL`     | `Date is too early`             | `value.getTime() >= d.getTime()`    | `!(value.getTime() >= d.getTime())`  |
+| `.max(d, { message }?)`   | `TOO_BIG`       | `Date is too late`              | `value.getTime() <= d.getTime()`    | `!(value.getTime() <= d.getTime())`  |
+| `.exact(d, { message }?)` | `INVALID_VALUE` | `Date is not the expected date` | `value.getTime() === d.getTime()`   | `!(value.getTime() === d.getTime())` |
+| `.coerce()`               | none            | none                            | converts a string or a number first | converts a string or a number first  |
 
-A bound must be a valid Date. The compiled check negates the interpreted comparison rather than inverting it, so an invalid bound's `NaN` fails every Date on both paths, and its `toISOString()` then throws a `RangeError` when the Issue is reported, interpreted and compiled alike.
+A bound must be a valid Date. The compiled check negates the interpreted comparison rather than inverting it, so an invalid bound's `NaN` fails every Date on both paths.
 
 ## Source
 
-- [`dateInterpretedSchema.ts`](../../packages/schema/src/schemas/dateInterpretedSchema.ts): `DateInterpretedSchema`, `DATE_SCHEMA_ISSUE_MESSAGE`
+- [`dateInterpretedSchema.ts`](../../packages/schema/src/schemas/dateInterpretedSchema.ts): `DateInterpretedSchema`
 - [`coercions.ts`](../../packages/schema/src/coercions.ts): `coerceToDate`
 - [`schemas/dateSchema.ts`](../../packages/compiler/src/schemas/dateSchema.ts): `DateSchema`
 - [`emitters/dateSchemaEmitter.ts`](../../packages/compiler/src/emitters/dateSchemaEmitter.ts): `DateSchemaEmitter`
 - [`emitters/utils/coercions.ts`](../../packages/compiler/src/emitters/utils/coercions.ts): `emitCoerceToDate`
+- [`defaultMessages.json`](../../packages/schema/src/defaultMessages.json): `dateSchema`, its default messages
 
 Further reading: [schema-types.md](../specification/schema/schema-types.md), [ADR-0041](../adr/0041-coerce-is-a-local-modifier-of-the-primitives-and-literal.md).

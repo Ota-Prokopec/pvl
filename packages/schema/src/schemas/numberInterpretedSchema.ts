@@ -1,23 +1,10 @@
+import { DEFAULT_MESSAGES } from '../consts.js';
 import { coerceToNumber } from '../coercions.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
 import type { CheckOptions, InterpretedSchemaKind, RetypedSchema } from '../types.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
-
-/**
- * The default message of every Issue `NumberInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
- *
- * @internal
- */
-export const NUMBER_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (): string => 'Expected number',
-  min: (minValue: number): string => `Number must be greater than or equal to ${minValue}`,
-  max: (maxValue: number): string => `Number must be less than or equal to ${maxValue}`,
-  int: (): string => 'Number must be an integer',
-} as const;
 
 interface NumberInterpretedSchemaKind extends InterpretedSchemaKind<
   NumberInterpretedSchema<unknown, unknown>
@@ -58,8 +45,8 @@ export class NumberInterpretedSchema<
   declare readonly '~kind': NumberInterpretedSchemaKind;
 
   /** @internal */
-  constructor() {
-    super();
+  constructor(options?: CheckOptions) {
+    super(options);
   }
 
   /**
@@ -86,7 +73,7 @@ export class NumberInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.TOO_SMALL,
                   path,
-                  options?.message ?? NUMBER_SCHEMA_ISSUE_MESSAGE.min(minValue),
+                  options?.message ?? DEFAULT_MESSAGES.numberSchema.min,
                 ),
               ],
             };
@@ -116,7 +103,7 @@ export class NumberInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.TOO_BIG,
                   path,
-                  options?.message ?? NUMBER_SCHEMA_ISSUE_MESSAGE.max(maxValue),
+                  options?.message ?? DEFAULT_MESSAGES.numberSchema.max,
                 ),
               ],
             };
@@ -148,7 +135,7 @@ export class NumberInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.NOT_INTEGER,
                   path,
-                  options?.message ?? NUMBER_SCHEMA_ISSUE_MESSAGE.int(),
+                  options?.message ?? DEFAULT_MESSAGES.numberSchema.int,
                 ),
               ],
             };
@@ -186,7 +173,11 @@ export class NumberInterpretedSchema<
     if (typeof value !== 'number' || Number.isNaN(value)) {
       return {
         issues: [
-          new Issue(ISSUE_CODE.INVALID_TYPE, path, NUMBER_SCHEMA_ISSUE_MESSAGE._checkType()),
+          new Issue(
+            ISSUE_CODE.INVALID_TYPE,
+            path,
+            this._pickBaseCheckMessage(DEFAULT_MESSAGES.numberSchema.type),
+          ),
         ],
       };
     }

@@ -1,20 +1,10 @@
+import { DEFAULT_MESSAGES } from '../consts.js';
 import { coerceToBoolean } from '../coercions.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
-import type { InterpretedSchemaKind, RetypedSchema } from '../types.js';
+import type { CheckOptions, InterpretedSchemaKind, RetypedSchema } from '../types.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
-
-/**
- * The default message of every Issue `BooleanInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
- *
- * @internal
- */
-export const BOOLEAN_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (): string => 'Expected boolean',
-} as const;
 
 interface BooleanInterpretedSchemaKind extends InterpretedSchemaKind<
   BooleanInterpretedSchema<unknown, unknown>
@@ -51,8 +41,8 @@ export class BooleanInterpretedSchema<
   declare readonly '~kind': BooleanInterpretedSchemaKind;
 
   /** @internal */
-  constructor() {
-    super();
+  constructor(options?: CheckOptions) {
+    super(options);
   }
 
   /**
@@ -84,7 +74,11 @@ export class BooleanInterpretedSchema<
     if (typeof value !== 'boolean') {
       return {
         issues: [
-          new Issue(ISSUE_CODE.INVALID_TYPE, path, BOOLEAN_SCHEMA_ISSUE_MESSAGE._checkType()),
+          new Issue(
+            ISSUE_CODE.INVALID_TYPE,
+            path,
+            this._pickBaseCheckMessage(DEFAULT_MESSAGES.booleanSchema.type),
+          ),
         ],
       };
     }

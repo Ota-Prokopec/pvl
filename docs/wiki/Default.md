@@ -69,7 +69,7 @@ _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> 
     issues.push({ code: "INVALID_TYPE", message: "Expected string", path: path.length > 0 ? path : undefined });
   } else {
     if (value.length < 3) {
-      issues.push({ code: "TOO_SMALL", message: "String must contain at least 3 character(s)", path: path.length > 0 ? path : undefined });
+      issues.push({ code: "TOO_SMALL", message: "String is too short", path: path.length > 0 ? path : undefined });
     }
   }
   return issues.length > 0 ? { issues } : { value };

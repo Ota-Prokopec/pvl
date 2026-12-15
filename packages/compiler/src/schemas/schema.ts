@@ -11,6 +11,7 @@
 import {
   PVL_SCHEMA_MODIFIER_METHOD_NAMES_ENUM,
   PVL_SCHEMA_PRE_MODIFIER_METHOD_NAMES,
+  type CheckOptions,
   type PvlFactoryName,
 } from '@pcvl/schema';
 import type { Node } from 'ts-morph';
@@ -21,6 +22,7 @@ import type { Module } from '../module/module.js';
 import { RuntimeArgument } from '../runtimeArgument/runtimeArgument.js';
 import type { ChainedRuntimeArgument } from '../runtimeArgument/types.js';
 import type { SchemaModifierCall } from './types/modifierCall.js';
+import type { FactoryOptionsPosition } from './types/schemaClass.js';
 import type { SchemaOptions } from './types/schemaOptions.js';
 import { createUnsupportedSchemaDiagnostic, findUncompilableCallDiagnostic } from './utils.js';
 
@@ -56,6 +58,15 @@ export abstract class Schema {
   /** The Emitter compiling a subclass, `undefined` while it can't be compiled yet. */
   public static readonly emitter: SchemaEmitter | undefined = undefined;
 
+  /**
+   * Which of its factory's arguments is the trailing `{ message }` replacing
+   * its base check's default, after the static ones (ADR-0060): `0` for
+   * `pvl.string(options)`, which takes none; a subclass whose factory takes
+   * one overrides it, `1` for `pvl.literal(value, options)`, and one whose
+   * factory takes no `{ message }` sets `undefined`, as `pvl.any()` does.
+   */
+  public static readonly factoryOptionsPosition: FactoryOptionsPosition = 0;
+
   /** The `pvl.*` factory that built it. */
   public readonly factory: PvlFactoryName;
   /** The Module it is written in. */
@@ -86,22 +97,39 @@ export abstract class Schema {
    * no check (ADR-0036).
    */
   public readonly isStandalone: boolean;
+  /**
+   * The `{ message }` its factory was passed, which replaces its base
+   * check's default (ADR-0060): read as written, or a Runtime Argument, as a
+   * method's Issue options are; `undefined` without one.
+   */
+  public readonly factoryOptions: CheckOptions | RuntimeArgument | undefined;
+  /** Which of its factory's arguments is its `{ message }`: its subclass's `factoryOptionsPosition`. */
+  public readonly factoryOptionsPosition: FactoryOptionsPosition;
 
   /** Its subclass's Emitter, `undefined` while it can't be compiled yet. */
   private readonly subclassEmitter: SchemaEmitter | undefined;
 
   /**
-   * A Schema holding `options`, with the factory and Emitter of the
-   * subclass being constructed (`new.target`).
+   * A Schema holding `options`, with the factory, Emitter and
+   * `factoryOptionsPosition` of the subclass being constructed (`new.target`).
    */
-  protected constructor({ module, expression, location, calls, isStandalone }: SchemaOptions) {
+  protected constructor({
+    module,
+    expression,
+    location,
+    calls,
+    isStandalone,
+    factoryOptions,
+  }: SchemaOptions) {
     this.factory = new.target.factory;
     this.subclassEmitter = new.target.emitter;
+    this.factoryOptionsPosition = new.target.factoryOptionsPosition;
     this.module = module;
     this.expression = expression;
     this.location = location;
     this.calls = calls;
     this.isStandalone = isStandalone;
+    this.factoryOptions = factoryOptions;
   }
 
   /** Its pre-modifiers, in chain order: they run before the type check (ADR-0010). */
@@ -240,19 +268,32 @@ export abstract class Schema {
   }
 
   /**
-   * The Runtime Arguments of the methods chained onto it and onto every
-   * Schema nested in it, at any depth, its own first, each with the Schema
-   * (`owner`) and the call it is passed to and its position among the
+   * The Runtime Arguments of its factory's `{ message }` and of the methods
+   * chained onto it, and those of every Schema nested in it, at any depth,
+   * its own first, each with the Schema (`owner`), the method call it is
+   * passed to, `undefined` for its factory's, and its position among that
    * call's arguments.
    *
    * ```ts
    * <pvl.object({ name: pvl.string().max(max) }).strict(options)>.findChainedRuntimeArguments()
    * // [{ argument: <options>, owner: <pvl.object(…)>, call: <.strict(options)>, position: 0 }, { argument: <max>, owner: <pvl.string().max(max)>, call: <.max(max)>, position: 0 }]
+   * <pvl.string(options)>.findChainedRuntimeArguments() // [{ argument: <options>, owner: <pvl.string(options)>, call: undefined, position: 0 }]
    * <pvl.string().max(3)>.findChainedRuntimeArguments() // []
    * ```
    */
   public findChainedRuntimeArguments(): ReadonlyArray<ChainedRuntimeArgument> {
+    const { factoryOptions, factoryOptionsPosition } = this;
     return [
+      ...(factoryOptions instanceof RuntimeArgument && factoryOptionsPosition !== undefined
+        ? [
+            {
+              argument: factoryOptions,
+              owner: this,
+              call: undefined,
+              position: factoryOptionsPosition,
+            },
+          ]
+        : []),
       ...this.calls.flatMap((call) =>
         (call.args ?? []).flatMap((argument, position) =>
           argument instanceof RuntimeArgument ? [{ argument, owner: this, call, position }] : [],

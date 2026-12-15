@@ -4,6 +4,6 @@
   "access": "public",
   "changelog": "@changesets/cli/changelog",
   "commit": false,
-  "fixed": [["@pcvl/schema", "@pcvl/compiler"]],
+  "fixed": [["@pcvl/schema", "@pcvl/compiler", "@pcvl/react-hook-form-adapter"]],
   "changedFilePatterns": ["src/**", "package.json", "tsup.config.ts"]
 }

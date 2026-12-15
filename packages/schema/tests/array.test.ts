@@ -4,6 +4,26 @@ import { pvl, type Issue } from '../src/index.js';
 import { assertSuccess, issueCodes } from './helpers.js';
 
 describe('pvl.array()', () => {
+  describe('{ message }', () => {
+    it("replaces the type check's message and keeps its code", () => {
+      expect(pvl.array(pvl.string(), { message: 'not a list' }).validate('x').issues).toMatchObject(
+        [{ code: 'INVALID_TYPE', message: 'not a list' }],
+      );
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.array(pvl.string(), { message: '' }).validate('x').issues?.[0]?.message).toBe(
+        'Invalid type',
+      );
+    });
+
+    it("leaves an element's and a Constraint's messages alone", () => {
+      const schema = pvl.array(pvl.string(), { message: 'not a list' }).min(2);
+      expect(schema.validate([1]).issues?.[0]?.message).toBe('Expected string');
+      expect(schema.validate(['a']).issues?.[0]?.message).toBe('Array has too few elements');
+    });
+  });
+
   it('accepts an array whose every element matches the item schema', () => {
     const schema = pvl.array(pvl.string());
     const result = schema.validate(['a', 'b', 'c']);
@@ -47,6 +67,14 @@ describe('pvl.array()', () => {
   });
 
   describe('.min()/.max()/.length()', () => {
+    it.each([
+      ['.min()', pvl.array(pvl.number()).min(2), [1], 'Array has too few elements'],
+      ['.max()', pvl.array(pvl.number()).max(2), [1, 2, 3], 'Array has too many elements'],
+      ['.length()', pvl.array(pvl.number()).length(2), [1], 'Array has the wrong length'],
+    ])('reports a default %s message naming no configured value', (_, schema, input, message) => {
+      expect(schema.validate(input).issues?.[0]?.message).toBe(message);
+    });
+
     it('accepts the exact min boundary', () => {
       const result = pvl.array(pvl.string()).min(2).validate(['a', 'b']);
       expect(result.issues).toBeUndefined();
@@ -231,7 +259,7 @@ describe('pvl.array()', () => {
     it('validates one item on its own, rejecting an invalid value', () => {
       const schema = pvl.array(pvl.string().min(2).standalone());
       expect(schema.element.validate('a').issues).toEqual([
-        { code: 'TOO_SMALL', message: 'String must contain at least 2 character(s)' },
+        { code: 'TOO_SMALL', message: 'String is too short' },
       ]);
       expect(schema.element.validate(42).issues).toEqual([
         { code: 'INVALID_TYPE', message: 'Expected string' },

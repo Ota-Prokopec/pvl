@@ -1,7 +1,8 @@
+import { DEFAULT_MESSAGES } from '../consts.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
-import type { InferInput, InferOutput, InterpretedSchemaKind } from '../types.js';
+import type { CheckOptions, InferInput, InferOutput, InterpretedSchemaKind } from '../types.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 import type { Schema } from './schema.js';
 
@@ -31,17 +32,6 @@ export type UnionMember = Schema<unknown, unknown>;
  * ```
  */
 export type UnionMembers = ReadonlyArray<UnionMember>;
-
-/**
- * The default message of every Issue `UnionInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
- *
- * @internal
- */
-export const UNION_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (): string => 'Value matches no union member',
-} as const;
 
 // `Members[number]` is the union of the member schemas, and inferring through
 // a union of schemas yields the union of each member's own type.
@@ -94,8 +84,8 @@ export class UnionInterpretedSchema<
   private readonly _members: Members;
 
   /** @internal */
-  constructor(members: Members) {
-    super();
+  constructor(members: Members, options?: CheckOptions) {
+    super(options);
     this._members = members;
   }
 
@@ -112,7 +102,11 @@ export class UnionInterpretedSchema<
     }
     return {
       issues: [
-        new Issue(ISSUE_CODE.INVALID_UNION, path, UNION_SCHEMA_ISSUE_MESSAGE._checkType()),
+        new Issue(
+          ISSUE_CODE.INVALID_UNION,
+          path,
+          this._pickBaseCheckMessage(DEFAULT_MESSAGES.unionSchema.type),
+        ),
         ...rejections,
       ],
     };

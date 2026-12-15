@@ -20,6 +20,8 @@ export class SetSchema extends Schema {
 
   public static override readonly emitter = SetSchemaEmitter;
 
+  public static override readonly factoryOptionsPosition = 1;
+
   /** The Schema every item matches. */
   public readonly element: Schema;
 

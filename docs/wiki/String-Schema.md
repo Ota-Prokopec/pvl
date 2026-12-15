@@ -6,7 +6,7 @@
 const username = pvl.string().min(3).max(20);
 
 username.validate('ada_l'); // { value: 'ada_l' }
-username.validate('al'); // { issues: [{ code: 'TOO_SMALL', message: 'String must contain at least 3 character(s)' }] }
+username.validate('al'); // { issues: [{ code: 'TOO_SMALL', message: 'String is too short' }] }
 username.validate(42); // { issues: [{ code: 'INVALID_TYPE', message: 'Expected string' }] }
 ```
 
@@ -30,7 +30,7 @@ flowchart LR
 
 `StringInterpretedSchema` runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own parts:
 
-- **`_checkType`**: `typeof value !== 'string'` reports `INVALID_TYPE`, `"Expected string"`; anything else passes as it is.
+- **`_checkType`**: `typeof value !== 'string'` reports `INVALID_TYPE`, `"Expected string"`; a `{ message }` passed to the factory replaces that message and keeps the code ([ADR-0060](../adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)). Anything else passes as it is.
 - **`.min()`, `.max()`, `.length()`**: each appends a [post-modifier](./Concepts.md#pre-modifier-and-post-modifier) comparing `value.length`, so they run in chain order once the type check passed, and every failing one is reported.
 - **`_coerceInput`**: `coerceToString`, for [`.coerce()`](./Coerce.md).
 
@@ -58,7 +58,7 @@ flowchart TD
 flowchart TD
     R["readSchema: pvl.string().min(3).max(20)"] --> S["StringSchema<br/>calls: [min(3), max(20)]"]
     S --> E["StringSchemaEmitter"]
-    E --> BC["_emitBaseCheck:<br/>emitTypeCheck({ failsWhen: typeof value !== 'string',<br/>message: STRING_SCHEMA_ISSUE_MESSAGE._checkType() })"]
+    E --> BC["_emitBaseCheck:<br/>emitTypeCheck({ failsWhen: typeof value !== 'string', schema,<br/>defaultMessage: DEFAULT_MESSAGES.stringSchema.type })"]
     E --> PMC["_emitPostModifierChecks:<br/>postModifierChecks.min → if (value.length < 3)<br/>postModifierChecks.max → if (value.length > 20)"]
     E --> CO["_emitCoercion (only with .coerce()):<br/>value = String(value);"]
     BC --> FR["Frame.composeChecks"]
@@ -66,7 +66,7 @@ flowchart TD
     CO --> FR
 ```
 
-Each Constraint's message is computed while compiling with the same `STRING_SCHEMA_ISSUE_MESSAGE` function the interpreted Schema calls, and written in as text. With a [Runtime Argument](./Concepts.md#runtime-argument) (`.max(maxLength)`), the message is built once in the constructor instead, from `argumentMessages`.
+Each Constraint's default message is the same `DEFAULT_MESSAGES.stringSchema` text the interpreted Schema reports, written in as text. It names no configured value, so it is the same with a [Runtime Argument](./Concepts.md#runtime-argument) (`.max(maxLength)`).
 
 ### What the emitted code does
 
@@ -80,10 +80,10 @@ _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> 
     issues.push({ code: "INVALID_TYPE", message: "Expected string", path: path.length > 0 ? path : undefined });
   } else {
     if (value.length < 3) {
-      issues.push({ code: "TOO_SMALL", message: "String must contain at least 3 character(s)", path: path.length > 0 ? path : undefined });
+      issues.push({ code: "TOO_SMALL", message: "String is too short", path: path.length > 0 ? path : undefined });
     }
     if (value.length > 20) {
-      issues.push({ code: "TOO_BIG", message: "String must contain at most 20 character(s)", path: path.length > 0 ? path : undefined });
+      issues.push({ code: "TOO_BIG", message: "String is too long", path: path.length > 0 ? path : undefined });
     }
   }
   return issues.length > 0 ? { issues } : { value };
@@ -104,17 +104,17 @@ flowchart TD
 
 ## Local Modifiers
 
-| Method                     | Issue code       | Default message                               | Interpreted passes when | Compiled fails when  |
-| -------------------------- | ---------------- | --------------------------------------------- | ----------------------- | -------------------- |
-| `.min(n, { message }?)`    | `TOO_SMALL`      | `String must contain at least n character(s)` | `value.length >= n`     | `value.length < n`   |
-| `.max(n, { message }?)`    | `TOO_BIG`        | `String must contain at most n character(s)`  | `value.length <= n`     | `value.length > n`   |
-| `.length(n, { message }?)` | `INVALID_LENGTH` | `String must contain exactly n character(s)`  | `value.length === n`    | `value.length !== n` |
+| Method                     | Issue code       | Default message               | Interpreted passes when | Compiled fails when  |
+| -------------------------- | ---------------- | ----------------------------- | ----------------------- | -------------------- |
+| `.min(n, { message }?)`    | `TOO_SMALL`      | `String is too short`         | `value.length >= n`     | `value.length < n`   |
+| `.max(n, { message }?)`    | `TOO_BIG`        | `String is too long`          | `value.length <= n`     | `value.length > n`   |
+| `.length(n, { message }?)` | `INVALID_LENGTH` | `String has the wrong length` | `value.length === n`    | `value.length !== n` |
 
 There are no regex-based checks (`.email()`, `.regex()`), to keep every built-in check fast: attach your own with [`.refine()`](./Refine.md).
 
 ## Source
 
-- [`stringInterpretedSchema.ts`](../../packages/schema/src/schemas/stringInterpretedSchema.ts): `StringInterpretedSchema`, `STRING_SCHEMA_ISSUE_MESSAGE`
+- [`stringInterpretedSchema.ts`](../../packages/schema/src/schemas/stringInterpretedSchema.ts): `StringInterpretedSchema`
 - [`schemas/stringSchema.ts`](../../packages/compiler/src/schemas/stringSchema.ts): `StringSchema`
 - [`emitters/stringSchemaEmitter.ts`](../../packages/compiler/src/emitters/stringSchemaEmitter.ts): `StringSchemaEmitter`
 

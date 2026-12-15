@@ -3,10 +3,30 @@ import { pvl } from '../src/index.js';
 import { assertSuccess } from './helpers.js';
 
 describe('pvl.literal()', () => {
+  describe('{ message }', () => {
+    it("replaces the value check's message and keeps its code", () => {
+      expect(pvl.literal('user', { message: 'not user' }).validate('admin').issues).toMatchObject([
+        { code: 'INVALID_VALUE', message: 'not user' },
+      ]);
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.literal('user', { message: '' }).validate('admin').issues?.[0]?.message).toBe(
+        'Invalid type',
+      );
+    });
+  });
+
   it('accepts the exact string literal', () => {
     const result = pvl.literal('OWNER').validate('OWNER');
     assertSuccess(result);
     expect(result.value).toBe('OWNER');
+  });
+
+  it('reports a default message naming no expected literal', () => {
+    expect(pvl.literal('OWNER').validate('MEMBER').issues?.[0]?.message).toBe(
+      'Value does not match the literal',
+    );
   });
 
   it('rejects a different string', () => {

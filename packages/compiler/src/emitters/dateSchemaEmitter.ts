@@ -1,11 +1,9 @@
 // The code a `DateSchema` compiles to, one method per method of
 // `DateInterpretedSchema` it mirrors: its Constraints, held in its
 // `postModifierSteps` table, and `.coerce()`, its conversion, held in its
-// `preModifierSteps` table. A Date argument is never a literal, so each
-// Constraint's default message is built from its bound's `toISOString()`
-// when the Issue is reported, as the interpreted path builds it.
+// `preModifierSteps` table.
 import {
-  DATE_SCHEMA_ISSUE_MESSAGE,
+  DEFAULT_MESSAGES,
   type DateInterpretedSchema,
   ISSUE_CODE,
   type IssueCode,
@@ -25,7 +23,7 @@ import { emitCoerceToDate } from './utils/coercions.js';
 import { emitCheck, emitSlotCheck, emitTypeCheck } from './utils/emittedText.js';
 import { js } from './utils/js.js';
 import type { EmitBaseCheckArgs } from './schemaEmitter.js';
-import { emitConstraintIssue, emitMessageAroundValue } from '../issue/utils.js';
+import { emitConstraintIssue } from '../issue/utils.js';
 import { CHECK_OPTIONS_TYPE_STRING } from './consts/checkOptions.js';
 import type { SchemaTypes, SpelledType } from '../spelledType/types.js';
 import { UNDEFINEDNESS } from '../spelledType/enums.js';
@@ -37,16 +35,15 @@ type EmitBoundCheckArgs = {
   args: EmitterArgs<Parameters<DateInterpretedSchema['min']>>;
   passesWhenOperator: '>=' | '<=' | '===';
   code: IssueCode;
-  messageOf: (isoString: string) => string;
+  defaultMessage: string;
 };
 
 /**
- * A Constraint comparing the value's time value with its bound's, its
- * default message naming the bound's `toISOString()`.
+ * A Constraint comparing the value's time value with its bound's.
  *
  * ```ts
- * emitBoundCheck({ target, args: [<the 1st Runtime Argument>], passesWhenOperator: '>=', code: 'TOO_SMALL', messageOf })
- * // 'if (!((field0 as Date).getTime() >= this.arg0.getTime())) {\n  issues.push({ …, message: `Date must be … ${this.arg0.toISOString()}`, … });\n}'
+ * emitBoundCheck({ target, args: [<the 1st Runtime Argument>], passesWhenOperator: '>=', code: 'TOO_SMALL', defaultMessage: 'Date is too early' })
+ * // 'if (!((field0 as Date).getTime() >= this.arg0.getTime())) {\n  issues.push({ …, message: "Date is too early", … });\n}'
  * ```
  */
 const emitBoundCheck = ({
@@ -54,7 +51,7 @@ const emitBoundCheck = ({
   args: [bound, options],
   passesWhenOperator,
   code,
-  messageOf,
+  defaultMessage,
 }: EmitBoundCheckArgs): EmittedPostModifierStep => {
   // A Date is never written as a literal, so the bound is always a Runtime Argument.
   // Negated as the interpreted check is written, so an invalid bound's `NaN` fails every value too.
@@ -66,7 +63,7 @@ const emitBoundCheck = ({
         code,
         path: issuePath,
         options,
-        defaultMessage: emitMessageAroundValue(messageOf, js`${boundReading}.toISOString()`),
+        defaultMessage,
       }),
     }),
   };
@@ -79,7 +76,7 @@ const min: EmitterMethodOf<DateInterpretedSchema['min']> = ({ target, args }) =>
     args,
     passesWhenOperator: '>=',
     code: ISSUE_CODE.TOO_SMALL,
-    messageOf: DATE_SCHEMA_ISSUE_MESSAGE.min,
+    defaultMessage: DEFAULT_MESSAGES.dateSchema.min,
   });
 
 /** `.max(LATEST)` → `!((field0 as Date).getTime() <= this.arg0.getTime())`, reporting `TOO_BIG`. */
@@ -89,7 +86,7 @@ const max: EmitterMethodOf<DateInterpretedSchema['max']> = ({ target, args }) =>
     args,
     passesWhenOperator: '<=',
     code: ISSUE_CODE.TOO_BIG,
-    messageOf: DATE_SCHEMA_ISSUE_MESSAGE.max,
+    defaultMessage: DEFAULT_MESSAGES.dateSchema.max,
   });
 
 /** `.exact(EPOCH)` → `!((field0 as Date).getTime() === this.arg0.getTime())`, reporting `INVALID_VALUE`. */
@@ -99,7 +96,7 @@ const exact: EmitterMethodOf<DateInterpretedSchema['exact']> = ({ target, args }
     args,
     passesWhenOperator: '===',
     code: ISSUE_CODE.INVALID_VALUE,
-    messageOf: DATE_SCHEMA_ISSUE_MESSAGE.exact,
+    defaultMessage: DEFAULT_MESSAGES.dateSchema.exact,
   });
 
 /** `.coerce()` → `field0 = new Date(field0)` for a string or a number, as `coerceToDate` converts. */
@@ -146,6 +143,7 @@ export class DateSchemaEmitter extends ChainableSchemaEmitter {
    * ```
    */
   public static _emitBaseCheck({
+    schema,
     target: { value, issuePath },
     scope,
   }: EmitBaseCheckArgs): EmittedCheck {
@@ -155,11 +153,13 @@ export class DateSchemaEmitter extends ChainableSchemaEmitter {
       localType: 'number',
       probe: js`Date.prototype.getTime.call(${value})`,
       slot: '[[DateValue]]',
-      message: DATE_SCHEMA_ISSUE_MESSAGE._checkType(),
+      options: schema.factoryOptions,
+      defaultMessage: DEFAULT_MESSAGES.dateSchema.type,
       issuePath,
       elseCheck: emitTypeCheck({
         failsWhen: js`Number.isNaN(${time})`,
-        message: DATE_SCHEMA_ISSUE_MESSAGE.invalidDate(),
+        options: schema.factoryOptions,
+        defaultMessage: DEFAULT_MESSAGES.dateSchema.invalidDate,
         issuePath,
         issueCode: ISSUE_CODE.INVALID_VALUE,
       }),

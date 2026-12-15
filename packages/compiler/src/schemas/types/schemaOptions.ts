@@ -1,5 +1,5 @@
 // What every Schema holds, and what each subclass holds besides.
-import type { EnumMember, PossibleLiteralValue } from '@pcvl/schema';
+import type { CheckOptions, EnumMember, PossibleLiteralValue } from '@pcvl/schema';
 import type { Node } from 'ts-morph';
 import type { Module } from '../../module/module.js';
 import type { RuntimeArgument } from '../../runtimeArgument/runtimeArgument.js';
@@ -18,6 +18,8 @@ export type SchemaOptions = {
   calls: ReadonlyArray<SchemaModifierCall>;
   /** Whether `.standalone()` is chained onto it. */
   isStandalone: boolean;
+  /** The `{ message }` its factory was passed, read as written or a Runtime Argument; `undefined` without one. */
+  factoryOptions: CheckOptions | RuntimeArgument | undefined;
 };
 
 /** What an ArraySchema holds besides what every Schema does. */

@@ -2,7 +2,7 @@
 // base check, a short-circuit condition, a coercion, a transform, an output
 // statement and a declaration. An Issue's is in `../../issue/utils.ts`.
 import { ISSUE_CODE, type IssueProps } from '@pcvl/schema';
-import { emitIssue } from '../../issue/utils.js';
+import { emitConstraintIssue, type EmitConstraintIssueArgs } from '../../issue/utils.js';
 import type {
   EmittedCheck,
   EmittedCoercion,
@@ -48,8 +48,8 @@ export const emitCheck = ({ failsWhen, issue, loopHead }: EmitCheckArgs): Emitte
   return check as EmittedCheck;
 };
 
-/** What {@link emitTypeCheck} writes a base check from: the condition it fails under, its message, the Issue path it reports at, and its code. */
-type EmitTypeCheckArgs = Omit<IssueProps, 'code' | 'path'> & {
+/** What {@link emitTypeCheck} writes a base check from: the condition it fails under, its Schema's factory's `{ message }` (`options`), which replaces the default message, the Issue path it reports at, and its code. */
+type EmitTypeCheckArgs = Pick<EmitConstraintIssueArgs, 'options' | 'defaultMessage'> & {
   failsWhen: string;
   /** The Issue's path, as an expression: the target's `issuePath`. */
   issuePath: string;
@@ -59,24 +59,34 @@ type EmitTypeCheckArgs = Omit<IssueProps, 'code' | 'path'> & {
 
 /**
  * A base check, as every `_emitBaseCheck` writes it: a check that pushes
- * an Issue of `issueCode` with `message` at `issuePath` when `failsWhen` holds.
- * Named after the `_checkType` it compiles, which every interpreted Schema
- * names its base check, a literal's and an enum's value check included.
+ * an Issue of `issueCode` at `issuePath` when `failsWhen` holds, its message
+ * `options`' `message`, its Schema's factory's, or else `defaultMessage`, decided as a
+ * Constraint's is (`emitConstraintIssue`). Named after the `_checkType` it
+ * compiles, which every interpreted Schema names its base check, a
+ * literal's and an enum's value check included.
  *
  * ```ts
- * emitTypeCheck({ failsWhen: 'typeof field0 !== "string"', message: 'Expected string', issuePath: '[...path1, "name"]' })
+ * emitTypeCheck({ failsWhen: 'typeof field0 !== "string"', options: undefined, defaultMessage: 'Expected string', issuePath: '[...path1, "name"]' })
  * // 'if (typeof field0 !== "string") {\n  issues.push({ code: "INVALID_TYPE", message: "Expected string", path: [...path1, "name"] });\n}'
+ * emitTypeCheck({ failsWhen: 'typeof field0 !== "string"', options: <the 1st Runtime Argument>, defaultMessage: 'Expected string', issuePath })
+ * // '… message: (this.arg0?.message ?? "Expected string") || "Invalid type" …'
  * ```
  */
 export const emitTypeCheck = ({
   failsWhen,
-  message,
+  options,
+  defaultMessage,
   issuePath,
   issueCode = ISSUE_CODE.INVALID_TYPE,
 }: EmitTypeCheckArgs): EmittedCheck => {
   return emitCheck({
     failsWhen,
-    issue: emitIssue({ code: issueCode, message, path: issuePath }),
+    issue: emitConstraintIssue({
+      code: issueCode,
+      path: issuePath,
+      options,
+      defaultMessage,
+    }),
   });
 };
 
@@ -103,7 +113,7 @@ type EmitSlotCheckArgs = Omit<EmitTypeCheckArgs, 'failsWhen' | 'issueCode'> & {
  * in a loop, allocates no closure.
  *
  * ```ts
- * emitSlotCheck({ local: 'probe0', localType: 'boolean', probe: 'Set.prototype.has.call(field0, undefined)', slot: '[[SetData]]', message: 'Expected set', issuePath: '[...path1, "tags"]' })
+ * emitSlotCheck({ local: 'probe0', localType: 'boolean', probe: 'Set.prototype.has.call(field0, undefined)', slot: '[[SetData]]', options: undefined, defaultMessage: 'Expected set', issuePath: '[...path1, "tags"]' })
  * // 'let probe0: boolean | undefined;\ntry {\n  probe0 = Set.prototype.has.call(field0, undefined);\n} catch {\n  // No [[SetData]] slot.\n}\nif (probe0 === undefined) {\n  issues.push({ … });\n}'
  * ```
  */
@@ -112,13 +122,15 @@ export const emitSlotCheck = ({
   localType,
   probe,
   slot,
-  message,
+  options,
+  defaultMessage,
   issuePath,
   elseCheck,
 }: EmitSlotCheckArgs): EmittedCheck => {
   const missingSlotCheck = emitTypeCheck({
     failsWhen: js`${local} === undefined`,
-    message,
+    options,
+    defaultMessage,
     issuePath,
   });
   return [

@@ -9,6 +9,8 @@ Each section below says when it applies and which file to read. Read only the se
 - **[`packages/schema`](./packages/schema/AGENTS.md)** (npm `@pcvl/schema`): a Zod-style schema-validation library. Implemented.
 - **[`packages/compiler`](./packages/compiler/AGENTS.md)** (npm `@pcvl/compiler`): the ahead-of-time compiler that turns `pvl.compile(...)`-marked schemas into `Compiled Schema`s. In progress: its config, `pvl compile` CLI and the mirrored Destination Directory exist, and it compiles primitive, literal, enum, never, any, function, instance, object, array, Set and Map Schemas, nested and imported ones, every Modifier and the Shape Methods included, exposing their Standalone Keys.
 
+A third published package, **[`packages/react-hook-form-adapter`](./packages/react-hook-form-adapter/AGENTS.md)** (npm `@pcvl/react-hook-form-adapter`), validates React Hook Form forms with those Schemas.
+
 [`MONOREPO.md`](./MONOREPO.md) lists every other workspace entry. Each entry has its own `AGENTS.md` with its technology, architecture, package-specific rules and commands. Code style isn't one of them: ESLint checks it. Read it before working inside that entry.
 
 ## Commands
@@ -24,7 +26,7 @@ Read [`docs/agents/git-workflow.md`](./docs/agents/git-workflow.md) before you b
 
 ## Releases
 
-Read [`docs/agents/releasing.md`](./docs/agents/releasing.md) before you version or publish `@pcvl/schema` and `@pcvl/compiler`, or change the release workflow. It covers the version PR, the push to `release`, the one-time setup and when prerelease mode ends.
+Read [`docs/agents/releasing.md`](./docs/agents/releasing.md) before you version or publish the `@pcvl` packages, or change the release workflow. It covers the version PR, the push to `release`, the one-time setup and when prerelease mode ends.
 
 ## Code
 

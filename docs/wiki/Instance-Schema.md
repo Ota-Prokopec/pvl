@@ -1,6 +1,6 @@
 # Instance schema
 
-`pvl.instance(Class)` accepts a value whose prototype chain holds `Class.prototype`, `value instanceof Class`: an instance of your own class or a subclass, an `Error`, a typed array, an `ArrayBuffer`, a `URL`, a `Blob`. It hands back the same value. Anything else fails `INVALID_TYPE` "Expected instance of <Class.name>". `Class` may be abstract, and the Input and Output are `InstanceType<Class>`.
+`pvl.instance(Class)` accepts a value whose prototype chain holds `Class.prototype`, `value instanceof Class`: an instance of your own class or a subclass, an `Error`, a typed array, an `ArrayBuffer`, a `URL`, a `Blob`. It hands back the same value. Anything else fails `INVALID_TYPE` "Expected an instance of the expected class". `Class` may be abstract, and the Input and Output are `InstanceType<Class>`.
 
 ```ts
 class User {
@@ -10,7 +10,7 @@ class User {
 const owner = pvl.instance(User);
 
 owner.validate(new User('ada')); // { value: <the same User> }
-owner.validate({ name: 'ada' }); // { issues: [{ code: 'INVALID_TYPE', message: 'Expected instance of User' }] }
+owner.validate({ name: 'ada' }); // { issues: [{ code: 'INVALID_TYPE', message: 'Expected an instance of the expected class' }] }
 ```
 
 ## What `instanceof` means
@@ -21,7 +21,7 @@ The check is JavaScript's own `instanceof`, with its limits:
 - **A class can change it.** A static `Symbol.hasInstance` method decides `instanceof` in place of the prototype chain, so `pvl.instance(Class)` accepts whatever it says.
 - **A detached `ArrayBuffer` passes, and so does a typed array over one.** Transferring a buffer (`structuredClone(buffer, { transfer: [buffer] })`, `postMessage`) leaves it an `ArrayBuffer` of length 0. Reject one with a refinement: `pvl.instance(ArrayBuffer).refine((buffer) => !buffer.detached)`, or `pvl.instance(Uint8Array).refine((array) => !array.buffer.detached)` for a typed array. `.detached` needs TypeScript's `lib` set to `es2024` or later, and a runtime that has it, as Node 22, which this repo requires, does.
 
-The message names `Class.name` as it is when the Issue is reported.
+The default message names no class, as no default message names a configured value ([ADR-0058](../adr/0058-default-messages-name-no-configured-value-and-compile-to-plain-literals.md)).
 
 ## At a glance
 
@@ -41,7 +41,7 @@ flowchart LR
 
 `InstanceInterpretedSchema` runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own part:
 
-- **`_checkType`**: `!(value instanceof Class)` reports `INVALID_TYPE`, `"Expected instance of " + Class.name`, the name read then. An instance comes out as itself.
+- **`_checkType`**: `!(value instanceof Class)` reports `INVALID_TYPE`, `"Expected an instance of the expected class"`; a `{ message }` passed to the factory after the class replaces that message and keeps the code ([ADR-0060](../adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)). An instance comes out as itself.
 
 It has no Constraint and no `.coerce()`.
 
@@ -49,7 +49,7 @@ It has no Constraint and no `.coerce()`.
 flowchart TD
     V["_validate(value, path)"] --> PRE["pre-modifiers:<br/>.optional() .nullable() .default()"]
     PRE --> TC{"_checkType:<br/>value instanceof Class?"}
-    TC -- no --> F["return { issues: [INVALID_TYPE 'Expected instance of …'] }"]
+    TC -- no --> F["return { issues: [INVALID_TYPE 'Expected an instance of the expected class'] }"]
     TC -- yes --> POST["post-modifiers: .refine() .transform()"]
     POST --> END{"any Issue?"}
     END -- yes --> RI["{ issues }"]
@@ -83,7 +83,7 @@ export const failure = (<TArg0Instance = unknown,>(arg0: abstract new (...args: 
   _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
     const issues: PvlIssue[] = [];
     if (!(value instanceof this.arg0)) {
-      issues.push({ code: "INVALID_TYPE", message: `Expected instance of ${this.arg0.name}`, path: path.length > 0 ? path : undefined });
+      issues.push({ code: "INVALID_TYPE", message: "Expected an instance of the expected class", path: path.length > 0 ? path : undefined });
     }
     return issues.length > 0 ? { issues } : { value };
   }
@@ -91,18 +91,19 @@ export const failure = (<TArg0Instance = unknown,>(arg0: abstract new (...args: 
 })(arg0))(Error);
 ```
 
-The message is a template literal around `this.arg0.name`, built when the Issue is reported, as the interpreted path builds it.
+Its message is the `DEFAULT_MESSAGES.instanceSchema.type` text the interpreted Schema reports, written in as text.
 
 ```mermaid
 flowchart TD
     S["issues = []"] --> T{"!(value instanceof this.arg0)?"}
-    T -- yes --> P1["push INVALID_TYPE<br/>`Expected instance of ${this.arg0.name}`"] --> RET
+    T -- yes --> P1["push INVALID_TYPE<br/>'Expected an instance of the expected class'"] --> RET
     T -- no --> RET["return { issues } or { value }"]
 ```
 
 ## Source
 
-- [`instanceInterpretedSchema.ts`](../../packages/schema/src/schemas/instanceInterpretedSchema.ts): `InstanceInterpretedSchema`, `INSTANCE_SCHEMA_ISSUE_MESSAGE`
+- [`instanceInterpretedSchema.ts`](../../packages/schema/src/schemas/instanceInterpretedSchema.ts): `InstanceInterpretedSchema`
+- [`defaultMessages.json`](../../packages/schema/src/defaultMessages.json): `instanceSchema`, its default message
 - [`schemas/instanceSchema.ts`](../../packages/compiler/src/schemas/instanceSchema.ts): `InstanceSchema`
 - [`emitters/instanceSchemaEmitter.ts`](../../packages/compiler/src/emitters/instanceSchemaEmitter.ts): `InstanceSchemaEmitter`
 

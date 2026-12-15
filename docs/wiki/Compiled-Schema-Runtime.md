@@ -38,10 +38,10 @@ export const username = (new (class PvlCompiledSchema0 implements PvlSchema<stri
       issues.push({ code: "INVALID_TYPE", message: "Expected string", path: path.length > 0 ? path : undefined });
     } else {
       if (value.length < 3) {
-        issues.push({ code: "TOO_SMALL", message: "String must contain at least 3 character(s)", path: path.length > 0 ? path : undefined });
+        issues.push({ code: "TOO_SMALL", message: "String is too short", path: path.length > 0 ? path : undefined });
       }
       if (value.length > 20) {
-        issues.push({ code: "TOO_BIG", message: "String must contain at most 20 character(s)", path: path.length > 0 ? path : undefined });
+        issues.push({ code: "TOO_BIG", message: "String is too long", path: path.length > 0 ? path : undefined });
       }
     }
     return issues.length > 0 ? { issues } : { value };
@@ -62,7 +62,7 @@ export const username = (new (class PvlCompiledSchema0 implements PvlSchema<stri
 | `_validate(value, path)` | The emitted checks                                                                                            |
 | `standalone()`           | Returns a marked copy, as the interpreted `standalone()` does                                                 |
 
-The class implements the `Schema` type and extends nothing, so the code imports only types from `@pcvl/schema`: nothing of the library runs during validation. Every message is written in as text, computed by `@pcvl/schema`'s own message functions while compiling, so the two can't drift apart. The final `as PvlSchema<…>` types the result exactly as `pvl.compile()` typed it before compiling, so swapping the source for the Destination Directory changes no type.
+The class implements the `Schema` type and extends nothing, so the code imports only types from `@pcvl/schema`: nothing of the library runs during validation. Every default message is written in as text, read from `@pcvl/schema`'s own `DEFAULT_MESSAGES` while compiling, so the two can't drift apart. The final `as PvlSchema<…>` types the result exactly as `pvl.compile()` typed it before compiling, so swapping the source for the Destination Directory changes no type.
 
 ## How the checks are written
 
@@ -195,7 +195,7 @@ flowchart TD
 
 ## Runtime Arguments
 
-A method argument that isn't a literal written in place is a [Runtime Argument](./Concepts.md#runtime-argument). The class takes it through its constructor, so it is evaluated once, where the `pvl.compile(...)` call was, and the checks read the stored field. A default message naming it is built once, in the constructor, rather than on every failure. A [date](./Date-Schema.md) bound's is the exception: it is built from the bound's `toISOString()` when its Issue is reported, as a Date is mutable.
+A method argument, a factory's trailing `{ message }` or the class passed to `pvl.instance()`, that isn't a literal written in place is a [Runtime Argument](./Concepts.md#runtime-argument). The class takes it through its constructor, so it is evaluated once, where the `pvl.compile(...)` call was, and the checks read the stored field. Its Constraint's default message names no value, so it is written in as text like any other.
 
 <!-- prettier-ignore -->
 ```ts
@@ -205,14 +205,10 @@ export const getName = (maxLength: number) => pvl.compile(pvl.string().max(maxLe
 // compiled (shortened)
 export const getName = (maxLength: number) => (new (class PvlCompiledSchema0 implements PvlSchema<string, string> {
   …
-  readonly arg0Message: string;
-
-  constructor(readonly arg0: number) {
-    this.arg0Message = `String must contain at most ${arg0} character(s)`;
-  }
+  constructor(readonly arg0: number) {}
   …
       if (value.length > this.arg0) {
-        issues.push({ code: "TOO_BIG", message: this.arg0Message, path: path.length > 0 ? path : undefined });
+        issues.push({ code: "TOO_BIG", message: "String is too long", path: path.length > 0 ? path : undefined });
       }
   …
 })(maxLength) as PvlSchema<string, string>);

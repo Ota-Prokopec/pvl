@@ -16,7 +16,7 @@ const reducer = pvl.function().min(2);
 
 reducer.validate((sum: number, item: number) => sum + item); // { value: <the same function> }
 reducer.validate(() => 0);
-// { issues: [{ code: 'TOO_SMALL', message: 'Function must declare at least 2 parameter(s)' }] }
+// { issues: [{ code: 'TOO_SMALL', message: 'Function declares too few parameters' }] }
 ```
 
 ## What the parameter count is
@@ -48,7 +48,7 @@ flowchart LR
 
 `FunctionInterpretedSchema` runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own part:
 
-- **`_checkType`**: `typeof value !== 'function'` reports `INVALID_TYPE`, `"Expected function"`. A function comes out as itself.
+- **`_checkType`**: `typeof value !== 'function'` reports `INVALID_TYPE`, `"Expected function"`; a `{ message }` passed to the factory replaces that message and keeps the code ([ADR-0060](../adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)), and a Constraint keeps its own. A function comes out as itself.
 - **`.min()`, `.max()`, `.length()`**, post-modifiers, compare `value.length` with their count, inclusively for the bounds, each reporting its own Issue, in chain order.
 
 It has no `.coerce()`: nothing converts to a function.
@@ -68,7 +68,7 @@ flowchart TD
 
 ### What the compiler does
 
-`readSchema` reads `pvl.function()` into a `FunctionSchema`. `FunctionSchemaEmitter` holds `.min()`, `.max()` and `.length()` in its `postModifierSteps` table, beside the Shared Modifiers it inherits. A count that isn't a literal written in place is a [Runtime Argument](./Concepts.md#runtime-argument), passed to the Compiled Schema's constructor and read off the instance (`this.arg0`), its default message built once there.
+`readSchema` reads `pvl.function()` into a `FunctionSchema`. `FunctionSchemaEmitter` holds `.min()`, `.max()` and `.length()` in its `postModifierSteps` table, beside the Shared Modifiers it inherits. A count that isn't a literal written in place is a [Runtime Argument](./Concepts.md#runtime-argument), passed to the Compiled Schema's constructor and read off the instance (`this.arg0`).
 
 ```mermaid
 flowchart TD
@@ -92,7 +92,7 @@ _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> 
     issues.push({ code: "INVALID_TYPE", message: "Expected function", path: path.length > 0 ? path : undefined });
   } else {
     if (value.length < 1) {
-      issues.push({ code: "TOO_SMALL", message: "Function must declare at least 1 parameter(s)", path: path.length > 0 ? path : undefined });
+      issues.push({ code: "TOO_SMALL", message: "Function declares too few parameters", path: path.length > 0 ? path : undefined });
     }
     if (value.length > 2) {
       issues.push({ code: "TOO_BIG", message: "too many", path: path.length > 0 ? path : undefined });
@@ -117,15 +117,16 @@ flowchart TD
 
 ## Local Modifiers
 
-| Method                     | Issue code       | Default message                                 | Interpreted passes when | Compiled fails when  |
-| -------------------------- | ---------------- | ----------------------------------------------- | ----------------------- | -------------------- |
-| `.min(n, { message }?)`    | `TOO_SMALL`      | `Function must declare at least n parameter(s)` | `value.length >= n`     | `value.length < n`   |
-| `.max(n, { message }?)`    | `TOO_BIG`        | `Function must declare at most n parameter(s)`  | `value.length <= n`     | `value.length > n`   |
-| `.length(n, { message }?)` | `INVALID_LENGTH` | `Function must declare exactly n parameter(s)`  | `value.length === n`    | `value.length !== n` |
+| Method                     | Issue code       | Default message                                    | Interpreted passes when | Compiled fails when  |
+| -------------------------- | ---------------- | -------------------------------------------------- | ----------------------- | -------------------- |
+| `.min(n, { message }?)`    | `TOO_SMALL`      | `Function declares too few parameters`             | `value.length >= n`     | `value.length < n`   |
+| `.max(n, { message }?)`    | `TOO_BIG`        | `Function declares too many parameters`            | `value.length <= n`     | `value.length > n`   |
+| `.length(n, { message }?)` | `INVALID_LENGTH` | `Function declares the wrong number of parameters` | `value.length === n`    | `value.length !== n` |
 
 ## Source
 
-- [`functionInterpretedSchema.ts`](../../packages/schema/src/schemas/functionInterpretedSchema.ts): `FunctionInterpretedSchema`, `FUNCTION_SCHEMA_ISSUE_MESSAGE`
+- [`functionInterpretedSchema.ts`](../../packages/schema/src/schemas/functionInterpretedSchema.ts): `FunctionInterpretedSchema`
+- [`defaultMessages.json`](../../packages/schema/src/defaultMessages.json): `functionSchema`, its default messages
 - [`schemas/functionSchema.ts`](../../packages/compiler/src/schemas/functionSchema.ts): `FunctionSchema`
 - [`emitters/functionSchemaEmitter.ts`](../../packages/compiler/src/emitters/functionSchemaEmitter.ts): `FunctionSchemaEmitter`
 

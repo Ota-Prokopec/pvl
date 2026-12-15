@@ -38,9 +38,9 @@ export type InferInput<TSchema extends StandardSchemaV1> = StandardSchemaV1.Infe
 export type InferOutput<TSchema extends StandardSchemaV1> = StandardSchemaV1.InferOutput<TSchema>;
 
 /**
- * The options a check takes as its last argument, a Constraint, a Refinement
- * or `object`'s `.strict()`: what of the Issue it reports to edit, a custom
- * `message` replacing the check's default.
+ * The options a check takes as its last argument, a factory's own check, a
+ * Constraint, a Refinement or `object`'s `.strict()`: what of the Issue it
+ * reports to edit, a custom `message` replacing the check's default.
  *
  * @example
  * ```ts

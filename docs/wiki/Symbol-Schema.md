@@ -33,7 +33,7 @@ flowchart LR
 
 `SymbolInterpretedSchema` runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own part:
 
-- **`_checkType`**: `typeof value !== 'symbol'` reports `INVALID_TYPE`, `"Expected symbol"`. A valid symbol comes out as itself.
+- **`_checkType`**: `typeof value !== 'symbol'` reports `INVALID_TYPE`, `"Expected symbol"`; a `{ message }` passed to the factory replaces that message and keeps the code ([ADR-0060](../adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)). A valid symbol comes out as itself.
 
 ```mermaid
 flowchart TD
@@ -90,7 +90,8 @@ None.
 
 ## Source
 
-- [`symbolInterpretedSchema.ts`](../../packages/schema/src/schemas/symbolInterpretedSchema.ts): `SymbolInterpretedSchema`, `SYMBOL_SCHEMA_ISSUE_MESSAGE`
+- [`symbolInterpretedSchema.ts`](../../packages/schema/src/schemas/symbolInterpretedSchema.ts): `SymbolInterpretedSchema`
+- [`defaultMessages.json`](../../packages/schema/src/defaultMessages.json): `symbolSchema`, its default message
 - [`schemas/symbolSchema.ts`](../../packages/compiler/src/schemas/symbolSchema.ts): `SymbolSchema`
 - [`emitters/symbolSchemaEmitter.ts`](../../packages/compiler/src/emitters/symbolSchemaEmitter.ts): `SymbolSchemaEmitter`
 

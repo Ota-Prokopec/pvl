@@ -7,6 +7,30 @@ const EPOCH = new Date(0);
 const LATER = new Date(1000);
 
 describe('pvl.date()', () => {
+  describe('{ message }', () => {
+    it("replaces the type check's message and keeps its code", () => {
+      expect(pvl.date({ message: 'custom' }).validate('x').issues).toMatchObject([
+        { code: 'INVALID_TYPE', message: 'custom' },
+      ]);
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.date({ message: '' }).validate('x').issues?.[0]?.message).toBe('Invalid type');
+    });
+
+    it("replaces the invalid date check's message too and keeps its code", () => {
+      expect(pvl.date({ message: 'custom' }).validate(new Date(Number.NaN)).issues).toMatchObject([
+        { code: 'INVALID_VALUE', message: 'custom' },
+      ]);
+    });
+
+    it("leaves a Constraint's message alone", () => {
+      expect(pvl.date({ message: 'custom' }).min(LATER).validate(EPOCH).issues?.[0]?.message).toBe(
+        'Date is too early',
+      );
+    });
+  });
+
   it('accepts a valid Date, handing back the same instance', () => {
     const date = new Date('2026-12-14T00:00:00.000Z');
     const result = pvl.date().validate(date);
@@ -50,11 +74,11 @@ describe('pvl.date()', () => {
       expect(pvl.date().min(EPOCH).validate(LATER).issues).toBeUndefined();
     });
 
-    it('rejects an earlier Date with TOO_SMALL, naming the bound in ISO form', () => {
+    it('rejects an earlier Date with TOO_SMALL', () => {
       expect(pvl.date().min(LATER).validate(EPOCH).issues).toEqual([
         expect.objectContaining({
           code: 'TOO_SMALL',
-          message: 'Date must be greater than or equal to 1970-01-01T00:00:01.000Z',
+          message: 'Date is too early',
         }),
       ]);
     });
@@ -72,11 +96,11 @@ describe('pvl.date()', () => {
       expect(pvl.date().max(LATER).validate(EPOCH).issues).toBeUndefined();
     });
 
-    it('rejects a later Date with TOO_BIG, naming the bound in ISO form', () => {
+    it('rejects a later Date with TOO_BIG', () => {
       expect(pvl.date().max(EPOCH).validate(LATER).issues).toEqual([
         expect.objectContaining({
           code: 'TOO_BIG',
-          message: 'Date must be less than or equal to 1970-01-01T00:00:00.000Z',
+          message: 'Date is too late',
         }),
       ]);
     });
@@ -96,11 +120,11 @@ describe('pvl.date()', () => {
     it.each([
       ['one millisecond earlier', new Date(999)],
       ['one millisecond later', new Date(1001)],
-    ])('rejects a Date %s with INVALID_VALUE, naming the bound in ISO form', (_, value) => {
+    ])('rejects a Date %s with INVALID_VALUE', (_, value) => {
       expect(pvl.date().exact(LATER).validate(value).issues).toEqual([
         expect.objectContaining({
           code: 'INVALID_VALUE',
-          message: 'Date must be exactly 1970-01-01T00:00:01.000Z',
+          message: 'Date is not the expected date',
         }),
       ]);
     });
@@ -216,7 +240,7 @@ describe('pvl.date()', () => {
       expect(result.issues).toEqual([
         expect.objectContaining({
           code: 'TOO_BIG',
-          message: 'Date must be less than or equal to 1970-01-01T00:00:00.000Z',
+          message: 'Date is too late',
           path: ['at'],
         }),
       ]);

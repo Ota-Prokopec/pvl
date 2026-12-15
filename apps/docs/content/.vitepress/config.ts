@@ -70,13 +70,14 @@ export default defineConfig({
       { text: 'Behind the scenes', link: 'https://github.com/Ota-Prokopec/pvl/wiki' },
     ],
     sidebar: {
-      // Hand-written: two stable, deliberate pages.
+      // Hand-written: three stable, deliberate pages.
       '/guide/': [
         {
           text: 'Guide',
           items: [
             { text: 'Getting started', link: '/guide/getting-started' },
             { text: 'Schemas', link: '/guide/schemas' },
+            { text: 'React Hook Form', link: '/guide/react-hook-form' },
           ],
         },
       ],

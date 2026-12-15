@@ -5,6 +5,18 @@ import { assertSuccess, issueCodes } from './helpers.js';
 const TAG = Symbol('tag');
 
 describe('pvl.symbol()', () => {
+  describe('{ message }', () => {
+    it("replaces the type check's message and keeps its code", () => {
+      expect(pvl.symbol({ message: 'custom' }).validate('x').issues).toMatchObject([
+        { code: 'INVALID_TYPE', message: 'custom' },
+      ]);
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.symbol({ message: '' }).validate('x').issues?.[0]?.message).toBe('Invalid type');
+    });
+  });
+
   it('accepts a symbol, handing back the same symbol', () => {
     const result = pvl.symbol().validate(TAG);
     assertSuccess(result);

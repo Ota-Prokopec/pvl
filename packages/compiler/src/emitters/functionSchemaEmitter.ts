@@ -2,13 +2,12 @@
 // `FunctionInterpretedSchema` it mirrors: its Constraints on the declared
 // parameter count, `fn.length`, held in its `postModifierSteps` table.
 import {
-  FUNCTION_SCHEMA_ISSUE_MESSAGE,
+  DEFAULT_MESSAGES,
   type FunctionInterpretedSchema,
   ISSUE_CODE,
   type IssueCode,
 } from '@pcvl/schema';
 import { ChainableSchemaEmitter } from './chainableSchemaEmitter.js';
-import { FUNCTION_ARGUMENT_MESSAGES } from './consts/argumentMessages.js';
 import type { EmittedCheck } from './types/emittedText.js';
 import type {
   EmitterArgs,
@@ -21,7 +20,7 @@ import { emitArgument } from './utils/arguments.js';
 import { emitCheck, emitTypeCheck } from './utils/emittedText.js';
 import { js } from './utils/js.js';
 import type { EmitBaseCheckArgs } from './schemaEmitter.js';
-import { emitConstraintIssue, emitDefaultMessage } from '../issue/utils.js';
+import { emitConstraintIssue } from '../issue/utils.js';
 import { CHECK_OPTIONS_TYPE_STRING } from './consts/checkOptions.js';
 import type { SchemaTypes, SpelledType } from '../spelledType/types.js';
 import { UNDEFINEDNESS } from '../spelledType/enums.js';
@@ -32,17 +31,16 @@ type EmitCountCheckArgs = {
   args: EmitterArgs<Parameters<FunctionInterpretedSchema['min']>>;
   failsWhenOperator: '<' | '>' | '!==';
   code: IssueCode;
-  method: keyof typeof FUNCTION_ARGUMENT_MESSAGES;
+  defaultMessage: string;
 };
 
 /**
  * A Constraint comparing the function's declared parameter count,
- * `fn.length`, with its bound, its default message the one `method`'s
- * argument message builds.
+ * `fn.length`, with its bound.
  *
  * ```ts
- * emitCountCheck({ target, args: [1], failsWhenOperator: '<', code: 'TOO_SMALL', method: 'min' })
- * // 'if (field0.length < 1) {\n  issues.push({ code: "TOO_SMALL", message: "Function must declare at least 1 parameter(s)", … });\n}'
+ * emitCountCheck({ target, args: [1], failsWhenOperator: '<', code: 'TOO_SMALL', defaultMessage: 'Function declares too few parameters' })
+ * // 'if (field0.length < 1) {\n  issues.push({ code: "TOO_SMALL", message: "Function declares too few parameters", … });\n}'
  * ```
  */
 const emitCountCheck = ({
@@ -50,7 +48,7 @@ const emitCountCheck = ({
   args: [count, options],
   failsWhenOperator,
   code,
-  method,
+  defaultMessage,
 }: EmitCountCheckArgs): EmittedPostModifierStep => ({
   check: emitCheck({
     failsWhen: js`${value}.length ${failsWhenOperator} ${emitArgument(count)}`,
@@ -58,7 +56,7 @@ const emitCountCheck = ({
       code,
       path: issuePath,
       options,
-      defaultMessage: emitDefaultMessage(FUNCTION_ARGUMENT_MESSAGES[method], count),
+      defaultMessage,
     }),
   }),
 });
@@ -70,12 +68,18 @@ const min: EmitterMethodOf<FunctionInterpretedSchema['min']> = ({ target, args }
     args,
     failsWhenOperator: '<',
     code: ISSUE_CODE.TOO_SMALL,
-    method: 'min',
+    defaultMessage: DEFAULT_MESSAGES.functionSchema.min,
   });
 
 /** `.max(2)` → `field0.length > 2`, reporting `TOO_BIG`. */
 const max: EmitterMethodOf<FunctionInterpretedSchema['max']> = ({ target, args }) =>
-  emitCountCheck({ target, args, failsWhenOperator: '>', code: ISSUE_CODE.TOO_BIG, method: 'max' });
+  emitCountCheck({
+    target,
+    args,
+    failsWhenOperator: '>',
+    code: ISSUE_CODE.TOO_BIG,
+    defaultMessage: DEFAULT_MESSAGES.functionSchema.max,
+  });
 
 /** `.length(1)` → `field0.length !== 1`, reporting `INVALID_LENGTH`. */
 const length: EmitterMethodOf<FunctionInterpretedSchema['length']> = ({ target, args }) =>
@@ -84,7 +88,7 @@ const length: EmitterMethodOf<FunctionInterpretedSchema['length']> = ({ target, 
     args,
     failsWhenOperator: '!==',
     code: ISSUE_CODE.INVALID_LENGTH,
-    method: 'length',
+    defaultMessage: DEFAULT_MESSAGES.functionSchema.length,
   });
 
 export class FunctionSchemaEmitter extends ChainableSchemaEmitter {
@@ -100,8 +104,6 @@ export class FunctionSchemaEmitter extends ChainableSchemaEmitter {
     max: ['number', CHECK_OPTIONS_TYPE_STRING],
     length: ['number', CHECK_OPTIONS_TYPE_STRING],
   };
-
-  public static override readonly argumentMessages = FUNCTION_ARGUMENT_MESSAGES;
 
   /**
    * The type `pvl.function()`'s Input and Output start as, parenthesised so
@@ -121,10 +123,14 @@ export class FunctionSchemaEmitter extends ChainableSchemaEmitter {
   }
 
   /** `typeof field0 !== "function"`, reporting `INVALID_TYPE`. */
-  public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
+  public static _emitBaseCheck({
+    schema,
+    target: { value, issuePath },
+  }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "function"`,
-      message: FUNCTION_SCHEMA_ISSUE_MESSAGE._checkType(),
+      options: schema.factoryOptions,
+      defaultMessage: DEFAULT_MESSAGES.functionSchema.type,
       issuePath,
     });
   }

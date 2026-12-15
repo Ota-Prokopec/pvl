@@ -24,6 +24,8 @@ export class LiteralSchema extends Schema {
 
   public static override readonly emitter = LiteralSchemaEmitter;
 
+  public static override readonly factoryOptionsPosition = 1;
+
   /** The value it accepts. */
   public readonly value: PossibleLiteralValue;
 

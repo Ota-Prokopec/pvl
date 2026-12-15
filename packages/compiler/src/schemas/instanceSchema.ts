@@ -24,6 +24,8 @@ export class InstanceSchema extends Schema {
 
   public static override readonly emitter = InstanceSchemaEmitter;
 
+  public static override readonly factoryOptionsPosition = 1;
+
   /** The class its value must be an instance of. */
   public readonly classArgument: RuntimeArgument;
 

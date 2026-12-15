@@ -172,6 +172,17 @@ const DIFFERENTIAL_CASES: Readonly<Record<string, string>> = {
     '  list: pvl.array(pvl.boolean()).length(LIMIT - 2, { message: emptyMessage() }).optional(),',
     '}).strict(OPTIONS)',
   ].join('\n'),
+  // Every Constraint given a Runtime Argument and no options, so each reports its default message.
+  runtimeArgumentDefaultMessages: [
+    'pvl.object({',
+    '  name: pvl.string().min(LIMIT - 3).max(LIMIT).optional(),',
+    '  code: pvl.string().length(LIMIT - 3).optional(),',
+    '  count: pvl.number().min(-LIMIT).max(LIMIT).optional(),',
+    '  big: pvl.bigint().min(BigInt(-LIMIT)).max(BigInt(LIMIT)).optional(),',
+    '  list: pvl.array(pvl.boolean()).min(LIMIT - 4).max(LIMIT - 2).optional(),',
+    '  tags: pvl.array(pvl.boolean()).length(LIMIT - 4).optional(),',
+    '}).strict()',
+  ].join('\n'),
   hoistedRuntimeArgument: 'hoistedBase.min(LIMIT - 2)',
   refinedString:
     "pvl.string().refine((value) => value.length !== 1, { message: 'one' }).max(4).refine(isNotUser).optional()",
@@ -334,6 +345,102 @@ const DIFFERENTIAL_CASES: Readonly<Record<string, string>> = {
     "pvl.object({ data: pvl.any().optional().refine((value): value is string => typeof value === 'string') })",
   importedSchema:
     'pvl.object({ owner: sharedUser, list: pvl.array(sharedUser.nullable()).max(2) })',
+  // A factory's `{ message }` replaces only its own check's message (ADR-0060).
+  factoryLiteralMessages: [
+    'pvl.object({',
+    "  name: pvl.string({ message: 'not text' }).min(2, { message: 'short' }).max(4),",
+    "  age: pvl.number({ message: 'not a number' }).int().optional(),",
+    "  admin: pvl.boolean({ message: 'not a flag' }).nullable(),",
+    "  id: pvl.bigint({ message: 'not a bigint' }).min(1n),",
+    "  kind: pvl.literal('user', { message: 'not user' }),",
+    "  role: pvl.enum(['ADMIN', 'USER'], { message: 'no role' }).optional(),",
+    '})',
+  ].join('\n'),
+  factoryRuntimeArgumentMessages: [
+    'pvl.object({',
+    '  name: pvl.string(OPTIONS).max(LIMIT),',
+    '  age: pvl.number({ message: getMessage() }).optional(),',
+    '  admin: pvl.boolean(OPTIONS).nullable(),',
+    '  id: pvl.bigint({ message: getMessage() }),',
+    '  kind: pvl.literal(KIND, OPTIONS),',
+    "  role: pvl.enum(['ADMIN', 'USER'], { message: getMessage() }).optional(),",
+    '})',
+  ].join('\n'),
+  factoryEmptyMessages: [
+    'pvl.object({',
+    "  name: pvl.string({ message: '' }),",
+    '  age: pvl.number({ message: emptyMessage() }).optional(),',
+    "  admin: pvl.boolean({ message: '' }).nullable(),",
+    '  id: pvl.bigint({ message: emptyMessage() }),',
+    "  kind: pvl.literal('user', { message: '' }).optional(),",
+    "  role: pvl.enum({ A: 'ADMIN', B: 'USER' }, { message: emptyMessage() }),",
+    '})',
+  ].join('\n'),
+  rootFactoryMessage: 'pvl.literal(1n, { message: getMessage() }).coerce().optional()',
+  // The factories of the Schemas beyond the primitives, composites, literal
+  // and enum take one the same way; a date's replaces both its own checks'.
+  otherFactoryLiteralMessages: [
+    'pvl.object({',
+    "  tags: pvl.set(pvl.string({ message: 'not text' }), { message: 'no tags' }).optional(),",
+    "  list: pvl.map(pvl.string(), pvl.number(), { message: 'no scores' }).nullable(),",
+    "  at: pvl.date({ message: 'no date' }).min(EARLIEST).optional(),",
+    "  on: pvl.function({ message: 'no callback' }).max(1).optional(),",
+    "  id: pvl.symbol({ message: 'no symbol' }).optional(),",
+    "  code: pvl.regexp({ message: 'no pattern' }).nullable(),",
+    "  kind: pvl.instance(Error, { message: 'no error' }).optional(),",
+    "  role: pvl.never({ message: 'no role' }).optional(),",
+    '})',
+  ].join('\n'),
+  otherFactoryRuntimeArgumentMessages: [
+    'pvl.object({',
+    '  tags: pvl.set(pvl.string(), OPTIONS).optional(),',
+    '  list: pvl.map(pvl.string(), pvl.number(), { message: getMessage() }).nullable(),',
+    '  at: pvl.date(OPTIONS).min(EARLIEST).optional(),',
+    '  on: pvl.function({ message: getMessage() }).max(LIMIT - 3).optional(),',
+    '  id: pvl.symbol(OPTIONS).optional(),',
+    '  code: pvl.regexp({ message: getMessage() }).nullable(),',
+    '  kind: messagedError.optional(),',
+    '  role: pvl.never(OPTIONS).optional(),',
+    '})',
+  ].join('\n'),
+  otherFactoryEmptyMessages: [
+    'pvl.object({',
+    "  tags: pvl.set(pvl.string(), { message: '' }).optional(),",
+    '  list: pvl.map(pvl.string(), pvl.number(), { message: emptyMessage() }).nullable(),',
+    '  at: pvl.date({ message: emptyMessage() }).optional(),',
+    "  on: pvl.function({ message: '' }).optional(),",
+    '  id: pvl.symbol({ message: emptyMessage() }).optional(),',
+    "  code: pvl.regexp({ message: '' }).nullable(),",
+    '  kind: pvl.instance(Error, { message: emptyMessage() }).optional(),',
+    "  role: pvl.never({ message: '' }).optional(),",
+    '})',
+  ].join('\n'),
+  rootDateMessage: 'pvl.date({ message: getMessage() }).coerce().optional()',
+  // An object's or array's `{ message }` replaces only its own type check's:
+  // its fields', elements' and `.strict()`'s keep theirs, at every level.
+  compositeLiteralMessages: [
+    'pvl.object({',
+    "  inner: pvl.object({ name: pvl.string({ message: 'not text' }) }, { message: 'no inner' }).strict(),",
+    "  list: pvl.array(pvl.array(pvl.number(), { message: 'no row' }), { message: 'no list' }).min(1).optional(),",
+    "  tags: pvl.array(pvl.object({ code: pvl.string() }, { message: 'no tag' })).nullable(),",
+    "}, { message: 'no form' }).strict({ message: 'unknown' })",
+  ].join('\n'),
+  compositeRuntimeArgumentMessages: [
+    'pvl.object({',
+    '  inner: pvl.object({ name: pvl.string().max(LIMIT) }, OPTIONS).strict(),',
+    '  list: pvl.array(pvl.array(pvl.number(), { message: getMessage() }), OPTIONS).optional(),',
+    '  tags: pvl.array(pvl.string(), { message: emptyMessage() }).nullable(),',
+    '}, { message: getMessage() })',
+  ].join('\n'),
+  compositeEmptyMessages:
+    "pvl.object({ list: pvl.array(pvl.boolean(), { message: '' }) }, { message: emptyMessage() })",
+  // Standalone Keys of a composite with a `{ message }` keep working (ADR-0036).
+  compositeStandaloneMessages: [
+    'pvl.object({',
+    "  inner: pvl.object({ name: pvl.string().standalone() }, { message: 'no inner' }).standalone(),",
+    '  list: pvl.array(pvl.number().standalone(), OPTIONS).standalone(),',
+    '})',
+  ].join('\n'),
 };
 
 // The file the Imported Schema case reads, outside `include`, importing `pvl`
@@ -359,6 +466,7 @@ const DIFFERENTIAL_FILE = schemaFile(
   [
     "import { sharedUser } from '../shared/user.js';",
     'const MAX = 9;',
+    "const KIND = 'user';",
     'const name = pvl.string().min(2);',
     'let LIMIT = 4;',
     "const getMessage = (): string => 'from a call';",
@@ -366,6 +474,7 @@ const DIFFERENTIAL_FILE = schemaFile(
     'const OPTIONS = { message: getMessage() };',
     'const hoistedBase = pvl.string().max(LIMIT + 1);',
     'const hoistedError = pvl.instance(TypeError);',
+    'const messagedError = pvl.instance(TypeError, OPTIONS);',
     "const isNotUser = (value: string): boolean => value !== 'user';",
     "const isAhoj = (value: string) => value === 'ahoj';",
     'const EARLIEST = new Date(0);',

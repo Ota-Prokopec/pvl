@@ -27,7 +27,7 @@ flowchart LR
 
 `BooleanInterpretedSchema` runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own parts:
 
-- **`_checkType`**: `typeof value !== 'boolean'` reports `INVALID_TYPE`, `"Expected boolean"`.
+- **`_checkType`**: `typeof value !== 'boolean'` reports `INVALID_TYPE`, `"Expected boolean"`; a `{ message }` passed to the factory replaces that message and keeps the code ([ADR-0060](../adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)).
 - **`_coerceInput`**: `coerceToBoolean`, for [`.coerce()`](./Coerce.md): a `string`, `number` or `bigint` becomes `Boolean(value)`. That is JavaScript truthiness, so every non-empty string, `'false'` included, becomes `true`.
 
 ```mermaid
@@ -87,7 +87,7 @@ None.
 
 ## Source
 
-- [`booleanInterpretedSchema.ts`](../../packages/schema/src/schemas/booleanInterpretedSchema.ts): `BooleanInterpretedSchema`, `BOOLEAN_SCHEMA_ISSUE_MESSAGE`
+- [`booleanInterpretedSchema.ts`](../../packages/schema/src/schemas/booleanInterpretedSchema.ts): `BooleanInterpretedSchema`
 - [`schemas/booleanSchema.ts`](../../packages/compiler/src/schemas/booleanSchema.ts): `BooleanSchema`
 - [`emitters/booleanSchemaEmitter.ts`](../../packages/compiler/src/emitters/booleanSchemaEmitter.ts): `BooleanSchemaEmitter`
 

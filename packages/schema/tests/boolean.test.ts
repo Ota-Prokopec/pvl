@@ -3,6 +3,20 @@ import { pvl } from '../src/index.js';
 import { assertSuccess } from './helpers.js';
 
 describe('pvl.boolean()', () => {
+  describe('{ message }', () => {
+    it("replaces the type check's message and keeps its code", () => {
+      expect(pvl.boolean({ message: 'not a flag' }).validate('true').issues).toMatchObject([
+        { code: 'INVALID_TYPE', message: 'not a flag' },
+      ]);
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.boolean({ message: '' }).validate('true').issues?.[0]?.message).toBe(
+        'Invalid type',
+      );
+    });
+  });
+
   it('accepts true', () => {
     const result = pvl.boolean().validate(true);
     assertSuccess(result);

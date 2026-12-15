@@ -1,22 +1,12 @@
+import { DEFAULT_MESSAGES } from '../consts.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
-import type { InferInput, InferOutput, InterpretedSchemaKind } from '../types.js';
+import type { CheckOptions, InferInput, InferOutput, InterpretedSchemaKind } from '../types.js';
 import type { StandaloneElement } from './arrayInterpretedSchema.js';
 import { hasInternalSlot } from '../utils.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 import type { Schema } from './schema.js';
-
-/**
- * The default message of every Issue `SetInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
- *
- * @internal
- */
-export const SET_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (): string => 'Expected set',
-} as const;
 
 interface SetInterpretedSchemaKind<
   ElementSchema extends Schema<unknown, unknown>,
@@ -64,8 +54,8 @@ export class SetInterpretedSchema<
   private readonly elementSchema: ElementSchema;
 
   /** @internal */
-  constructor(elementSchema: ElementSchema) {
-    super();
+  constructor(elementSchema: ElementSchema, options?: CheckOptions) {
+    super(options);
     this.elementSchema = elementSchema;
   }
 
@@ -97,7 +87,13 @@ export class SetInterpretedSchema<
   _checkType(set: unknown, path: ReadonlyArray<PropertyKey>): Result<Output> {
     if (!isSet(set)) {
       return {
-        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, SET_SCHEMA_ISSUE_MESSAGE._checkType())],
+        issues: [
+          new Issue(
+            ISSUE_CODE.INVALID_TYPE,
+            path,
+            this._pickBaseCheckMessage(DEFAULT_MESSAGES.setSchema.type),
+          ),
+        ],
       };
     }
 

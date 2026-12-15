@@ -1,4 +1,5 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec';
+import { DEFAULT_MESSAGES } from '../consts.js';
 import type { IssueCode } from './enums.js';
 
 /**
@@ -16,7 +17,7 @@ import type { IssueCode } from './enums.js';
  * @internal
  */
 export const replaceEmptyIssueMessage = (message: string | undefined): string => {
-  return message ? message : 'Invalid type';
+  return message ? message : DEFAULT_MESSAGES.common.empty;
 };
 
 // Extra fields stay structurally compatible with `StandardSchemaV1.Issue`, so
@@ -55,7 +56,7 @@ export class Issue implements StandardSchemaV1.Issue {
   public code: IssueCode;
   /**
    * A human-readable description of the failure: the check's default, or the
-   * `{ message }` passed to the Modifier that reported it.
+   * `{ message }` passed to the factory or Modifier that reported it.
    *
    * @example
    * ```ts
@@ -86,19 +87,6 @@ export class Issue implements StandardSchemaV1.Issue {
     this.message = replaceEmptyIssueMessage(message);
     this.path = path.length > 0 ? path : undefined;
   }
-
-  // Static and pure: a schema renders its default message once at
-  // construction, before any `Issue` exists to call it on.
-  /**
-   * Renders a value for a default `Issue` message — strings quoted so an empty
-   * or space-padded one is visible in the message. `JSON.stringify` is avoided
-   * because it throws on `bigint`.
-   *
-   * @internal
-   */
-  static formatIssueMessageValue(value: string | number | boolean | bigint): string {
-    return typeof value === 'string' ? `"${value}"` : String(value);
-  }
 }
 
 /**
@@ -115,7 +103,8 @@ export class Issue implements StandardSchemaV1.Issue {
 export type IssueProps = Pick<Issue, 'code' | 'message' | 'path'>;
 /**
  * The part of an {@link Issue} a check's options can edit: its `message`,
- * replacing the check's default.
+ * replacing the check's default. A factory takes them for its own check, and
+ * a Constraint, `.refine()` and `.strict()` for theirs.
  *
  * @example
  * ```ts

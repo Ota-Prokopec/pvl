@@ -6,6 +6,18 @@ import { assertSuccess, issueCodes } from './helpers.js';
 const DIGITS = /\d+/u;
 
 describe('pvl.regexp()', () => {
+  describe('{ message }', () => {
+    it("replaces the type check's message and keeps its code", () => {
+      expect(pvl.regexp({ message: 'custom' }).validate('x').issues).toMatchObject([
+        { code: 'INVALID_TYPE', message: 'custom' },
+      ]);
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.regexp({ message: '' }).validate('x').issues?.[0]?.message).toBe('Invalid type');
+    });
+  });
+
   it('accepts a RegExp, handing back the same instance', () => {
     const result = pvl.regexp().validate(DIGITS);
     assertSuccess(result);

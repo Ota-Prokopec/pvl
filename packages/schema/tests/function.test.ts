@@ -11,6 +11,27 @@ const restAndDefault = (a: unknown, b = 1, ...rest: unknown[]): unknown => [a, b
 const generatorFunction: unknown = vm.runInNewContext('(function* generate() {})');
 
 describe('pvl.function()', () => {
+  describe('{ message }', () => {
+    it("replaces the type check's message and keeps its code", () => {
+      expect(pvl.function({ message: 'custom' }).validate('x').issues).toMatchObject([
+        { code: 'INVALID_TYPE', message: 'custom' },
+      ]);
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.function({ message: '' }).validate('x').issues?.[0]?.message).toBe('Invalid type');
+    });
+
+    it("leaves a Constraint's message alone", () => {
+      expect(
+        pvl
+          .function({ message: 'custom' })
+          .min(1)
+          .validate(() => {}).issues?.[0]?.message,
+      ).toBe('Function declares too few parameters');
+    });
+  });
+
   it('accepts a function, handing back the same function', () => {
     const result = pvl.function().validate(twoParameters);
     assertSuccess(result);
@@ -55,7 +76,7 @@ describe('pvl.function()', () => {
       expect(pvl.function().min(1).validate(noParameters).issues).toEqual([
         expect.objectContaining({
           code: 'TOO_SMALL',
-          message: 'Function must declare at least 1 parameter(s)',
+          message: 'Function declares too few parameters',
         }),
       ]);
     });
@@ -78,7 +99,7 @@ describe('pvl.function()', () => {
       expect(pvl.function().max(1).validate(twoParameters).issues).toEqual([
         expect.objectContaining({
           code: 'TOO_BIG',
-          message: 'Function must declare at most 1 parameter(s)',
+          message: 'Function declares too many parameters',
         }),
       ]);
     });
@@ -103,7 +124,7 @@ describe('pvl.function()', () => {
       expect(pvl.function().length(2).validate(value).issues).toEqual([
         expect.objectContaining({
           code: 'INVALID_LENGTH',
-          message: 'Function must declare exactly 2 parameter(s)',
+          message: 'Function declares the wrong number of parameters',
         }),
       ]);
     });
@@ -200,7 +221,7 @@ describe('pvl.function()', () => {
       expect(result.issues).toEqual([
         expect.objectContaining({
           code: 'TOO_BIG',
-          message: 'Function must declare at most 1 parameter(s)',
+          message: 'Function declares too many parameters',
           path: ['onClick'],
         }),
       ]);

@@ -22,6 +22,8 @@ export class MapSchema extends Schema {
 
   public static override readonly emitter = MapSchemaEmitter;
 
+  public static override readonly factoryOptionsPosition = 2;
+
   /** The Schema every key matches. */
   public readonly key: Schema;
 

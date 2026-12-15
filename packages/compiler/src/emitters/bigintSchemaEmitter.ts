@@ -2,13 +2,8 @@
 // `BigintInterpretedSchema` it mirrors: its Constraints, held in its
 // `postModifierSteps` table, and `.coerce()`, its conversion, held in its
 // `preModifierSteps` table.
-import {
-  BIGINT_SCHEMA_ISSUE_MESSAGE,
-  type BigintInterpretedSchema,
-  ISSUE_CODE,
-} from '@pcvl/schema';
+import { DEFAULT_MESSAGES, type BigintInterpretedSchema, ISSUE_CODE } from '@pcvl/schema';
 import { ChainableSchemaEmitter } from './chainableSchemaEmitter.js';
-import { BIGINT_ARGUMENT_MESSAGES } from './consts/argumentMessages.js';
 import type { EmittedCheck } from './types/emittedText.js';
 import type {
   EmitterMethodOf,
@@ -22,7 +17,7 @@ import { emitCoerceToBigint } from './utils/coercions.js';
 import { emitCheck, emitTypeCheck } from './utils/emittedText.js';
 import { js } from './utils/js.js';
 import type { EmitBaseCheckArgs } from './schemaEmitter.js';
-import { emitConstraintIssue, emitDefaultMessage } from '../issue/utils.js';
+import { emitConstraintIssue } from '../issue/utils.js';
 import { CHECK_OPTIONS_TYPE_STRING } from './consts/checkOptions.js';
 
 /** `.min(0n)` → `field0 < 0n`, reporting `TOO_SMALL`. */
@@ -36,7 +31,7 @@ const min: EmitterMethodOf<BigintInterpretedSchema['min']> = ({
       code: ISSUE_CODE.TOO_SMALL,
       path: issuePath,
       options,
-      defaultMessage: emitDefaultMessage(BIGINT_ARGUMENT_MESSAGES.min, minValue),
+      defaultMessage: DEFAULT_MESSAGES.bigintSchema.min,
     }),
   }),
 });
@@ -52,7 +47,7 @@ const max: EmitterMethodOf<BigintInterpretedSchema['max']> = ({
       code: ISSUE_CODE.TOO_BIG,
       path: issuePath,
       options,
-      defaultMessage: emitDefaultMessage(BIGINT_ARGUMENT_MESSAGES.max, maxValue),
+      defaultMessage: DEFAULT_MESSAGES.bigintSchema.max,
     }),
   }),
 });
@@ -81,13 +76,15 @@ export class BigintSchemaEmitter extends ChainableSchemaEmitter {
     max: ['bigint', CHECK_OPTIONS_TYPE_STRING],
   };
 
-  public static override readonly argumentMessages = BIGINT_ARGUMENT_MESSAGES;
-
   /** `typeof field0 !== "bigint"`, reporting `INVALID_TYPE`. */
-  public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
+  public static _emitBaseCheck({
+    schema,
+    target: { value, issuePath },
+  }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "bigint"`,
-      message: BIGINT_SCHEMA_ISSUE_MESSAGE._checkType(),
+      options: schema.factoryOptions,
+      defaultMessage: DEFAULT_MESSAGES.bigintSchema.type,
       issuePath,
     });
   }

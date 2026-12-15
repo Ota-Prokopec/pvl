@@ -30,6 +30,32 @@ describe('pvl.string()', () => {
     expect(result.issues?.[0]?.path).toBeUndefined();
   });
 
+  describe('{ message }', () => {
+    it("replaces the type check's message and keeps its code", () => {
+      expect(pvl.string({ message: 'not text' }).validate(42).issues).toMatchObject([
+        { code: 'INVALID_TYPE', message: 'not text' },
+      ]);
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.string({ message: '' }).validate(42).issues?.[0]?.message).toBe('Invalid type');
+    });
+
+    it("leaves a Constraint's message alone", () => {
+      const schema = pvl.string({ message: 'not text' }).min(3, { message: 'too short' }).max(4);
+      expect(schema.validate('ab').issues?.[0]?.message).toBe('too short');
+      expect(schema.validate('abcde').issues?.[0]?.message).toBe('String is too long');
+    });
+  });
+
+  it.each([
+    ['.min()', pvl.string().min(3), 'ab', 'String is too short'],
+    ['.max()', pvl.string().max(3), 'abcd', 'String is too long'],
+    ['.length()', pvl.string().length(3), 'ab', 'String has the wrong length'],
+  ])('reports a default %s message naming no configured value', (_, schema, input, message) => {
+    expect(schema.validate(input).issues?.[0]?.message).toBe(message);
+  });
+
   describe('.min()', () => {
     it('accepts the exact min boundary', () => {
       const result = pvl.string().min(3).validate('abc');

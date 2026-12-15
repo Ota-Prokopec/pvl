@@ -3,9 +3,8 @@
 // table, and the composite parts of a compiled array, at the root or nested
 // in another Schema: one loop with the element's checks inlined into it, a
 // nested object's or array's included.
-import { ARRAY_SCHEMA_ISSUE_MESSAGE, ISSUE_CODE, type ArrayInterpretedSchema } from '@pcvl/schema';
+import { DEFAULT_MESSAGES, ISSUE_CODE, type ArrayInterpretedSchema } from '@pcvl/schema';
 import { ChainableSchemaEmitter } from './chainableSchemaEmitter.js';
-import { ARRAY_ARGUMENT_MESSAGES } from './consts/argumentMessages.js';
 import type { EmittedCheck } from './types/emittedText.js';
 import type {
   EmitElementPropertyArgs,
@@ -24,7 +23,7 @@ import { emitCheck, emitTypeCheck, emitVariableDeclaration } from './utils/emitt
 import { emitElementLoop, emitElementProperties } from './utils/elements.js';
 import { js } from './utils/js.js';
 import type { EmitBaseCheckArgs } from './schemaEmitter.js';
-import { emitConstraintIssue, emitDefaultMessage } from '../issue/utils.js';
+import { emitConstraintIssue } from '../issue/utils.js';
 import { CHECK_OPTIONS_TYPE_STRING } from './consts/checkOptions.js';
 import type { ArraySchema } from '../schemas/arraySchema.js';
 import type { SchemaTypes, SpelledType } from '../spelledType/types.js';
@@ -56,7 +55,7 @@ const min: EmitterMethodOf<ArrayInterpretedSchema['min']> = ({
       code: ISSUE_CODE.TOO_SMALL,
       path: issuePath,
       options,
-      defaultMessage: emitDefaultMessage(ARRAY_ARGUMENT_MESSAGES.min, minLength),
+      defaultMessage: DEFAULT_MESSAGES.arraySchema.min,
     }),
   }),
 });
@@ -72,7 +71,7 @@ const max: EmitterMethodOf<ArrayInterpretedSchema['max']> = ({
       code: ISSUE_CODE.TOO_BIG,
       path: issuePath,
       options,
-      defaultMessage: emitDefaultMessage(ARRAY_ARGUMENT_MESSAGES.max, maxLength),
+      defaultMessage: DEFAULT_MESSAGES.arraySchema.max,
     }),
   }),
 });
@@ -88,7 +87,7 @@ const length: EmitterMethodOf<ArrayInterpretedSchema['length']> = ({
       code: ISSUE_CODE.INVALID_LENGTH,
       path: issuePath,
       options,
-      defaultMessage: emitDefaultMessage(ARRAY_ARGUMENT_MESSAGES.length, exactLength),
+      defaultMessage: DEFAULT_MESSAGES.arraySchema.length,
     }),
   }),
 });
@@ -107,13 +106,15 @@ export class ArraySchemaEmitter extends ChainableSchemaEmitter {
     length: ['number', CHECK_OPTIONS_TYPE_STRING],
   };
 
-  public static override readonly argumentMessages = ARRAY_ARGUMENT_MESSAGES;
-
   /** `!Array.isArray(value)`, reporting `INVALID_TYPE`. */
-  public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
+  public static _emitBaseCheck({
+    schema,
+    target: { value, issuePath },
+  }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`!Array.isArray(${value})`,
-      message: ARRAY_SCHEMA_ISSUE_MESSAGE._checkType(),
+      options: schema.factoryOptions,
+      defaultMessage: DEFAULT_MESSAGES.arraySchema.type,
       issuePath,
     });
   }

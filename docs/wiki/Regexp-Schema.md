@@ -35,7 +35,7 @@ flowchart LR
 
 `RegexpInterpretedSchema` runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own part:
 
-- **`_checkType`**: `Reflect.get(RegExp.prototype, 'source', value)` inside a `try`. A throw reports `INVALID_TYPE`, `"Expected regexp"`. A valid RegExp comes out as itself.
+- **`_checkType`**: `Reflect.get(RegExp.prototype, 'source', value)` inside a `try`. A throw reports `INVALID_TYPE`, `"Expected regexp"`; a `{ message }` passed to the factory replaces that message and keeps the code ([ADR-0060](../adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)). A valid RegExp comes out as itself.
 
 ```mermaid
 flowchart TD
@@ -98,7 +98,8 @@ None.
 
 ## Source
 
-- [`regexpInterpretedSchema.ts`](../../packages/schema/src/schemas/regexpInterpretedSchema.ts): `RegexpInterpretedSchema`, `REGEXP_SCHEMA_ISSUE_MESSAGE`
+- [`regexpInterpretedSchema.ts`](../../packages/schema/src/schemas/regexpInterpretedSchema.ts): `RegexpInterpretedSchema`
+- [`defaultMessages.json`](../../packages/schema/src/defaultMessages.json): `regexpSchema`, its default message
 - [`schemas/regexpSchema.ts`](../../packages/compiler/src/schemas/regexpSchema.ts): `RegexpSchema`
 - [`emitters/regexpSchemaEmitter.ts`](../../packages/compiler/src/emitters/regexpSchemaEmitter.ts): `RegexpSchemaEmitter`
 

@@ -2,7 +2,7 @@
 // and the composite parts of a compiled Set, at the root or nested in another
 // Schema: its items read into an array, then the loop an array's is, with
 // the item's checks inlined into it.
-import { SET_SCHEMA_ISSUE_MESSAGE } from '@pcvl/schema';
+import { DEFAULT_MESSAGES } from '@pcvl/schema';
 import { ChainableSchemaEmitter } from './chainableSchemaEmitter.js';
 import type { EmittedCheck } from './types/emittedText.js';
 import type {
@@ -39,6 +39,7 @@ export class SetSchemaEmitter extends ChainableSchemaEmitter {
    * `isSet` checks.
    */
   public static _emitBaseCheck({
+    schema,
     target: { value, issuePath },
     scope,
   }: EmitBaseCheckArgs): EmittedCheck {
@@ -47,7 +48,8 @@ export class SetSchemaEmitter extends ChainableSchemaEmitter {
       localType: 'boolean',
       probe: js`Set.prototype.has.call(${value}, undefined)`,
       slot: '[[SetData]]',
-      message: SET_SCHEMA_ISSUE_MESSAGE._checkType(),
+      options: schema.factoryOptions,
+      defaultMessage: DEFAULT_MESSAGES.setSchema.type,
       issuePath,
     });
   }

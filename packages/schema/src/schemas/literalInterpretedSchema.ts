@@ -1,8 +1,9 @@
+import { DEFAULT_MESSAGES } from '../consts.js';
 import { coerceToBigint, coerceToBoolean, coerceToNumber, coerceToString } from '../coercions.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
-import type { InterpretedSchemaKind, RetypedSchema } from '../types.js';
+import type { CheckOptions, InterpretedSchemaKind, RetypedSchema } from '../types.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 
 /**
@@ -19,18 +20,6 @@ import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
  * ```
  */
 export type PossibleLiteralValue = string | number | boolean | bigint;
-
-/**
- * The default message of every Issue `LiteralInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
- *
- * @internal
- */
-export const LITERAL_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (literalValue: PossibleLiteralValue): string =>
-    `Expected ${Issue.formatIssueMessageValue(literalValue)}`,
-} as const;
 
 interface LiteralInterpretedSchemaKind<
   LiteralValue extends PossibleLiteralValue,
@@ -74,8 +63,8 @@ export class LiteralInterpretedSchema<
   private readonly literalValue: LiteralValue;
 
   /** @internal */
-  constructor(literalValue: LiteralValue) {
-    super();
+  constructor(literalValue: LiteralValue, options?: CheckOptions) {
+    super(options);
     this.literalValue = literalValue;
   }
 
@@ -120,7 +109,7 @@ export class LiteralInterpretedSchema<
           new Issue(
             ISSUE_CODE.INVALID_VALUE,
             path,
-            LITERAL_SCHEMA_ISSUE_MESSAGE._checkType(this.literalValue),
+            this._pickBaseCheckMessage(DEFAULT_MESSAGES.literalSchema.type),
           ),
         ],
       };

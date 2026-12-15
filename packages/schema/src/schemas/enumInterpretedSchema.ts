@@ -1,8 +1,9 @@
+import { DEFAULT_MESSAGES } from '../consts.js';
 import type { ValueOfEnum } from '@repo/types';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
-import type { InterpretedSchemaKind } from '../types.js';
+import type { CheckOptions, InterpretedSchemaKind } from '../types.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 
 /**
@@ -37,18 +38,6 @@ type EnumArraySource = ReadonlyArray<string>;
  * ```
  */
 export type EnumSource = EnumObjectSource | EnumArraySource;
-
-/**
- * The default message of every Issue `EnumInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
- *
- * @internal
- */
-export const ENUM_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (members: ReadonlyArray<EnumMember>): string =>
-    `Expected one of ${members.map((enumMember) => Issue.formatIssueMessageValue(enumMember)).join(', ')}`,
-} as const;
 
 interface EnumInterpretedSchemaKind<Source extends EnumSource> extends InterpretedSchemaKind<
   EnumInterpretedSchema<Source, unknown, unknown>
@@ -90,8 +79,8 @@ export class EnumInterpretedSchema<
   private readonly members: ReadonlySet<EnumMember>;
 
   /** @internal */
-  constructor(source: Source) {
-    super();
+  constructor(source: Source, options?: CheckOptions) {
+    super(options);
     const members = Array.isArray(source) ? source : Object.values(source);
     this.members = new Set(members);
   }
@@ -104,7 +93,7 @@ export class EnumInterpretedSchema<
           new Issue(
             ISSUE_CODE.INVALID_VALUE,
             path,
-            ENUM_SCHEMA_ISSUE_MESSAGE._checkType(Array.from(this.members)),
+            this._pickBaseCheckMessage(DEFAULT_MESSAGES.enumSchema.type),
           ),
         ],
       };

@@ -4,11 +4,7 @@
 // later check, `.default()`, a conversion replacing `undefined`,
 // `.refine()`, which calls the user's own predicate, and
 // `.transform()`, which calls the user's own function.
-import {
-  ISSUE_CODE,
-  replaceEmptyIssueMessage,
-  type ChainableInterpretedSchema,
-} from '@pcvl/schema';
+import { DEFAULT_MESSAGES, ISSUE_CODE, type ChainableInterpretedSchema } from '@pcvl/schema';
 import { emitConstraintIssue } from '../../issue/utils.js';
 import type { EmitterMethodOf } from '../types/methodTables.js';
 import type { EmittedPreModifierStep } from '../types/schemaParts.js';
@@ -71,7 +67,7 @@ export const refine: EmitterMethodOf<ChainableInterpretedSchema['refine']> = ({
       code: ISSUE_CODE.CUSTOM,
       path: issuePath,
       options,
-      defaultMessage: JSON.stringify(replaceEmptyIssueMessage(undefined)),
+      defaultMessage: DEFAULT_MESSAGES.common.refine,
     }),
   }),
 });

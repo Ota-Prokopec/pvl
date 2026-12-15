@@ -142,7 +142,7 @@ pvl.date().validate(new Date()); // { value: <the same Date> }
 pvl.date().validate(new Date('x')); // { issues: [{ code: 'INVALID_VALUE', message: 'Invalid date', ... }] }
 ```
 
-`.min(date)`, `.max(date)` and `.exact(date)` compare time values, inclusively, and name their bound in ISO form in their default message. `.coerce()` turns a string or a number into `new Date(value)` first, so a JSON timestamp validates:
+`.min(date)`, `.max(date)` and `.exact(date)` compare time values, inclusively. `.coerce()` turns a string or a number into `new Date(value)` first, so a JSON timestamp validates:
 
 ```ts
 const booking = pvl.date().coerce().min(new Date('2027-01-01'));
@@ -198,7 +198,7 @@ Accepts a value whose prototype chain holds `Class.prototype`, `value instanceof
 class User {}
 
 pvl.instance(User).validate(new User()); // { value: <the same User> }
-pvl.instance(User).validate({}); // { issues: [{ code: 'INVALID_TYPE', message: 'Expected instance of User', ... }] }
+pvl.instance(User).validate({}); // { issues: [{ code: 'INVALID_TYPE', message: 'Expected an instance of the expected class', ... }] }
 ```
 
 `instanceof` is realm-specific, so an instance from an iframe or a `node:vm` context fails, and a class's `Symbol.hasInstance` decides it in place of the prototype chain. A detached `ArrayBuffer` passes: reject one with `.refine((buffer) => !buffer.detached)`.

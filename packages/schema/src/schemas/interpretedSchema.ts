@@ -5,7 +5,7 @@ import type { Result } from '../result.js';
 import type { StandardSchemaProps } from '../standardSchema.js';
 import { MODIFIER_TAG } from '../modifiers/enums.js';
 import type { Modifier, ModifierShape } from '../modifiers/modifiers.js';
-import type { PreModifiersResult } from '../types.js';
+import type { CheckOptions, PreModifiersResult } from '../types.js';
 import type { Schema, StandaloneMarker } from './schema.js';
 
 /**
@@ -44,10 +44,32 @@ export abstract class InterpretedSchema<Input = unknown, Output = Input> impleme
   private _preModifiers: ReadonlyArray<Modifier<unknown, unknown>>;
   private _postModifiers: ReadonlyArray<Modifier<unknown, unknown>>;
 
+  // The `{ message }` its factory was passed, which replaces its type
+  // check's default (ADR-0060). Read when the Issue is built, as a Modifier
+  // reads its own options. A Shape Method hands it on to the object schema
+  // it builds.
+  protected readonly _factoryOptions: CheckOptions | undefined;
+
   /** @internal */
-  constructor() {
+  constructor(factoryOptions?: CheckOptions) {
     this._preModifiers = [];
     this._postModifiers = [];
+    this._factoryOptions = factoryOptions;
+  }
+
+  /**
+   * The message of the Issue its base check (`_checkType`) reports: its
+   * factory's `{ message }`, or else `defaultMessage` (ADR-0060).
+   *
+   * ```ts
+   * pvl.string({ message: 'Name it' })._pickBaseCheckMessage('Expected string') // 'Name it'
+   * pvl.string()._pickBaseCheckMessage('Expected string')                       // 'Expected string'
+   * ```
+   *
+   * @internal
+   */
+  protected _pickBaseCheckMessage(defaultMessage: string): string {
+    return this._factoryOptions?.message ?? defaultMessage;
   }
 
   /**

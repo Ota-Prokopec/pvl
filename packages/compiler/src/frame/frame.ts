@@ -214,8 +214,7 @@ export class Frame {
    * `PvlSchema` (see `COMPILED_SCHEMA_IMPORT`) on its own, cast up to that
    * type, so it types as `pvl.compile()` does. Its constructor, when it has
    * Runtime Arguments, takes each one's value, which is passed where the
-   * call was, evaluated there once (ADR-0030), and builds each default
-   * message naming one into a field of its own, once. It then builds its
+   * call was, evaluated there once (ADR-0030). It then builds its
    * `shape` or marked `element` (ADR-0036, ADR-0039). Its
    * `_validate` collects its Issues, runs the checks `composeChecks`
    * composes from `parts` at `Frame.rootCheckingTarget`, and then returns
@@ -225,17 +224,13 @@ export class Frame {
    * argument is written as it is.
    *
    * ```ts
-   * Frame.composeSchema({ className: 'PvlCompiledSchema0', types: { input: { text: 'string', undefinedness: 'NEVER' }, output: <the same> }, isStandalone: false, indentation: '', runtimeArguments: [{ fieldName: 'arg0', type: 'number', passedExpression: 'max', messageField: { fieldName: 'arg0Message', expression: '`String must contain at most ${arg0} character(s)`' }, typeParameter: undefined }], standaloneProperty: undefined, parts: <the parts of pvl.string().max(max) at the root> })
+   * Frame.composeSchema({ className: 'PvlCompiledSchema0', types: { input: { text: 'string', undefinedness: 'NEVER' }, output: <the same> }, isStandalone: false, indentation: '', runtimeArguments: [{ fieldName: 'arg0', type: 'number', passedExpression: 'max', typeParameter: undefined }], standaloneProperty: undefined, parts: <the parts of pvl.string().max(max) at the root> })
    * // { type: 'PvlSchema<string, string>', expression:
    * // (new (class PvlCompiledSchema0 implements PvlSchema<string, string> {
    * //   declare readonly [PVL_SCHEMA_BRAND]: true;
    * //   readonly _standalone: boolean = false;
    * //
-   * //   readonly arg0Message: string;
-   * //
-   * //   constructor(readonly arg0: number) {
-   * //     this.arg0Message = `String must contain at most ${arg0} character(s)`;
-   * //   }
+   * //   constructor(readonly arg0: number) {}
    * //
    * //   get "~standard"(): PvlStandardSchemaProps<string, string> {
    * //     return { version: 1, vendor: "@pcvl/schema", types: undefined, validate: (value: unknown) => this.validate(value) };
@@ -264,9 +259,8 @@ export class Frame {
   // type can be inferred. The parentheses let a `.validate(…)` read off the
   // call site still apply to the whole of it.
   // Each field is `readonly` but not `private`, so one a method that doesn't
-  // compile to a check takes (`.strict()` before `.passthrough()`), or a
-  // default message a custom one replaces (`.max(max, { message: 'long' })`),
-  // is no unused private member.
+  // compile to a check takes (`.strict()` before `.passthrough()`) is no
+  // unused private member.
   public static composeSchema({
     className,
     types,
@@ -285,14 +279,9 @@ export class Frame {
       isStandalone,
       shapeOrElementType: standaloneProperty?.type,
     });
-    const messageFields = runtimeArguments.flatMap(({ messageField }) =>
-      messageField === undefined ? [] : [messageField],
-    );
     const constructorHead = `constructor(${runtimeArguments.map(({ fieldName, type }) => `readonly ${fieldName}: ${type}`).join(', ')})`;
-    const constructorStatements = [
-      ...messageFields.map(({ fieldName, expression }) => `this.${fieldName} = ${expression};`),
-      ...(standaloneProperty?.statement === undefined ? [] : [standaloneProperty.statement]),
-    ];
+    const constructorStatements =
+      standaloneProperty?.statement === undefined ? [] : [standaloneProperty.statement];
 
     const members = [
       [
@@ -303,9 +292,6 @@ export class Frame {
         `readonly _standalone: boolean = ${String(isStandalone)};`,
       ].join('\n'),
       ...(standaloneProperty === undefined ? [] : [standaloneProperty.declaration]),
-      ...(messageFields.length > 0
-        ? [messageFields.map(({ fieldName }) => `readonly ${fieldName}: string;`).join('\n')]
-        : []),
       ...(runtimeArguments.length === 0 && constructorStatements.length === 0
         ? []
         : constructorStatements.length === 0

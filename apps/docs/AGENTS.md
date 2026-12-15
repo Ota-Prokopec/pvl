@@ -1,6 +1,6 @@
 # `docs`
 
-The user-facing documentation site for [`@pcvl/schema`](../../packages/schema/AGENTS.md): a [VitePress](https://vitepress.dev) site with hand-written guide pages and an API reference that [TypeDoc](https://typedoc.org) generates from the library's source. It documents `@pcvl/schema`, and of `@pcvl/compiler` only the getting-started page's "Compile it" section and its StackBlitz window; a full compiler guide is a separate issue. It builds and previews locally; hosting is [issue #59](https://github.com/Ota-Prokopec/pvl/issues/59).
+The user-facing documentation site for [`@pcvl/schema`](../../packages/schema/AGENTS.md): a [VitePress](https://vitepress.dev) site with hand-written guide pages and an API reference that [TypeDoc](https://typedoc.org) generates from the library's source. It documents `@pcvl/schema`, [`@pcvl/react-hook-form-adapter`](../../packages/react-hook-form-adapter/AGENTS.md) on its own page, and of `@pcvl/compiler` only the getting-started page's "Compile it" section and its StackBlitz window; a full compiler guide is a separate issue. It builds and previews locally; hosting is [issue #59](https://github.com/Ota-Prokopec/pvl/issues/59).
 
 ## Technology
 
@@ -33,10 +33,11 @@ The checks are `check-types` on the VitePress config, `lint`, and `build`, which
 
 ## Guide content
 
-Two pages, and a third is a deliberate decision:
+Three pages, and a fourth is a deliberate decision:
 
 - `content/guide/getting-started.md`: installing, a first schema, reading a `Result`, type inference, then "Compile it" and a lazy StackBlitz `<iframe>`; `ctl=1` makes the reader click before StackBlitz boots Node.js and installs packages in the browser. StackBlitz runs the project only on a cross-origin isolated page: every page sends `Cross-Origin-Embedder-Policy: credentialless` and `Cross-Origin-Opener-Policy: same-origin` (a plugin in `config.ts` for `dev` and `preview`, `vercel.json` in production, which also sets `cleanUrls` so Vercel serves the extensionless links `cleanUrls: true` in `config.ts` produces), and the iframe is `credentialless`. Without them StackBlitz shows the editor but never starts the terminal. The iframe loads [`stackblitz/get-started-docs`](../../stackblitz/AGENTS.md) straight from `main` on GitHub, so a preview or `docs:dev` shows `main`'s project, not the branch's.
 - `content/guide/schemas.md`: one section per schema type, then the shared Modifiers.
+- `content/guide/react-hook-form.md`: the adapter: installing, a form with translated factory and Modifier messages wired into `useForm`, `raw` and the Issue-to-field-error mapping. It links the package's README for the full mapping; keep its example in step with the adapter's `tests/useForm.test.tsx`.
 
 The getting-started page opens with a `::: warning` callout saying both packages are prereleases on the `next` dist-tag, so every install command on the page uses `@next`. Delete that callout, and drop `@next`, when `0.1.0` ships on `latest`.
 

@@ -1,19 +1,9 @@
+import { DEFAULT_MESSAGES } from '../consts.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
-import type { InterpretedSchemaKind } from '../types.js';
+import type { CheckOptions, InterpretedSchemaKind } from '../types.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
-
-/**
- * The default message of every Issue `NeverInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
- *
- * @internal
- */
-export const NEVER_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (): string => 'Expected never',
-} as const;
 
 interface NeverInterpretedSchemaKind extends InterpretedSchemaKind<
   NeverInterpretedSchema<unknown, unknown>
@@ -47,14 +37,20 @@ export class NeverInterpretedSchema<
   declare readonly '~kind': NeverInterpretedSchemaKind;
 
   /** @internal */
-  constructor() {
-    super();
+  constructor(options?: CheckOptions) {
+    super(options);
   }
 
   /** @internal */
   _checkType(_value: unknown, path: ReadonlyArray<PropertyKey>): Result<never> {
     return {
-      issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, NEVER_SCHEMA_ISSUE_MESSAGE._checkType())],
+      issues: [
+        new Issue(
+          ISSUE_CODE.INVALID_TYPE,
+          path,
+          this._pickBaseCheckMessage(DEFAULT_MESSAGES.neverSchema.type),
+        ),
+      ],
     };
   }
 }

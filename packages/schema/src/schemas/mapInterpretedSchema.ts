@@ -1,22 +1,12 @@
+import { DEFAULT_MESSAGES } from '../consts.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
-import type { InferInput, InferOutput, InterpretedSchemaKind } from '../types.js';
+import type { CheckOptions, InferInput, InferOutput, InterpretedSchemaKind } from '../types.js';
 import type { StandaloneElement } from './arrayInterpretedSchema.js';
 import { hasInternalSlot } from '../utils.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 import type { Schema } from './schema.js';
-
-/**
- * The default message of every Issue `MapInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
- *
- * @internal
- */
-export const MAP_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (): string => 'Expected map',
-} as const;
 
 interface MapInterpretedSchemaKind<
   KeySchema extends Schema<unknown, unknown>,
@@ -69,8 +59,8 @@ export class MapInterpretedSchema<
   private readonly valueSchema: ValueSchema;
 
   /** @internal */
-  constructor(keySchema: KeySchema, valueSchema: ValueSchema) {
-    super();
+  constructor(keySchema: KeySchema, valueSchema: ValueSchema, options?: CheckOptions) {
+    super(options);
     this.keySchema = keySchema;
     this.valueSchema = valueSchema;
   }
@@ -123,7 +113,13 @@ export class MapInterpretedSchema<
   _checkType(map: unknown, path: ReadonlyArray<PropertyKey>): Result<Output> {
     if (!isMap(map)) {
       return {
-        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, MAP_SCHEMA_ISSUE_MESSAGE._checkType())],
+        issues: [
+          new Issue(
+            ISSUE_CODE.INVALID_TYPE,
+            path,
+            this._pickBaseCheckMessage(DEFAULT_MESSAGES.mapSchema.type),
+          ),
+        ],
       };
     }
 

@@ -16,9 +16,21 @@ import {
 // names a top-level const of the same name is shadowed by, or read `this`.
 const RUNTIME_ARGUMENTS_FILE = schemaFile(
   [
-    'export const counts = { getMax: 0, getMin: 0 };',
+    'export const counts = { getMax: 0, getMin: 0, getLabel: 0, getKind: 0, getList: 0, getWhen: 0 };',
     'const getMax = (): number => { counts.getMax++; return 3; };',
     'const getMin = (): number => { counts.getMin++; return 1; };',
+    "const getLabel = (): string => { counts.getLabel++; return 'translated'; };",
+    "const getKind = (): string => { counts.getKind++; return 'not a'; };",
+    'export const makeLabel = () => pvl.compile(pvl.string({ message: getLabel() }).min(2));',
+    "const kind = pvl.literal('a', { message: getKind() });",
+    'export const getKindSchema = () => pvl.compile(kind.optional());',
+    "const getList = (): string => { counts.getList++; return 'not a list'; };",
+    'const tags = pvl.array(pvl.string(), { message: getList() });',
+    'export const makeTags = () => pvl.compile(pvl.object({ tags }, { message: getList() }));',
+    "const getWhen = (): string => { counts.getWhen++; return 'not then'; };",
+    'const when = pvl.date({ message: getWhen() });',
+    'export const makeWhen = () =>',
+    '  pvl.compile(pvl.object({ when, tags: pvl.set(pvl.string(), { message: getWhen() }), error: pvl.instance(Error, { message: getWhen() }) }));',
     'const base = pvl.string().max(getMax());',
     'export const user = pvl.compile(base);',
     'export const getUser = () => pvl.compile(base.min(getMin()));',
@@ -48,6 +60,10 @@ type RuntimeArgumentsModule = {
   makeTag: () => Pick<Schema<unknown>, 'validate'>;
   makeTitle: (message: string) => Pick<Schema<unknown>, 'validate'>;
   makeCapped: (max: number) => Pick<Schema<unknown>, 'validate'>;
+  makeLabel: () => Pick<Schema<unknown>, 'validate'>;
+  getKindSchema: () => Pick<Schema<unknown>, 'validate'>;
+  makeTags: () => Pick<Schema<unknown>, 'validate'>;
+  makeWhen: () => Pick<Schema<unknown>, 'validate'>;
   Limits: new () => { schema: Pick<Schema<unknown>, 'validate'> };
 };
 
@@ -134,8 +150,7 @@ const describeBothWindows = (
   return result;
 };
 
-// A scanned file whose pvl.instance() class is a call, counted, and one an
-// export renames after the Schema is built.
+// A scanned file whose pvl.instance() class is a call, counted.
 const INSTANCE_CLASS_FILE = schemaFile(
   [
     'export class Point {}',
@@ -145,9 +160,6 @@ const INSTANCE_CLASS_FILE = schemaFile(
     '  return Point;',
     '};',
     'export const point = pvl.compile(pvl.instance(readClass()));',
-    'export const renamePoint = (): void => {',
-    "  Object.defineProperty(Point, 'name', { value: 'Moved' });",
-    '};',
   ].join('\n'),
 );
 
@@ -155,7 +167,27 @@ type InstanceClassModule = {
   Point: new () => object;
   classReads: number;
   point: Pick<Schema<unknown>, 'validate'>;
-  renamePoint: () => void;
+};
+
+// A scanned file whose object's { message } is written between its shape
+// and a Shape Method, each Runtime Argument logging its evaluation.
+const SHAPE_METHOD_FILE = schemaFile(
+  [
+    'export const evaluated: string[] = [];',
+    'const log = <T>(name: string, value: T): T => {',
+    '  evaluated.push(name);',
+    '  return value;',
+    '};',
+    'export const user = pvl.compile(',
+    "  pvl.object({ name: pvl.string().min(log('min', 1)) }, { message: log('message', 'not a user') })",
+    "    .extend({ age: pvl.number().max(log('max', 150)) }),",
+    ');',
+  ].join('\n'),
+);
+
+type ShapeMethodModule = {
+  evaluated: ReadonlyArray<string>;
+  user: Pick<Schema<unknown>, 'validate'>;
 };
 
 describe('runCompilation(): Runtime Arguments', () => {
@@ -177,10 +209,36 @@ describe('runCompilation(): Runtime Arguments', () => {
     for (const module of [interpreted, compiled]) {
       module.getUser();
       module.getUser();
+      module.makeLabel();
+      module.makeLabel();
+      module.getKindSchema();
+      module.getKindSchema();
+      module.makeTags();
+      module.makeTags();
+      module.makeWhen();
+      module.makeWhen();
     }
     expect(compiled.counts).toStrictEqual(interpreted.counts);
-    expect(compiled.counts).toStrictEqual({ getMax: 1, getMin: 2 });
-    for (const value of ['', 'a', 'ab', 'abc', 'abcd', 'abcde', 'abcdef', 1]) {
+    expect(compiled.counts).toStrictEqual({
+      getMax: 1,
+      getMin: 2,
+      getLabel: 2,
+      getKind: 1,
+      getList: 3,
+      getWhen: 5,
+    });
+    for (const value of [
+      '',
+      'a',
+      'ab',
+      'abc',
+      'abcd',
+      'abcde',
+      'abcdef',
+      1,
+      { tags: 1 },
+      { when: new Date(Number.NaN), tags: 1, error: 1 },
+    ]) {
       for (const [interpretedSchema, compiledSchema] of [
         [interpreted.user, compiled.user],
         [interpreted.getUser(), compiled.getUser()],
@@ -189,6 +247,10 @@ describe('runCompilation(): Runtime Arguments', () => {
         [interpreted.makeTitle('custom'), compiled.makeTitle('custom')],
         [interpreted.makeCapped(5), compiled.makeCapped(5)],
         [new interpreted.Limits().schema, new compiled.Limits().schema],
+        [interpreted.makeLabel(), compiled.makeLabel()],
+        [interpreted.getKindSchema(), compiled.getKindSchema()],
+        [interpreted.makeTags(), compiled.makeTags()],
+        [interpreted.makeWhen(), compiled.makeWhen()],
       ] as const) {
         expect(describeResult(compiledSchema.validate(value))).toStrictEqual(
           describeResult(interpretedSchema.validate(value)),
@@ -255,7 +317,7 @@ describe('runCompilation(): Runtime Arguments', () => {
     expect(compiled.tags.validate(undefined)).toStrictEqual({ value: ['a', 'b'] });
   });
 
-  it("reads a date Constraint's bound when it validates, and builds its message from the bound's toISOString() when it fails, as the interpreted path does", async () => {
+  it("reads a date Constraint's bound each time it validates, as the interpreted path does", async () => {
     const root = await createFixture({
       'pvlconfig.json': configJson({}),
       'src/schemas/dates.ts': DATE_BOUNDS_FILE,
@@ -271,11 +333,8 @@ describe('runCompilation(): Runtime Arguments', () => {
     });
     expect(describeBothWindows(compiled, interpreted, new Date(999))).toMatchObject({
       issues: [
-        {
-          code: 'TOO_SMALL',
-          message: 'Date must be greater than or equal to 1970-01-01T00:00:01.000Z',
-        },
-        { code: 'INVALID_VALUE', message: 'Date must be exactly 1970-01-01T00:00:02.000Z' },
+        { code: 'TOO_SMALL', message: 'Date is too early' },
+        { code: 'INVALID_VALUE', message: 'Date is not the expected date' },
       ],
     });
     interpreted.moveBounds();
@@ -285,13 +344,34 @@ describe('runCompilation(): Runtime Arguments', () => {
     });
     expect(describeBothWindows(compiled, interpreted, new Date(4001))).toMatchObject({
       issues: [
-        { code: 'TOO_BIG', message: 'Date must be less than or equal to 1970-01-01T00:00:04.000Z' },
-        { code: 'INVALID_VALUE', message: 'Date must be exactly 1970-01-01T00:00:04.000Z' },
+        { code: 'TOO_BIG', message: 'Date is too late' },
+        { code: 'INVALID_VALUE', message: 'Date is not the expected date' },
       ],
     });
   });
 
-  it("evaluates pvl.instance()'s class once, where it is written, and names it by its name when it fails, as the interpreted path does", async () => {
+  it("evaluates an object's { message } before the Shape Methods chained onto it, and keeps it, as the interpreted path does", async () => {
+    const root = await createFixture({
+      'pvlconfig.json': configJson({}),
+      'src/schemas/user.ts': SHAPE_METHOD_FILE,
+    });
+    await linkSchemaPackage(root);
+    const payload = await compileProject({ cwd: root });
+    const interpreted = (await import(path.join(root, 'src/schemas/user.ts'))) as ShapeMethodModule;
+    const compiled = (await import(path.join(root, '.pvl/schemas/user.ts'))) as ShapeMethodModule;
+
+    expect(payload.diagnostics).toEqual([]);
+    expect(compiled.evaluated).toStrictEqual(['min', 'message', 'max']);
+    expect(compiled.evaluated).toStrictEqual(interpreted.evaluated);
+    for (const value of ['x', { name: '', age: 200 }]) {
+      expect(describeResult(compiled.user.validate(value))).toStrictEqual(
+        describeResult(interpreted.user.validate(value)),
+      );
+    }
+    expect(compiled.user.validate('x').issues?.[0]?.message).toBe('not a user');
+  });
+
+  it("evaluates pvl.instance()'s class once, where it is written, as the interpreted path does", async () => {
     const root = await createFixture({
       'pvlconfig.json': configJson({}),
       'src/schemas/point.ts': INSTANCE_CLASS_FILE,
@@ -310,14 +390,6 @@ describe('runCompilation(): Runtime Arguments', () => {
     const instance = new compiled.Point();
     expect(compiled.point.validate(instance)).toStrictEqual({ value: instance });
     expect(compiled.classReads).toBe(1);
-    expect(describeResult(compiled.point.validate({}))).toStrictEqual(
-      describeResult(interpreted.point.validate({})),
-    );
-    interpreted.renamePoint();
-    compiled.renamePoint();
-    expect(describeResult(compiled.point.validate({}))).toMatchObject({
-      issues: [{ code: 'INVALID_TYPE', message: 'Expected instance of Moved' }],
-    });
     expect(describeResult(compiled.point.validate({}))).toStrictEqual(
       describeResult(interpreted.point.validate({})),
     );

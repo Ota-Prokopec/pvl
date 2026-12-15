@@ -1,0 +1,76 @@
+{
+  "stringSchema": {
+    "type": "Expected string",
+    "min": "String is too short",
+    "max": "String is too long",
+    "length": "String has the wrong length"
+  },
+  "numberSchema": {
+    "type": "Expected number",
+    "min": "Number is too small",
+    "max": "Number is too big",
+    "int": "Number must be an integer"
+  },
+  "booleanSchema": {
+    "type": "Expected boolean"
+  },
+  "bigintSchema": {
+    "type": "Expected bigint",
+    "min": "Bigint is too small",
+    "max": "Bigint is too big"
+  },
+  "literalSchema": {
+    "type": "Value does not match the literal"
+  },
+  "enumSchema": {
+    "type": "Value matches no enum option"
+  },
+  "objectSchema": {
+    "type": "Expected object",
+    "strict": "Unrecognized key"
+  },
+  "arraySchema": {
+    "type": "Expected array",
+    "min": "Array has too few elements",
+    "max": "Array has too many elements",
+    "length": "Array has the wrong length"
+  },
+  "unionSchema": {
+    "type": "Value matches no union member"
+  },
+  "symbolSchema": {
+    "type": "Expected symbol"
+  },
+  "neverSchema": {
+    "type": "Expected never"
+  },
+  "functionSchema": {
+    "type": "Expected function",
+    "min": "Function declares too few parameters",
+    "max": "Function declares too many parameters",
+    "length": "Function declares the wrong number of parameters"
+  },
+  "regexpSchema": {
+    "type": "Expected regexp"
+  },
+  "dateSchema": {
+    "type": "Expected date",
+    "invalidDate": "Invalid date",
+    "min": "Date is too early",
+    "max": "Date is too late",
+    "exact": "Date is not the expected date"
+  },
+  "instanceSchema": {
+    "type": "Expected an instance of the expected class"
+  },
+  "setSchema": {
+    "type": "Expected set"
+  },
+  "mapSchema": {
+    "type": "Expected map"
+  },
+  "common": {
+    "refine": "Invalid type",
+    "empty": "Invalid type"
+  }
+}

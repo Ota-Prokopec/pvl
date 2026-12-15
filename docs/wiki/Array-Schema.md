@@ -7,7 +7,7 @@ const tags = pvl.array(pvl.string().min(1)).max(5);
 
 tags.validate(['a', 'b']); // { value: ['a', 'b'] }
 tags.validate(['a', '', 42]); // { issues: [TOO_SMALL at [1], INVALID_TYPE at [2]] }
-tags.validate(['a', 'b', 'c', 'd', 'e', 'f']); // { issues: [TOO_BIG 'Array must contain at most 5 element(s)'] }
+tags.validate(['a', 'b', 'c', 'd', 'e', 'f']); // { issues: [TOO_BIG 'Array has too many elements'] }
 ```
 
 Every element is checked, even after an earlier one failed. The array's own Constraints run only once every element passed.
@@ -30,7 +30,7 @@ flowchart LR
 
 ## Interpreted
 
-`ArrayInterpretedSchema` holds the element Schema and exposes it as `element`. `_checkType` checks that the value is an array, then calls the element Schema's own `_validate` on every item, with the index added to the path. Each item runs the element's whole [pipeline](./Interpreted-Pipeline.md).
+`ArrayInterpretedSchema` holds the element Schema and exposes it as `element`. `_checkType` checks that the value is an array, reporting `INVALID_TYPE`, `"Expected array"`, or the `{ message }` passed to `pvl.array(element, { message })` ([ADR-0060](../adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)), which no element's Issue reads. Then it calls the element Schema's own `_validate` on every item, with the index added to the path. Each item runs the element's whole [pipeline](./Interpreted-Pipeline.md).
 
 ```mermaid
 flowchart TD
@@ -93,14 +93,14 @@ _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> 
         issues.push({ code: "INVALID_TYPE", message: "Expected string", path: [...path1, index1] });
       } else {
         if (element1.length < 1) {
-          issues.push({ code: "TOO_SMALL", message: "String must contain at least 1 character(s)", path: [...path1, index1] });
+          issues.push({ code: "TOO_SMALL", message: "String is too short", path: [...path1, index1] });
         }
       }
       output1.push(element1);
     }
     if (issues.length === issueCount1) {
       if (output1.length > 5) {
-        issues.push({ code: "TOO_BIG", message: "Array must contain at most 5 element(s)", path: path.length > 0 ? path : undefined });
+        issues.push({ code: "TOO_BIG", message: "Array has too many elements", path: path.length > 0 ? path : undefined });
       }
     }
     value = output1;
@@ -159,15 +159,15 @@ The array's own `_validate` never calls `element`: its checks are inlined in the
 
 ## Local Modifiers
 
-| Method                     | Issue code       | Default message                            | Interpreted passes when | Compiled fails when    |
-| -------------------------- | ---------------- | ------------------------------------------ | ----------------------- | ---------------------- |
-| `.min(n, { message }?)`    | `TOO_SMALL`      | `Array must contain at least n element(s)` | `value.length >= n`     | `output1.length < n`   |
-| `.max(n, { message }?)`    | `TOO_BIG`        | `Array must contain at most n element(s)`  | `value.length <= n`     | `output1.length > n`   |
-| `.length(n, { message }?)` | `INVALID_LENGTH` | `Array must contain exactly n element(s)`  | `value.length === n`    | `output1.length !== n` |
+| Method                     | Issue code       | Default message               | Interpreted passes when | Compiled fails when    |
+| -------------------------- | ---------------- | ----------------------------- | ----------------------- | ---------------------- |
+| `.min(n, { message }?)`    | `TOO_SMALL`      | `Array has too few elements`  | `value.length >= n`     | `output1.length < n`   |
+| `.max(n, { message }?)`    | `TOO_BIG`        | `Array has too many elements` | `value.length <= n`     | `output1.length > n`   |
+| `.length(n, { message }?)` | `INVALID_LENGTH` | `Array has the wrong length`  | `value.length === n`    | `output1.length !== n` |
 
 ## Source
 
-- [`arrayInterpretedSchema.ts`](../../packages/schema/src/schemas/arrayInterpretedSchema.ts): `ArrayInterpretedSchema`, `ARRAY_SCHEMA_ISSUE_MESSAGE`
+- [`arrayInterpretedSchema.ts`](../../packages/schema/src/schemas/arrayInterpretedSchema.ts): `ArrayInterpretedSchema`
 - [`schemas/arraySchema.ts`](../../packages/compiler/src/schemas/arraySchema.ts): `ArraySchema`
 - [`emitters/arraySchemaEmitter.ts`](../../packages/compiler/src/emitters/arraySchemaEmitter.ts): `ArraySchemaEmitter`
 - [`emitters/utils/elements.ts`](../../packages/compiler/src/emitters/utils/elements.ts): `emitElementLoop` and `emitElementProperties`, shared with the [Set](./Set-Schema.md) and the [Map](./Map-Schema.md)

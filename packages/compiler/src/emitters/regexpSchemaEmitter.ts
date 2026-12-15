@@ -1,6 +1,6 @@
 // The code a `RegexpSchema` compiles to: its slot check alone, as it has no
 // Constraint and no Local Modifier, only the Shared Modifiers it inherits.
-import { REGEXP_SCHEMA_ISSUE_MESSAGE } from '@pcvl/schema';
+import { DEFAULT_MESSAGES } from '@pcvl/schema';
 import { ChainableSchemaEmitter } from './chainableSchemaEmitter.js';
 import type { EmittedCheck } from './types/emittedText.js';
 import { emitSlotCheck } from './utils/emittedText.js';
@@ -23,6 +23,7 @@ export class RegexpSchemaEmitter extends ChainableSchemaEmitter {
    * `RegexpInterpretedSchema`'s `isRegexp` checks.
    */
   public static _emitBaseCheck({
+    schema,
     target: { value, issuePath },
     scope,
   }: EmitBaseCheckArgs): EmittedCheck {
@@ -31,7 +32,8 @@ export class RegexpSchemaEmitter extends ChainableSchemaEmitter {
       localType: 'string',
       probe: js`Reflect.get(RegExp.prototype, "source", ${value})`,
       slot: '[[OriginalSource]]',
-      message: REGEXP_SCHEMA_ISSUE_MESSAGE._checkType(),
+      options: schema.factoryOptions,
+      defaultMessage: DEFAULT_MESSAGES.regexpSchema.type,
       issuePath,
     });
   }

@@ -10,7 +10,7 @@ id.validate(7); // { value: 7 }
 id.validate(true); // { issues: [INVALID_UNION 'Value matches no union member', INVALID_TYPE 'Expected string', INVALID_TYPE 'Expected number'] }
 ```
 
-When no member accepts, it reports one `INVALID_UNION` Issue followed by every member's own Issues, in member order. There is no shortcut on a shared key (a "discriminated union") yet.
+When no member accepts, it reports one `INVALID_UNION` Issue followed by every member's own Issues, in member order. A `{ message }` passed to `pvl.union(members, { message })` replaces only the `INVALID_UNION` message: the members' Issues still follow it with their own ([ADR-0060](../adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)). There is no shortcut on a shared key (a "discriminated union") yet.
 
 **A union isn't compiled yet.** Its interpreted version works fully; the compiler rejects it. See [Compiled](#compiled) below.
 
@@ -49,7 +49,7 @@ As the first accepting member wins, the member's own output is the union's: `pvl
 
 ## Compiled
 
-The compiler reads a union, but has no Emitter for it. `readSchema` maps `pvl.union` to `UnionSchema`, which reads its members like any other composite, and whose `emitter` is left `undefined`. `findUncompilableDiagnostics` reports that as `UNSUPPORTED_SCHEMA`, and since any error stops the run, **nothing is written** for any file.
+The compiler reads a union, but has no Emitter for it. `readSchema` maps `pvl.union` to `UnionSchema`, which reads its members like any other composite, and its `{ message }` as the other factories' are, and whose `emitter` is left `undefined`. `findUncompilableDiagnostics` reports that as `UNSUPPORTED_SCHEMA`, and since any error stops the run, **nothing is written** for any file.
 
 ```mermaid
 flowchart TD
@@ -83,7 +83,7 @@ None.
 
 ## Source
 
-- [`unionInterpretedSchema.ts`](../../packages/schema/src/schemas/unionInterpretedSchema.ts): `UnionInterpretedSchema`, `UNION_SCHEMA_ISSUE_MESSAGE`
+- [`unionInterpretedSchema.ts`](../../packages/schema/src/schemas/unionInterpretedSchema.ts): `UnionInterpretedSchema`
 - [`schemas/unionSchema.ts`](../../packages/compiler/src/schemas/unionSchema.ts): `UnionSchema`
 - [`schemas/schema.ts`](../../packages/compiler/src/schemas/schema.ts): `findUncompilableDiagnostics`
 

@@ -1,24 +1,10 @@
+import { DEFAULT_MESSAGES } from '../consts.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
 import type { CheckOptions, InterpretedSchemaKind, UnknownFunction } from '../types.js';
 import { constraintIssues } from '../utils.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
-
-/**
- * The default message of every Issue `FunctionInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
- *
- * @internal
- */
-export const FUNCTION_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (): string => 'Expected function',
-  min: (minCount: number): string => `Function must declare at least ${minCount} parameter(s)`,
-  max: (maxCount: number): string => `Function must declare at most ${maxCount} parameter(s)`,
-  length: (exactCount: number): string =>
-    `Function must declare exactly ${exactCount} parameter(s)`,
-} as const;
 
 interface FunctionInterpretedSchemaKind extends InterpretedSchemaKind<
   FunctionInterpretedSchema<unknown, unknown>
@@ -56,8 +42,8 @@ export class FunctionInterpretedSchema<
   declare readonly '~kind': FunctionInterpretedSchemaKind;
 
   /** @internal */
-  constructor() {
-    super();
+  constructor(options?: CheckOptions) {
+    super(options);
   }
 
   /**
@@ -82,7 +68,7 @@ export class FunctionInterpretedSchema<
           : constraintIssues(
               ISSUE_CODE.TOO_SMALL,
               path,
-              options?.message ?? FUNCTION_SCHEMA_ISSUE_MESSAGE.min(minCount),
+              options?.message ?? DEFAULT_MESSAGES.functionSchema.min,
             );
       },
     });
@@ -109,7 +95,7 @@ export class FunctionInterpretedSchema<
           : constraintIssues(
               ISSUE_CODE.TOO_BIG,
               path,
-              options?.message ?? FUNCTION_SCHEMA_ISSUE_MESSAGE.max(maxCount),
+              options?.message ?? DEFAULT_MESSAGES.functionSchema.max,
             );
       },
     });
@@ -137,7 +123,7 @@ export class FunctionInterpretedSchema<
           : constraintIssues(
               ISSUE_CODE.INVALID_LENGTH,
               path,
-              options?.message ?? FUNCTION_SCHEMA_ISSUE_MESSAGE.length(exactCount),
+              options?.message ?? DEFAULT_MESSAGES.functionSchema.length,
             );
       },
     });
@@ -148,7 +134,11 @@ export class FunctionInterpretedSchema<
     if (typeof value !== 'function') {
       return {
         issues: [
-          new Issue(ISSUE_CODE.INVALID_TYPE, path, FUNCTION_SCHEMA_ISSUE_MESSAGE._checkType()),
+          new Issue(
+            ISSUE_CODE.INVALID_TYPE,
+            path,
+            this._pickBaseCheckMessage(DEFAULT_MESSAGES.functionSchema.type),
+          ),
         ],
       };
     }

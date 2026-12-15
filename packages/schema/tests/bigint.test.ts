@@ -4,6 +4,24 @@ import { pvl } from '../src/index.js';
 import { assertSuccess, issueCodes } from './helpers.js';
 
 describe('pvl.bigint()', () => {
+  describe('{ message }', () => {
+    it("replaces the type check's message and keeps its code", () => {
+      expect(pvl.bigint({ message: 'not a bigint' }).validate(1).issues).toMatchObject([
+        { code: 'INVALID_TYPE', message: 'not a bigint' },
+      ]);
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.bigint({ message: '' }).validate(1).issues?.[0]?.message).toBe('Invalid type');
+    });
+
+    it("leaves a Constraint's message alone", () => {
+      const schema = pvl.bigint({ message: 'not a bigint' }).min(2n, { message: 'small' }).max(3n);
+      expect(schema.validate(1n).issues?.[0]?.message).toBe('small');
+      expect(schema.validate(4n).issues?.[0]?.message).toBe('Bigint is too big');
+    });
+  });
+
   it('accepts a bigint', () => {
     const result = pvl.bigint().validate(42n);
     assertSuccess(result);
@@ -19,6 +37,13 @@ describe('pvl.bigint()', () => {
     const result = pvl.bigint().validate('x');
     expect(result.issues?.[0]?.message).toBeTypeOf('string');
     expect(result.issues?.[0]?.path).toBeUndefined();
+  });
+
+  it.each([
+    ['.min()', pvl.bigint().min(3n), 2n, 'Bigint is too small'],
+    ['.max()', pvl.bigint().max(3n), 4n, 'Bigint is too big'],
+  ])('reports a default %s message naming no configured value', (_, schema, input, message) => {
+    expect(schema.validate(input).issues?.[0]?.message).toBe(message);
   });
 
   describe('.min()', () => {

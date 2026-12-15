@@ -8,7 +8,7 @@ const SYSTEM_ROLE = { ADMIN: 'ADMIN', USER: 'USER' } as const;
 const role = pvl.enum(SYSTEM_ROLE); // the same as pvl.enum(['ADMIN', 'USER'])
 
 role.validate('ADMIN'); // { value: 'ADMIN' }
-role.validate('GUEST'); // { issues: [{ code: 'INVALID_VALUE', message: 'Expected one of "ADMIN", "USER"' }] }
+role.validate('GUEST'); // { issues: [{ code: 'INVALID_VALUE', message: 'Value matches no enum option' }] }
 ```
 
 [`.coerce()`](./Coerce.md) does nothing on an enum: its members can mix strings and numbers, so there is no single type to convert to.
@@ -31,7 +31,7 @@ flowchart LR
 
 `EnumInterpretedSchema`'s constructor turns the source into a `Set` of members once (`Object.values` of an object, or the array itself). Its own part of the [interpreted pipeline](./Interpreted-Pipeline.md):
 
-- **`_checkType`**: `!this.members.has(value)` reports `INVALID_VALUE`, `Expected one of <every member>`.
+- **`_checkType`**: `!this.members.has(value)` reports `INVALID_VALUE`, `Value matches no enum option`; a `{ message }` passed to the factory after the source replaces that message and keeps the code ([ADR-0060](../adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)).
 
 ```mermaid
 flowchart TD
@@ -39,7 +39,7 @@ flowchart TD
     V["_validate(value, path)"] --> PRE["pre-modifiers: .optional() .nullable()<br/>(.coerce() is the identity)"]
     PRE --> TC{"_checkType:<br/>members.has(value)?"}
     SET -.-> TC
-    TC -- no --> F["return { issues: [INVALID_VALUE 'Expected one of …'] }"]
+    TC -- no --> F["return { issues: [INVALID_VALUE 'Value matches no enum option'] }"]
     TC -- yes --> POST["post-modifiers: .refine(), .transform()"]
     POST --> RV["{ value } or { issues }"]
 ```
@@ -48,7 +48,7 @@ flowchart TD
 
 ### What the compiler does
 
-The source is the factory's argument, so it must be read statically: an array or object literal written in place, or a top-level `const` of the same file holding one (`as const` included). `EnumSchema.readFactoryArgument` reads the members, and `EnumSchemaEmitter` writes one `!==` per member.
+The source is the factory's argument, so it must be read statically: an array or object literal written in place, or a top-level `const` of the same file holding one (`as const` included). `EnumSchema.readFactoryArgument` reads the members, and `EnumSchemaEmitter` writes one `!==` per member. The `{ message }` after the source is read as a method's options are: a literal written in place is baked into the check, anything else is a [Runtime Argument](./Concepts.md#runtime-argument).
 
 ```mermaid
 flowchart TD
@@ -70,7 +70,7 @@ flowchart TD
 _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
   const issues: PvlIssue[] = [];
   if (value !== "ADMIN" && value !== "USER") {
-    issues.push({ code: "INVALID_VALUE", message: "Expected one of \"ADMIN\", \"USER\"", path: path.length > 0 ? path : undefined });
+    issues.push({ code: "INVALID_VALUE", message: "Value matches no enum option", path: path.length > 0 ? path : undefined });
   }
   return issues.length > 0 ? { issues } : { value };
 }
@@ -91,7 +91,7 @@ None.
 
 ## Source
 
-- [`enumInterpretedSchema.ts`](../../packages/schema/src/schemas/enumInterpretedSchema.ts): `EnumInterpretedSchema`, `ENUM_SCHEMA_ISSUE_MESSAGE`
+- [`enumInterpretedSchema.ts`](../../packages/schema/src/schemas/enumInterpretedSchema.ts): `EnumInterpretedSchema`
 - [`schemas/enumSchema.ts`](../../packages/compiler/src/schemas/enumSchema.ts): `EnumSchema`
 - [`emitters/enumSchemaEmitter.ts`](../../packages/compiler/src/emitters/enumSchemaEmitter.ts): `EnumSchemaEmitter`
 

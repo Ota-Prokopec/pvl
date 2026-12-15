@@ -54,7 +54,7 @@ Stripping, `.strict()` and `.passthrough()` each remove the other's step, found 
 
 ### Running it
 
-`_checkType` checks that the value is a plain object, reading its prototype once, then calls every field's own `_validate` with the field's key added to the path. Each field runs its whole [pipeline](./Interpreted-Pipeline.md) there: its pre-modifiers, its type check, its post-modifiers.
+`_checkType` checks that the value is a plain object, reading its prototype once, reporting `INVALID_TYPE`, `"Expected object"`, or the `{ message }` passed to `pvl.object(shape, { message })` ([ADR-0060](../adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)), which no field's or `.strict()`'s Issue reads. Then it calls every field's own `_validate` with the field's key added to the path. Each field runs its whole [pipeline](./Interpreted-Pipeline.md) there: its pre-modifiers, its type check, its post-modifiers.
 
 ```mermaid
 flowchart TD
@@ -149,7 +149,7 @@ _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> 
     if (issues.length === issueCountBeforeValueChildrenValidation) {
       for (const key of Object.keys(input1)) {
         if (key !== "email" && key !== "age") {
-          issues.push({ code: "UNRECOGNIZED_KEY", message: `Unrecognized key "${key}"`, path: [...path1, key] });
+          issues.push({ code: "UNRECOGNIZED_KEY", message: "Unrecognized key", path: [...path1, key] });
         }
       }
     }
@@ -239,6 +239,7 @@ const admin = user.extend({ id: pvl.number(), role: pvl.literal('admin') }); // 
 const strictAdmin = admin.strict(); // reports keys `admin`'s shape doesn't declare
 ```
 
+- The new schema keeps the `{ message }` passed to `pvl.object(shape, { message })`.
 - `.extend()` adds fields; a key it declares again takes the new schema and keeps its place, so the field order, the Issue order and the output's keys stay.
 - `.omit()` and `.pick()` take `{ key: true }` and read the mask's keys only. A key the shape doesn't declare is a type error, and throws a `TypeError` naming the key and the method.
 - They come first: once anything else is chained, a Modifier, `.strict()`, `.passthrough()` or `.standalone()`, they are gone, from the type and the schema alike, so `user.strict().extend(…)` is a type error and throws "is not a function". `pvl.object()` hands back a `ShapeableInterpretedObjectSchema`, whose `_clone` copies every later call onto `ObjectInterpretedSchema.prototype`.
@@ -261,14 +262,14 @@ The compiler applies them to the shape it reads, so a derived schema compiles to
 
 ## Local Modifiers
 
-| Method                  | Issue code         | Default message            | What it does                                     |
-| ----------------------- | ------------------ | -------------------------- | ------------------------------------------------ |
-| `.strict({ message }?)` | `UNRECOGNIZED_KEY` | `Unrecognized key "<key>"` | Reports each undeclared key, at `[...path, key]` |
-| `.passthrough()`        | none               | none                       | Keeps undeclared keys on the output              |
+| Method                  | Issue code         | Default message    | What it does                                     |
+| ----------------------- | ------------------ | ------------------ | ------------------------------------------------ |
+| `.strict({ message }?)` | `UNRECOGNIZED_KEY` | `Unrecognized key` | Reports each undeclared key, at `[...path, key]` |
+| `.passthrough()`        | none               | none               | Keeps undeclared keys on the output              |
 
 ## Source
 
-- [`objectInterpretedSchema.ts`](../../packages/schema/src/schemas/objectInterpretedSchema.ts): `ObjectInterpretedSchema`, the unknown-key modifiers, `OBJECT_SCHEMA_ISSUE_MESSAGE`
+- [`objectInterpretedSchema.ts`](../../packages/schema/src/schemas/objectInterpretedSchema.ts): `ObjectInterpretedSchema`, the unknown-key modifiers
 - [`shapeableInterpretedObjectSchema.ts`](../../packages/schema/src/schemas/shapeableInterpretedObjectSchema.ts): `ShapeableInterpretedObjectSchema`, the Shape Methods
 - [`schemas/objectSchema.ts`](../../packages/compiler/src/schemas/objectSchema.ts): `ObjectSchema`
 - [`emitters/objectSchemaEmitter.ts`](../../packages/compiler/src/emitters/objectSchemaEmitter.ts): `ObjectSchemaEmitter`

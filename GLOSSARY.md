@@ -33,7 +33,7 @@ The `pvl` object `@pcvl/schema` exports, which every Pvl Schema is built from: i
 _Avoid_: pvl namespace, Schema builder, factory object.
 
 **Pvl Factory**:
-A method of the Pvl Object that builds a Pvl Schema of one schema type, such as `pvl.string`, `pvl.object` or `pvl.enum`. A Pvl Factory takes no options, only its schema type's own argument, such as an object's shape ([ADR-0019](./docs/adr/0019-factories-take-no-options.md)). In code, `PvlFactoryName` (`packages/schema/src/types.ts`) names each one; in `@pcvl/compiler`, each has its own `Schema` subclass ([ADR-0026](./docs/adr/0026-the-compiler-reads-each-factory-into-its-own-schema-subclass.md)).
+A method of the Pvl Object that builds a Pvl Schema of one schema type, such as `pvl.string`, `pvl.object` or `pvl.enum`. A Pvl Factory takes its schema type's own argument, such as an object's shape, then, every one but `pvl.any()`, optional Check Options whose `message` replaces its own check's Default Message ([ADR-0060](./docs/adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)). In code, `PvlFactoryName` (`packages/schema/src/types.ts`) names each one; in `@pcvl/compiler`, each has its own `Schema` subclass ([ADR-0026](./docs/adr/0026-the-compiler-reads-each-factory-into-its-own-schema-subclass.md)).
 _Avoid_: Schema constructor, builder, creator.
 
 **Pvl Schema**:
@@ -41,8 +41,12 @@ A Schema built from the Pvl Object: one Pvl Factory call and every method chaine
 _Avoid_: Factory Schema, built Schema.
 
 **Issue**:
-A single reported failure produced when a value doesn't satisfy a Schema.
+A single reported failure produced when a value doesn't satisfy a Schema: its `code`, `message` and `path`. Its message is the Default Message, or the `{ message }` passed to the Pvl Factory or Modifier whose check reported it ([ADR-0060](./docs/adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)).
 _Avoid_: Error, Violation.
+
+**Default Message**:
+The message an Issue carries when no custom `{ message }` replaces it: a fixed text naming no configured value, such as "String is too short" ([ADR-0058](./docs/adr/0058-default-messages-name-no-configured-value-and-compile-to-plain-literals.md)). Every one is written once, in `@pcvl/schema`'s internal `src/defaultMessages.json`, keyed by Schema and then by the method that reports the Issue (`type` for the Schema's own check), with a `common` section for `.refine()`'s default and the fallback for an empty custom message. In code, `DEFAULT_MESSAGES`, which the Interpreted Schemas report and `@pcvl/compiler` writes into a Compiled Schema as literals.
+_Avoid_: Default error, fallback message (except for `common.empty`), error map.
 
 **Result**:
 The outcome of validating a value against a Schema: either the accepted value (possibly transformed) or the list of Issues that failed it. The term is the name of the type `@pcvl/schema`'s validation call returns, and the one used by the [Standard Schema](./docs/specification/standard-schema.md) specification the package conforms to.
@@ -73,7 +77,7 @@ An extra, user-supplied predicate attached to a Schema that a value must satisfy
 _Avoid_: Custom validator, constraint.
 
 **Check Options**:
-The options a check takes as its last argument, a check being any step that reports an Issue of its own: a Constraint, a Refinement or `object`'s `.strict()` ([ADR-0019](./docs/adr/0019-factories-take-no-options.md)). Today they hold only `message`, which replaces the check's default message, so they are the Issue's editable part (`IssueEditableProps`), but they are named after the check that takes them, not after the Issue. In code, `CheckOptions` (`packages/schema/src/types.ts`). A Compiled Schema's constructor types Check Options passed as a Runtime Argument with `CHECK_OPTIONS_TYPE_STRING` (`src/emitters/consts/checkOptions.ts`), which `tests/check-options-type.test.ts` type-checks against `CheckOptions`.
+The options a check takes as its last argument, a check being any step that reports an Issue of its own: a Pvl Factory's own check, a Constraint, a Refinement or `object`'s `.strict()` ([ADR-0060](./docs/adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)). Today they hold only `message`, which replaces the check's default message, so they are the Issue's editable part (`IssueEditableProps`), but they are named after the check that takes them, not after the Issue. In code, `CheckOptions` (`packages/schema/src/types.ts`). A Compiled Schema's constructor types Check Options passed as a Runtime Argument with `CHECK_OPTIONS_TYPE_STRING` (`src/emitters/consts/checkOptions.ts`), which `tests/check-options-type.test.ts` type-checks against `CheckOptions`.
 _Avoid_: Issue options, Modifier options.
 
 **Coercion**:
@@ -115,7 +119,7 @@ The artifact `@pcvl/compiler` produces for a Marked-to-Compile Schema: a plain P
 _Avoid_: Compiled Validator, Runtime validator.
 
 **Runtime Argument**:
-A method's argument in a Marked-to-Compile Schema that isn't a literal written in place, such as a `const`, a parameter, a `let`, an import or a call: `maxLength` in `(maxLength: number) => pvl.compile(pvl.string().max(maxLength))`. The Compiled Schema evaluates it once, where it is written, as the interpreted path does, builds any default message naming it once, and its checks read the stored values. Only a method's arguments can be one, and of a factory's only the class `pvl.instance(Class)` is passed, which is always one, as a class is never a literal. In code, `RuntimeArgument` in `src/runtimeArgument/runtimeArgument.ts`; one written in a `const` the call follows is hoisted into a `const pvlArg<n>` in the mirror by `HoistedArguments` (`src/runtimeArgument/hoistedArguments.ts`). A function passed to `.refine()` or `.transform()` is always one, which the Compiled Schema calls rather than inlining it ([ADR-0035](./docs/adr/0035-modifiers-compile-to-calls-to-the-users-own-functions-typed-at-their-place-in-the-chain.md)). One written in an Imported Schema's file is an error, as it can't be evaluated where the Schema is compiled ([ADR-0043](./docs/adr/0043-the-compiler-follows-a-const-into-another-file-and-a-runtime-argument-there-is-an-error.md)). See [ADR-0030](./docs/adr/0030-a-method-argument-the-compiler-cant-read-is-a-runtime-argument-evaluated-once-where-it-is-written.md) and [compilation.md](./docs/specification/compiler/compilation.md#runtime-arguments).
+A method's argument in a Marked-to-Compile Schema that isn't a literal written in place, such as a `const`, a parameter, a `let`, an import or a call: `maxLength` in `(maxLength: number) => pvl.compile(pvl.string().max(maxLength))`. The Compiled Schema evaluates it once, where it is written, as the interpreted path does, and its checks read the stored values. Only a method's arguments can be one, and a Pvl Factory's trailing Check Options ([ADR-0060](./docs/adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)) and the class `pvl.instance(Class)` is passed, which is always one, as a class is never a literal; a factory's other arguments are read statically. In code, `RuntimeArgument` in `src/runtimeArgument/runtimeArgument.ts`; one written in a `const` the call follows is hoisted into a `const pvlArg<n>` in the mirror by `HoistedArguments` (`src/runtimeArgument/hoistedArguments.ts`). A function passed to `.refine()` or `.transform()` is always one, which the Compiled Schema calls rather than inlining it ([ADR-0035](./docs/adr/0035-modifiers-compile-to-calls-to-the-users-own-functions-typed-at-their-place-in-the-chain.md)). One written in an Imported Schema's file is an error, as it can't be evaluated where the Schema is compiled ([ADR-0043](./docs/adr/0043-the-compiler-follows-a-const-into-another-file-and-a-runtime-argument-there-is-an-error.md)). See [ADR-0030](./docs/adr/0030-a-method-argument-the-compiler-cant-read-is-a-runtime-argument-evaluated-once-where-it-is-written.md) and [compilation.md](./docs/specification/compiler/compilation.md#runtime-arguments).
 _Avoid_: Dynamic argument, captured argument, snapshot argument.
 
 **Imported Schema**:
@@ -156,6 +160,12 @@ _Avoid_: Root, base directory, project directory.
 **Diagnostic**:
 One problem a compiler run reports: a stable public code, a severity (`ERROR` stops anything being written; `WARNING` doesn't, unless the run is strict), a message and, where there is one, the file. Distinct from an Issue, which is a validation failure at runtime. See [configuration-and-cli.md](./docs/specification/compiler/configuration-and-cli.md#diagnostics).
 _Avoid_: Compiler error (a warning is a Diagnostic too).
+
+### React Hook Form adapter
+
+**Pvl Resolver**:
+The React Hook Form resolver `@pcvl/react-hook-form-adapter` exports, `pvlResolver(schema, options?)`: it validates a form synchronously with a Schema, Interpreted or Compiled, and maps each Issue onto a field error, its `IssueCode` as the error's `type` and an Issue about no single field onto `errors.root` ([ADR-0059](./docs/adr/0059-the-react-hook-form-adapter-has-its-own-synchronous-resolver-mapping-each-issue-to-a-field-error.md)).
+_Avoid_: Standard Schema resolver (`@hookform/resolvers`' generic one, which is asynchronous and drops the `code`), validator, adapter (for the resolver itself).
 
 ### Imports
 

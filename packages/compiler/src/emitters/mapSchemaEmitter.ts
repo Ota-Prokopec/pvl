@@ -2,7 +2,7 @@
 // and the composite parts of a compiled Map, at the root or nested in another
 // Schema: its entries read into an array, then one loop over them, with the
 // key's and the value's checks inlined into it.
-import { MAP_SCHEMA_ISSUE_MESSAGE } from '@pcvl/schema';
+import { DEFAULT_MESSAGES } from '@pcvl/schema';
 import { ChainableSchemaEmitter } from './chainableSchemaEmitter.js';
 import type { EmittedCheck } from './types/emittedText.js';
 import type {
@@ -39,6 +39,7 @@ export class MapSchemaEmitter extends ChainableSchemaEmitter {
    * `isMap` checks.
    */
   public static _emitBaseCheck({
+    schema,
     target: { value, issuePath },
     scope,
   }: EmitBaseCheckArgs): EmittedCheck {
@@ -47,7 +48,8 @@ export class MapSchemaEmitter extends ChainableSchemaEmitter {
       localType: 'boolean',
       probe: js`Map.prototype.has.call(${value}, undefined)`,
       slot: '[[MapData]]',
-      message: MAP_SCHEMA_ISSUE_MESSAGE._checkType(),
+      options: schema.factoryOptions,
+      defaultMessage: DEFAULT_MESSAGES.mapSchema.type,
       issuePath,
     });
   }

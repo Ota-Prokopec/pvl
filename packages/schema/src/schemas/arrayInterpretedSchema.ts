@@ -1,3 +1,4 @@
+import { DEFAULT_MESSAGES } from '../consts.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
@@ -23,20 +24,6 @@ import type { Schema, StandaloneMarker } from './schema.js';
 export type StandaloneElement<ItemSchema> = ItemSchema extends StandaloneMarker
   ? ItemSchema
   : undefined;
-
-/**
- * The default message of every Issue `ArrayInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema as a literal.
- *
- * @internal
- */
-export const ARRAY_SCHEMA_ISSUE_MESSAGE = {
-  _checkType: (): string => 'Expected array',
-  min: (minLength: number): string => `Array must contain at least ${minLength} element(s)`,
-  max: (maxLength: number): string => `Array must contain at most ${maxLength} element(s)`,
-  length: (exactLength: number): string => `Array must contain exactly ${exactLength} element(s)`,
-} as const;
 
 interface ArrayInterpretedSchemaKind<
   ItemSchema extends Schema<unknown, unknown>,
@@ -85,8 +72,8 @@ export class ArrayInterpretedSchema<
   private readonly itemSchema: ItemSchema;
 
   /** @internal */
-  constructor(itemSchema: ItemSchema) {
-    super();
+  constructor(itemSchema: ItemSchema, options?: CheckOptions) {
+    super(options);
     this.itemSchema = itemSchema;
   }
 
@@ -149,7 +136,7 @@ export class ArrayInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.TOO_SMALL,
                   path,
-                  options?.message ?? ARRAY_SCHEMA_ISSUE_MESSAGE.min(minLength),
+                  options?.message ?? DEFAULT_MESSAGES.arraySchema.min,
                 ),
               ],
             };
@@ -179,7 +166,7 @@ export class ArrayInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.TOO_BIG,
                   path,
-                  options?.message ?? ARRAY_SCHEMA_ISSUE_MESSAGE.max(maxLength),
+                  options?.message ?? DEFAULT_MESSAGES.arraySchema.max,
                 ),
               ],
             };
@@ -210,7 +197,7 @@ export class ArrayInterpretedSchema<
                 new Issue(
                   ISSUE_CODE.INVALID_LENGTH,
                   path,
-                  options?.message ?? ARRAY_SCHEMA_ISSUE_MESSAGE.length(exactLength),
+                  options?.message ?? DEFAULT_MESSAGES.arraySchema.length,
                 ),
               ],
             };
@@ -222,7 +209,13 @@ export class ArrayInterpretedSchema<
   _checkType(array: unknown, path: ReadonlyArray<PropertyKey>): Result<Output> {
     if (!Array.isArray(array)) {
       return {
-        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, ARRAY_SCHEMA_ISSUE_MESSAGE._checkType())],
+        issues: [
+          new Issue(
+            ISSUE_CODE.INVALID_TYPE,
+            path,
+            this._pickBaseCheckMessage(DEFAULT_MESSAGES.arraySchema.type),
+          ),
+        ],
       };
     }
 

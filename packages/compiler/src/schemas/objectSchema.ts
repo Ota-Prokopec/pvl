@@ -32,6 +32,8 @@ export class ObjectSchema extends Schema {
 
   public static override readonly emitter = ObjectSchemaEmitter;
 
+  public static override readonly factoryOptionsPosition = 1;
+
   /** Its fields, in shape order. */
   public readonly shape: ReadonlyArray<ObjectField>;
 
@@ -58,11 +60,14 @@ export class ObjectSchema extends Schema {
    */
   public static readFactoryArgument(
     link: PvlFactoryCall,
-    { readNested, shapeMethods }: ReadFactoryArgs,
+    { readNested, readFactoryOptions, shapeMethods }: ReadFactoryArgs,
   ): (options: SchemaOptions) => ObjectSchema {
+    const fields = GenericAst.readObject(PvlAst.readArgument(link), readNested, link.followed);
+    // Its `{ message }` is written between its shape and its Shape Methods.
+    readFactoryOptions();
     const fieldSchemaByKey = shapeMethods.reduce(
-      (fields, shapeMethod) => ObjectSchema.foldShapeMethod(fields, shapeMethod, readNested),
-      GenericAst.readObject(PvlAst.readArgument(link), readNested, link.followed),
+      (folded, shapeMethod) => ObjectSchema.foldShapeMethod(folded, shapeMethod, readNested),
+      fields,
     );
     const shape = Object.entries(fieldSchemaByKey).map(([key, schema]) => ({ key, schema }));
     return (options: SchemaOptions): ObjectSchema => new ObjectSchema({ ...options, shape });

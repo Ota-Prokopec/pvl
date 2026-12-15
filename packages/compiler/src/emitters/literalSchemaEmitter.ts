@@ -3,7 +3,7 @@
 // converts as the primitive of its value does.
 import {
   ISSUE_CODE,
-  LITERAL_SCHEMA_ISSUE_MESSAGE,
+  DEFAULT_MESSAGES,
   type LiteralInterpretedSchema,
   type PossibleLiteralValue,
 } from '@pcvl/schema';
@@ -66,11 +66,12 @@ export class LiteralSchemaEmitter extends ChainableSchemaEmitter {
    */
   public static _emitBaseCheck({
     target: { value, issuePath },
-    schema: { value: literalValue },
+    schema,
   }: EmitBaseCheckArgs<LiteralSchema>): EmittedCheck {
     return emitTypeCheck({
-      failsWhen: js`!Object.is(${value}, ${emitLiteral(literalValue)})`,
-      message: LITERAL_SCHEMA_ISSUE_MESSAGE._checkType(literalValue),
+      failsWhen: js`!Object.is(${value}, ${emitLiteral(schema.value)})`,
+      options: schema.factoryOptions,
+      defaultMessage: DEFAULT_MESSAGES.literalSchema.type,
       issuePath,
       issueCode: ISSUE_CODE.INVALID_VALUE,
     });

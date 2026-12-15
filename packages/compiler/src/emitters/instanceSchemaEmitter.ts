@@ -1,16 +1,14 @@
 // The code an `InstanceSchema` compiles to: its `instanceof` check against
 // its class, a Runtime Argument the Compiled Schema's constructor takes, as
-// it has no Constraint and no Local Modifier. The class is never a literal,
-// so its failure message is built from the class's `name` when the Issue is
-// reported, as the interpreted path builds it.
-import { INSTANCE_SCHEMA_ISSUE_MESSAGE, ISSUE_CODE } from '@pcvl/schema';
+// it has no Constraint and no Local Modifier.
+import { DEFAULT_MESSAGES } from '@pcvl/schema';
 import { ChainableSchemaEmitter } from './chainableSchemaEmitter.js';
+import { CHECK_OPTIONS_TYPE_STRING } from './consts/checkOptions.js';
 import type { EmittedCheck } from './types/emittedText.js';
 import type { SpellTypesArgs } from './types/hookArgs.js';
-import { emitCheck } from './utils/emittedText.js';
+import { emitTypeCheck } from './utils/emittedText.js';
 import { js } from './utils/js.js';
 import type { EmitBaseCheckArgs } from './schemaEmitter.js';
-import { emitConstraintIssue, emitMessageAroundValue } from '../issue/utils.js';
 import type { RuntimeArgument } from '../runtimeArgument/runtimeArgument.js';
 import type { InstanceSchema } from '../schemas/instanceSchema.js';
 import type { SchemaTypes, SpelledParameterType, SpelledType } from '../spelledType/types.js';
@@ -32,11 +30,11 @@ export class InstanceSchemaEmitter extends ChainableSchemaEmitter {
    * The class's type, passed to `pvl.instance()`, as a constructor of the
    * type parameter it names, which the root's Compiled Schema declares, so
    * TypeScript infers the instance type from the class, an abstract one
-   * included.
+   * included, then its `{ message }`'s, as Check Options.
    *
    * ```ts
    * InstanceSchemaEmitter._spellFactoryParameterTypes({ schema: <pvl.instance(User)> })
-   * // [{ text: 'abstract new (...args: never) => TArg0Instance', typeParameter: 'TArg0Instance = unknown' }]
+   * // [{ text: 'abstract new (...args: never) => TArg0Instance', typeParameter: 'TArg0Instance = unknown' }, '{ message?: string } | undefined']
    * ```
    */
   public static override _spellFactoryParameterTypes({
@@ -48,6 +46,7 @@ export class InstanceSchemaEmitter extends ChainableSchemaEmitter {
         text: `abstract new (...args: never) => ${typeParameterName}`,
         typeParameter: `${typeParameterName} = unknown`,
       },
+      CHECK_OPTIONS_TYPE_STRING,
     ];
   }
 
@@ -62,23 +61,16 @@ export class InstanceSchemaEmitter extends ChainableSchemaEmitter {
     return { input: type, output: type };
   }
 
-  /** `!(field0 instanceof this.arg0)`, reporting `INVALID_TYPE` with a message naming `this.arg0.name`. */
+  /** `!(field0 instanceof this.arg0)`, reporting `INVALID_TYPE`. */
   public static _emitBaseCheck({
     schema,
     target: { value, issuePath },
   }: EmitBaseCheckArgs<InstanceSchema>): EmittedCheck {
-    const classReading = schema.classArgument.emitReading();
-    return emitCheck({
-      failsWhen: js`!(${value} instanceof ${classReading})`,
-      issue: emitConstraintIssue({
-        code: ISSUE_CODE.INVALID_TYPE,
-        path: issuePath,
-        options: undefined,
-        defaultMessage: emitMessageAroundValue(
-          INSTANCE_SCHEMA_ISSUE_MESSAGE._checkType,
-          js`${classReading}.name`,
-        ),
-      }),
+    return emitTypeCheck({
+      failsWhen: js`!(${value} instanceof ${schema.classArgument.emitReading()})`,
+      options: schema.factoryOptions,
+      defaultMessage: DEFAULT_MESSAGES.instanceSchema.type,
+      issuePath,
     });
   }
 }

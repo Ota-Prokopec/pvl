@@ -1,21 +1,9 @@
+import { DEFAULT_MESSAGES } from '../consts.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
-import type { AbstractClass, InterpretedSchemaKind } from '../types.js';
+import type { AbstractClass, CheckOptions, InterpretedSchemaKind } from '../types.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
-
-/**
- * The default message of every Issue `InstanceInterpretedSchema` reports, keyed by the method
- * that reports it. `@pcvl/compiler` calls the same functions to write
- * each message into a Compiled Schema.
- *
- * @internal
- */
-export const INSTANCE_SCHEMA_ISSUE_MESSAGE = {
-  // Takes the class's `name`, which a Compiled Schema reads when it reports
-  // the Issue, as the class is never a literal.
-  _checkType: (className: string): string => `Expected instance of ${className}`,
-} as const;
 
 interface InstanceInterpretedSchemaKind extends InterpretedSchemaKind<
   InstanceInterpretedSchema<unknown, unknown>
@@ -41,7 +29,7 @@ interface InstanceInterpretedSchemaKind extends InterpretedSchemaKind<
  * class User {}
  *
  * pvl.instance(User).validate(new User()); // { value: <the same User> }
- * pvl.instance(User).validate({}); // { issues: [{ code: 'INVALID_TYPE', message: 'Expected instance of User', ... }] }
+ * pvl.instance(User).validate({}); // { issues: [{ code: 'INVALID_TYPE', message: 'Expected an instance of the expected class', ... }] }
  * ```
  */
 export class InstanceInterpretedSchema<
@@ -53,8 +41,8 @@ export class InstanceInterpretedSchema<
   private readonly instanceClass: AbstractClass;
 
   /** @internal */
-  constructor(instanceClass: AbstractClass) {
-    super();
+  constructor(instanceClass: AbstractClass, options?: CheckOptions) {
+    super(options);
     this.instanceClass = instanceClass;
   }
 
@@ -66,8 +54,7 @@ export class InstanceInterpretedSchema<
           new Issue(
             ISSUE_CODE.INVALID_TYPE,
             path,
-            // Read as it reports, as the class's `name` can be redefined.
-            INSTANCE_SCHEMA_ISSUE_MESSAGE._checkType(this.instanceClass.name),
+            this._pickBaseCheckMessage(DEFAULT_MESSAGES.instanceSchema.type),
           ),
         ],
       };

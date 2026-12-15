@@ -22,6 +22,20 @@ class Square extends Shape {
 const ADA = new User('ada');
 
 describe('pvl.instance()', () => {
+  describe('{ message }', () => {
+    it("replaces the type check's message and keeps its code", () => {
+      expect(pvl.instance(User, { message: 'custom' }).validate({}).issues).toMatchObject([
+        { code: 'INVALID_TYPE', message: 'custom' },
+      ]);
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.instance(User, { message: '' }).validate({}).issues?.[0]?.message).toBe(
+        'Invalid type',
+      );
+    });
+  });
+
   it('accepts an instance of the class, handing back the same instance', () => {
     const result = pvl.instance(User).validate(ADA);
     assertSuccess(result);
@@ -61,11 +75,11 @@ describe('pvl.instance()', () => {
     ['null', null],
     ['undefined', undefined],
     ['a string', 'ada'],
-  ])('rejects %s with INVALID_TYPE "Expected instance of <Class.name>"', (_, value) => {
+  ])('rejects %s with INVALID_TYPE "Expected an instance of the expected class"', (_, value) => {
     expect(pvl.instance(Admin).validate(value).issues).toEqual([
       expect.objectContaining({
         code: 'INVALID_TYPE',
-        message: 'Expected instance of Admin',
+        message: 'Expected an instance of the expected class',
         path: undefined,
       }),
     ]);
@@ -85,13 +99,6 @@ describe('pvl.instance()', () => {
     }
     expect(pvl.instance(Even).validate(2).issues).toBeUndefined();
     expect(issueCodes(pvl.instance(Even).validate(3))).toEqual(['INVALID_TYPE']);
-  });
-
-  it("reads the class's name when it reports the Issue", () => {
-    const Renamed = class {};
-    const schema = pvl.instance(Renamed);
-    Object.defineProperty(Renamed, 'name', { value: 'Moved' });
-    expect(schema.validate({}).issues?.[0]?.message).toBe('Expected instance of Moved');
   });
 
   describe('.optional()', () => {
@@ -184,7 +191,7 @@ describe('pvl.instance()', () => {
       expect(result.issues).toEqual([
         expect.objectContaining({
           code: 'INVALID_TYPE',
-          message: 'Expected instance of User',
+          message: 'Expected an instance of the expected class',
           path: ['owner'],
         }),
       ]);
@@ -195,7 +202,7 @@ describe('pvl.instance()', () => {
       expect(result.issues).toEqual([
         expect.objectContaining({
           code: 'INVALID_TYPE',
-          message: 'Expected instance of User',
+          message: 'Expected an instance of the expected class',
           path: [1],
         }),
       ]);
