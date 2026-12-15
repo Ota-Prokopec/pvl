@@ -17,6 +17,13 @@ type SignupForm = UseFormReturn<
   InferOutput<typeof interpretedForms.signup>
 >;
 
+// The same form submitting the values as entered: field values and submitted data both `Input`.
+type RawSignupForm = UseFormReturn<
+  InferInput<typeof interpretedForms.signup>,
+  unknown,
+  InferInput<typeof interpretedForms.signup>
+>;
+
 describe('useForm with pvlResolver', () => {
   it("types an Interpreted Schema's form by its Input and Output", () => {
     expectTypeOf(() =>
@@ -28,5 +35,17 @@ describe('useForm with pvlResolver', () => {
     expectTypeOf(() =>
       useForm({ resolver: pvlResolver(compiledForms.signup) }),
     ).returns.toEqualTypeOf<SignupForm>();
+  });
+
+  it('types the submitted data by the Input with `raw: true`, for an Interpreted Schema', () => {
+    expectTypeOf(() =>
+      useForm({ resolver: pvlResolver(interpretedForms.signup, { raw: true }) }),
+    ).returns.toEqualTypeOf<RawSignupForm>();
+  });
+
+  it('types the submitted data by the Input with `raw: true`, for a Compiled Schema', () => {
+    expectTypeOf(() =>
+      useForm({ resolver: pvlResolver(compiledForms.signup, { raw: true }) }),
+    ).returns.toEqualTypeOf<RawSignupForm>();
   });
 });

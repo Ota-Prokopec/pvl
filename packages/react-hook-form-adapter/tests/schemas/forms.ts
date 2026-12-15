@@ -11,6 +11,7 @@ export const signup = pvl.compile(
       .string()
       .min(3, { message: 'name.tooShort' })
       .refine((value) => !value.includes(' '), { message: 'name.hasSpace' })
+      .refine((value) => !/\d/.test(value), { message: 'name.hasDigit' })
       .transform((value) => value.toUpperCase()),
     age: pvl.number().coerce().int({ message: 'age.notInteger' }),
     address: pvl.object({
@@ -22,4 +23,24 @@ export const signup = pvl.compile(
       }),
     ),
   }),
+);
+
+// A form with a field array, whose own Issue React Hook Form expects at the
+// array's `root`.
+export const team = pvl.compile(
+  pvl.object({
+    members: pvl.array(pvl.object({ name: pvl.string() })).min(1, { message: 'members.empty' }),
+  }),
+);
+
+// A form whose Issues belong to no single field: `.strict()`'s unknown keys
+// and `.refine()` on the whole object.
+export const account = pvl.compile(
+  pvl
+    .object({
+      password: pvl.string(),
+      confirmation: pvl.string(),
+    })
+    .strict({ message: 'account.unknownKey' })
+    .refine((value) => value.password === value.confirmation, { message: 'account.mismatch' }),
 );
