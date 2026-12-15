@@ -3,10 +3,12 @@
 import {
   ARRAY_SCHEMA_ISSUE_MESSAGE,
   BIGINT_SCHEMA_ISSUE_MESSAGE,
+  FUNCTION_SCHEMA_ISSUE_MESSAGE,
   NUMBER_SCHEMA_ISSUE_MESSAGE,
   STRING_SCHEMA_ISSUE_MESSAGE,
   type ArrayInterpretedSchema,
   type BigintInterpretedSchema,
+  type FunctionInterpretedSchema,
   type NumberInterpretedSchema,
   type StringInterpretedSchema,
 } from '@pcvl/schema';
@@ -25,6 +27,13 @@ export const ARRAY_ARGUMENT_MESSAGES = {
   max: ARRAY_SCHEMA_ISSUE_MESSAGE.max,
   length: ARRAY_SCHEMA_ISSUE_MESSAGE.length,
 } satisfies ArgumentMessagesOf<ArrayInterpretedSchema>;
+
+/** `FunctionSchemaEmitter.argumentMessages`: the default messages of `.min()`, `.max()` and `.length()`, naming their parameter count. */
+export const FUNCTION_ARGUMENT_MESSAGES = {
+  min: FUNCTION_SCHEMA_ISSUE_MESSAGE.min,
+  max: FUNCTION_SCHEMA_ISSUE_MESSAGE.max,
+  length: FUNCTION_SCHEMA_ISSUE_MESSAGE.length,
+} satisfies ArgumentMessagesOf<FunctionInterpretedSchema>;
 
 /** `NumberSchemaEmitter.argumentMessages`: the default messages of `.min()` and `.max()`, naming their bound. */
 export const NUMBER_ARGUMENT_MESSAGES = {

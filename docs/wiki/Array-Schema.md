@@ -63,7 +63,7 @@ flowchart TD
     E --> CP["_emitCompositeParts"]
     CP --> LOC["scope.nextCompositeLocals():<br/>output1, index1, element1, path1, issueCount1"]
     CP --> DEC["declaration: const output1 = []"]
-    CP --> LP["childChecks: emitLoop<br/>for (let index1 …) {<br/>element.emitter.emitNestedSchemaChecks at [...path1, index1];<br/>output1.push(element1) }"]
+    CP --> LP["childChecks: emitElementLoop<br/>for (let index1 …) {<br/>element.emitter.emitNestedSchemaChecks at [...path1, index1];<br/>output1.push(element1) }"]
     E --> PMC["_emitPostModifierChecks:<br/>postModifierChecks.max → if (output1.length > 5)"]
     E --> CS["_emitCompiledStructure: element"]
     BC --> FR["Frame.composeChecks"]
@@ -169,6 +169,7 @@ The array's own `_validate` never calls `element`: its checks are inlined in the
 
 - [`arrayInterpretedSchema.ts`](../../packages/schema/src/schemas/arrayInterpretedSchema.ts): `ArrayInterpretedSchema`, `ARRAY_SCHEMA_ISSUE_MESSAGE`
 - [`schemas/arraySchema.ts`](../../packages/compiler/src/schemas/arraySchema.ts): `ArraySchema`
-- [`emitters/arraySchemaEmitter.ts`](../../packages/compiler/src/emitters/arraySchemaEmitter.ts): `ArraySchemaEmitter`, `emitLoop`
+- [`emitters/arraySchemaEmitter.ts`](../../packages/compiler/src/emitters/arraySchemaEmitter.ts): `ArraySchemaEmitter`
+- [`emitters/utils/elements.ts`](../../packages/compiler/src/emitters/utils/elements.ts): `emitElementLoop` and `emitElementProperties`, shared with the [Set](./Set-Schema.md) and the [Map](./Map-Schema.md)
 
 Further reading: [schema-types.md](../specification/schema/schema-types.md), [code-generation.md](../specification/compiler/code-generation.md#a-compiled-schema-exposes-its-standalone-keys), [ADR-0012](../adr/0012-composite-schemas-collect-every-issue.md), [ADR-0036](../adr/0036-standalone-keys-are-reinstated-and-shape-and-element-survive-every-call-but-transform.md).

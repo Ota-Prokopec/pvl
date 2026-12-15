@@ -10,7 +10,8 @@ import type { RuntimeArgument } from './runtimeArgument.js';
 export type ChainedRuntimeArgument = {
   argument: RuntimeArgument;
   owner: Schema;
-  call: SchemaModifierCall;
+  /** The method call it is passed to, or `undefined` for its owner's factory call, as `pvl.instance(Class)`'s class is passed. */
+  call: SchemaModifierCall | undefined;
   position: number;
 };
 

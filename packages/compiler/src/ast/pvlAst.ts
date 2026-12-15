@@ -208,17 +208,18 @@ export class PvlAst {
   }
 
   /**
-   * The argument of `link`, a factory call, which every factory but the
-   * primitives needs. Throws an UnresolvedNodeException at the call when
-   * there is none.
+   * The argument at `position` (the first by default) of `link`, a factory
+   * call, which every factory but the primitives needs. Throws an
+   * UnresolvedNodeException at the call when there is none.
    *
    * ```ts
-   * PvlAst.readArgument(<pvl.array(pvl.string())>) // <pvl.string()>
-   * PvlAst.readArgument(<pvl.array()>)             // throws UnresolvedNodeException(<pvl.array()>)
+   * PvlAst.readArgument(<pvl.array(pvl.string())>)                  // <pvl.string()>
+   * PvlAst.readArgument(<pvl.map(pvl.string(), pvl.number())>, 1)   // <pvl.number()>
+   * PvlAst.readArgument(<pvl.array()>)                              // throws UnresolvedNodeException(<pvl.array()>)
    * ```
    */
-  public static readArgument({ call }: PvlFactoryCall): Node {
-    const [argument] = call.getArguments();
+  public static readArgument({ call }: PvlFactoryCall, position = 0): Node {
+    const argument = call.getArguments()[position];
     if (argument === undefined) {
       throw new UnresolvedNodeException(call);
     }

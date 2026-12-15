@@ -29,6 +29,7 @@ import {
   VALIDATE_VALUE_PARAMETER_NAME,
 } from './consts.js';
 import {
+  composeBaseCheckElse,
   composeCompositeStatements,
   groupPreModifierSteps,
   spellCompiledSchemaType,
@@ -137,36 +138,38 @@ export class Frame {
    *
    * ```ts
    * Frame.composeChecks({ target: Frame.rootCheckingTarget, parts: { preModifierSteps: [{ shortCircuitCondition: 'value === undefined' }], baseCheck: 'if (typeof value !== "string") { … }', postModifierChecks: ['if (value.length > 2) { … }'] } })
-   * // 'if (!((value === undefined))) {\n  if (typeof value !== "string") {\n    …\n  } else {\n    if (value.length > 2) { … }\n  }\n}'
+   * // ['if (!((value === undefined))) {\n  if (typeof value !== "string") {\n    …\n  } else {\n    if (value.length > 2) { … }\n  }\n}']
    * Frame.composeChecks({ target: <field0, nested>, parts: { preModifierSteps: [], baseCheck: 'if (typeof field0 !== "string") { … }', postModifierChecks: ['if (field0.length < 3) { … }'] } })
-   * // 'if (typeof field0 !== "string") {\n  …\n} else {\n  if (field0.length < 3) { … }\n}'
+   * // ['if (typeof field0 !== "string") {\n  …\n} else {\n  if (field0.length < 3) { … }\n}']
+   * Frame.composeChecks({ target: <field0, nested>, parts: <the parts of pvl.any().optional()> }) // []: nothing to check
    * ```
    */
   public static composeChecks({
     target,
     parts: { baseCheck, preModifierSteps, postModifierChecks, composite, transform },
-  }: ComposeChecksArgs): string {
+  }: ComposeChecksArgs): string[] {
     const statements =
       composite === undefined
         ? postModifierChecks
         : composeCompositeStatements({ target, postModifierChecks, composite });
 
-    const checks =
-      statements.length === 0
-        ? baseCheck
-        : composeBlock({
-            head: `${baseCheck} else`,
-            body: statements.join('\n'),
-          });
+    const checks = composeBaseCheckElse({ baseCheck, statements });
 
-    const guardedChecks = groupPreModifierSteps({ steps: preModifierSteps }).reduceRight(
-      (body, step) =>
-        'coercion' in step
-          ? [step.coercion, body].join('\n')
-          : composeBlock({
-              head: `if (!(${step.conditions.map((condition) => `(${condition})`).join(' || ')}))`,
-              body,
-            }),
+    // No checks (`pvl.any().optional()`) need no guard: either way nothing runs.
+    const guardedChecks = groupPreModifierSteps({ steps: preModifierSteps }).reduceRight<string[]>(
+      (body, step) => {
+        if ('coercion' in step) {
+          return [step.coercion, ...body];
+        }
+        return body.length === 0
+          ? body
+          : [
+              composeBlock({
+                head: `if (!(${step.conditions.map((condition) => `(${condition})`).join(' || ')}))`,
+                body: body.join('\n'),
+              }),
+            ];
+      },
       checks,
     );
     if (transform === undefined) {
@@ -176,12 +179,12 @@ export class Frame {
     const issueCount = emitIssueCountBeforeValueValidationName(target.value);
     return [
       js`const ${issueCount} = issues.length;`,
-      guardedChecks,
+      ...guardedChecks,
       composeBlock({
         head: `if (${emitNoNewIssuesCondition(issueCount)})`,
         body: transform,
       }),
-    ].join('\n');
+    ];
   }
 
   /**
@@ -321,7 +324,7 @@ export class Frame {
         head: `_validate(${VALIDATE_PARAMETERS}): ${RESULT_TYPE_NAME}<unknown>`,
         body: [
           `const issues: ${ISSUE_CLASS_NAME}[] = [];`,
-          Frame.composeChecks({ target: Frame.rootCheckingTarget, parts }),
+          ...Frame.composeChecks({ target: Frame.rootCheckingTarget, parts }),
           VALIDATE_RETURN_STATEMENT,
         ].join('\n'),
       }),

@@ -71,6 +71,149 @@ describe('type inference', () => {
     expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<bigint>();
     expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<string>();
   });
+
+  it("infers pvl.never()'s input/output as never, widened to undefined and null by its Modifiers", () => {
+    const schema = pvl.never();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<never>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<never>();
+
+    const optional = pvl.never().optional();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof optional>>().toEqualTypeOf<undefined>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof optional>>().toEqualTypeOf<undefined>();
+
+    const nullable = pvl.never().nullable();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof nullable>>().toEqualTypeOf<null>();
+
+    const both = pvl.never().optional().nullable();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof both>>().toEqualTypeOf<undefined | null>();
+  });
+
+  it("infers pvl.symbol()'s input/output as symbol, widened by its Shared Modifiers", () => {
+    const schema = pvl.symbol();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<symbol>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<symbol>();
+
+    const optionalNullable = pvl.symbol().optional().nullable();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof optionalNullable>>().toEqualTypeOf<
+      symbol | undefined | null
+    >();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof optionalNullable>>().toEqualTypeOf<
+      symbol | undefined | null
+    >();
+  });
+
+  it("infers pvl.regexp()'s input/output as RegExp, widened by its Shared Modifiers", () => {
+    const schema = pvl.regexp();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<RegExp>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<RegExp>();
+
+    const optionalNullable = pvl.regexp().optional().nullable();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof optionalNullable>>().toEqualTypeOf<
+      RegExp | undefined | null
+    >();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof optionalNullable>>().toEqualTypeOf<
+      RegExp | undefined | null
+    >();
+
+    const transformed = pvl.regexp().transform((value) => value.source);
+    expectTypeOf<StandardSchemaV1.InferInput<typeof transformed>>().toEqualTypeOf<RegExp>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof transformed>>().toEqualTypeOf<string>();
+  });
+
+  it("infers a transformed pvl.symbol()'s differing input/output", () => {
+    const schema = pvl.symbol().transform((value) => value.description);
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<symbol>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<string | undefined>();
+  });
+
+  it("infers pvl.any()'s input/output as unknown, never any, through its Shared Modifiers", () => {
+    const schema = pvl.any().optional().nullable().default(1);
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<unknown>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<unknown>();
+  });
+
+  it("narrows pvl.any()'s output to a .refine() type predicate's type plus null and undefined, its input staying unknown", () => {
+    const schema = pvl.any().refine((value): value is { name: string } => value !== null);
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<unknown>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<
+      { name: string } | null | undefined
+    >();
+
+    // An unknown Output can't show the undefined .optional() lets past the predicate, so it is kept.
+    const optional = pvl
+      .any()
+      .optional()
+      .refine((value): value is string => value === 'a');
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof optional>>().toEqualTypeOf<
+      string | null | undefined
+    >();
+
+    const transformed = pvl.any().transform((value) => typeof value);
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof transformed>>().toEqualTypeOf<
+      'string' | 'number' | 'bigint' | 'boolean' | 'symbol' | 'undefined' | 'object' | 'function'
+    >();
+  });
+
+  it("infers pvl.date()'s input/output as Date, its coerced input as unknown", () => {
+    const schema = pvl.date().min(new Date(0)).exact(new Date(0)).nullable();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<Date | null>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<Date | null>();
+
+    const coerced = pvl.date().coerce().optional();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof coerced>>().toEqualTypeOf<unknown>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof coerced>>().toEqualTypeOf<Date | undefined>();
+  });
+
+  it("infers a transformed pvl.date()'s differing input/output", () => {
+    const schema = pvl.date().transform((value) => value.getTime());
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<Date>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<number>();
+  });
+
+  it("infers pvl.function()'s input/output as a callable of unknown arguments and result", () => {
+    const schema = pvl.function().min(1).length(2).optional();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<
+      ((...args: unknown[]) => unknown) | undefined
+    >();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<
+      ((...args: unknown[]) => unknown) | undefined
+    >();
+  });
+
+  it("infers a transformed pvl.function()'s differing input/output", () => {
+    const schema = pvl.function().transform((value) => value.length);
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<
+      (...args: unknown[]) => unknown
+    >();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<number>();
+  });
+
+  it("infers pvl.instance(Class)'s input/output as InstanceType<Class>, abstract classes included", () => {
+    class User {
+      constructor(readonly name: string) {}
+    }
+    abstract class Shape {
+      abstract area(): number;
+    }
+    const schema = pvl.instance(User).nullable();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<User | null>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<User | null>();
+
+    const abstractSchema = pvl.instance(Shape);
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof abstractSchema>>().toEqualTypeOf<Shape>();
+
+    const typedArray = pvl.instance(Uint8Array);
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof typedArray>>().toEqualTypeOf<
+      Uint8Array<ArrayBuffer>
+    >();
+  });
+
+  it("infers a transformed pvl.instance(Class)'s differing input/output", () => {
+    const schema = pvl.instance(Error).transform((value) => value.message);
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<Error>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<string>();
+  });
+
   it("infers pvl.literal()'s input/output as the literal type", () => {
     const schema = pvl.literal('OWNER');
     expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<'OWNER'>();
@@ -232,6 +375,31 @@ describe('type inference', () => {
     const schema = pvl.array(pvl.string().transform((value) => value.length));
     expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<string[]>();
     expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<number[]>();
+  });
+
+  it("infers pvl.set()'s input/output as a Set of the item's types, a transformed item's differing", () => {
+    const schema = pvl.set(pvl.string().transform((value) => value.length));
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<Set<string>>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<Set<number>>();
+    const optional = pvl.object({ tags: pvl.set(pvl.number()).optional() });
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof optional>>().toEqualTypeOf<{
+      tags?: Set<number> | undefined;
+    }>();
+  });
+
+  it("infers pvl.map()'s input/output as a Map of the key's and value's types, transformed ones differing", () => {
+    const schema = pvl.map(
+      pvl.string().transform((key) => key.length),
+      pvl.number().transform((value) => String(value)),
+    );
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<Map<string, number>>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<
+      Map<number, string>
+    >();
+    const optional = pvl.object({ scores: pvl.map(pvl.string(), pvl.number()).optional() });
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof optional>>().toEqualTypeOf<{
+      scores?: Map<string, number> | undefined;
+    }>();
   });
 
   it("infers an array of objects' element type", () => {

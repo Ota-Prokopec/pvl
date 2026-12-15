@@ -33,7 +33,7 @@ export type EmitShapePropertyArgs<TSchema extends Schema = Schema> = {
   className: string;
 };
 
-/** What `Emitter._emitElementProperty` emits a compiled array's `element` for. */
+/** What `Emitter._emitElementProperty` emits a compiled array's or Set's `element`, or a Map's `key` and `value`, for. */
 export type EmitElementPropertyArgs<TSchema extends Schema = Schema> = {
   schema: TSchema;
   /** The name of its class, which names its marked element's class: `PvlCompiledSchema0_element`. */

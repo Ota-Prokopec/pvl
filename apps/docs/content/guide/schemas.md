@@ -114,6 +114,130 @@ const mustAcceptTerms = pvl.literal(true);
 [How `boolean` works](https://github.com/Ota-Prokopec/pvl/wiki/Boolean-Schema), interpreted and compiled, graphed step by step.
 :::
 
+## `symbol`
+
+Accepts any JavaScript `symbol`: a unique one, a registered one (`Symbol.for()`) or a well-known one (`Symbol.iterator`). There is nothing to constrain beyond the type, so it has no check methods of its own, and no `.coerce()`.
+
+```ts
+pvl.symbol().validate(Symbol('id')); // { value: Symbol(id) }
+pvl.symbol().validate('id'); // { issues: [{ code: 'INVALID_TYPE', ... }] }
+```
+
+When only one symbol will do, narrow it with [`.refine()`](#refine):
+
+```ts
+const iterator = pvl.symbol().refine((value) => value === Symbol.iterator);
+```
+
+::: info Behind the scenes
+[How `symbol` works](https://github.com/Ota-Prokopec/pvl/wiki/Symbol-Schema), interpreted and compiled, graphed step by step.
+:::
+
+## `date`
+
+Accepts a valid `Date`, from any realm, and hands back the same instance. It recognises a Date by its internal time value, not its prototype, so a duck-typed object or a Proxy of a Date is rejected with `INVALID_TYPE`, and an invalid Date (`new Date('x')`) with `INVALID_VALUE`.
+
+```ts
+pvl.date().validate(new Date()); // { value: <the same Date> }
+pvl.date().validate(new Date('x')); // { issues: [{ code: 'INVALID_VALUE', message: 'Invalid date', ... }] }
+```
+
+`.min(date)`, `.max(date)` and `.exact(date)` compare time values, inclusively, and name their bound in ISO form in their default message. `.coerce()` turns a string or a number into `new Date(value)` first, so a JSON timestamp validates:
+
+```ts
+const booking = pvl.date().coerce().min(new Date('2027-01-01'));
+
+booking.validate('2027-03-01T10:00:00.000Z'); // { value: 2027-03-01T10:00:00.000Z }
+booking.validate('not a date'); // { issues: [{ code: 'INVALID_VALUE', message: 'Invalid date', ... }] }
+```
+
+::: info Behind the scenes
+[How `date` works](https://github.com/Ota-Prokopec/pvl/wiki/Date-Schema), interpreted and compiled, graphed step by step.
+:::
+
+## `function`
+
+Accepts any callable value: an arrow, a bound, an async or a generator function, a class, or a Proxy of a function. Its output type is `(...args: unknown[]) => unknown`, so you can call it, and check what it returns.
+
+```ts
+pvl.function().validate((a: number) => a); // { value: <the same function> }
+pvl.function().validate('f'); // { issues: [{ code: 'INVALID_TYPE', message: 'Expected function', ... }] }
+```
+
+`.min(n)`, `.max(n)` and `.length(n)` bound the number of parameters it declares, `fn.length`. That count leaves out a rest parameter and every parameter from the first defaulted one onwards, and a function can override it, so `(a, b = 1, ...rest) => {}` counts as 1:
+
+```ts
+const reducer = pvl.function().min(2);
+
+reducer.validate((sum: number, item: number) => sum + item); // { value: <the same function> }
+reducer.validate(() => 0); // { issues: [{ code: 'TOO_SMALL', ... }] }
+```
+
+::: info Behind the scenes
+[How `function` works](https://github.com/Ota-Prokopec/pvl/wiki/Function-Schema), interpreted and compiled, graphed step by step.
+:::
+
+## `regexp`
+
+Accepts a `RegExp`, from any realm, and hands back the same instance. It recognises a RegExp by its internal slot, not its prototype or `Symbol.match`, so a duck-typed object or a Proxy of a RegExp is rejected with `INVALID_TYPE`. It says nothing about whether the pattern is safe to run (ReDoS).
+
+```ts
+pvl.regexp().validate(/\d+/u); // { value: /\d+/u }
+pvl.regexp().validate('\\d+'); // { issues: [{ code: 'INVALID_TYPE', message: 'Expected regexp', ... }] }
+```
+
+::: info Behind the scenes
+[How `regexp` works](https://github.com/Ota-Prokopec/pvl/wiki/Regexp-Schema), interpreted and compiled, graphed step by step.
+:::
+
+## `instance`
+
+Accepts a value whose prototype chain holds `Class.prototype`, `value instanceof Class`: an instance of your own class or a subclass, an `Error`, a typed array, an `ArrayBuffer`, a `URL`. Its output type is `InstanceType<Class>`, for an abstract class too.
+
+```ts
+class User {}
+
+pvl.instance(User).validate(new User()); // { value: <the same User> }
+pvl.instance(User).validate({}); // { issues: [{ code: 'INVALID_TYPE', message: 'Expected instance of User', ... }] }
+```
+
+`instanceof` is realm-specific, so an instance from an iframe or a `node:vm` context fails, and a class's `Symbol.hasInstance` decides it in place of the prototype chain. A detached `ArrayBuffer` passes: reject one with `.refine((buffer) => !buffer.detached)`.
+
+::: info Behind the scenes
+[How `instance` works](https://github.com/Ota-Prokopec/pvl/wiki/Instance-Schema), interpreted and compiled, graphed step by step.
+:::
+
+## `never`
+
+Accepts no value at all. Its Modifiers make it the schema of `undefined` or `null` alone, so there is no `pvl.undefined()` or `pvl.null()`: `.optional()` accepts only `undefined`, `.nullable()` only `null`, and both chained accept either. Its output type is `never`, widened to `undefined` or `null` by those Modifiers.
+
+```ts
+pvl.never().validate('x'); // { issues: [{ code: 'INVALID_TYPE', message: 'Expected never', ... }] }
+pvl.never().nullable().validate(null); // { value: null }
+
+// A key that must be absent:
+const user = pvl.object({ name: pvl.string(), password: pvl.never().optional() });
+```
+
+::: info Behind the scenes
+[How `never` works](https://github.com/Ota-Prokopec/pvl/wiki/Never-Schema), interpreted and compiled, graphed step by step.
+:::
+
+## `any`
+
+Accepts every value, with no type check: the escape hatch for a part of your data you don't validate, or the base of a validation you write yourself with [`.refine()`](#refine). Despite the name, its input and output types are `unknown`, never `any`, so the value stays type-checked. A type predicate passed to `.refine()` narrows the output to its type. It has no check methods of its own, and no `.coerce()`.
+
+```ts
+pvl.any().validate(Symbol('id')); // { value: Symbol(id) }
+
+const user = pvl.any().refine((value): value is User => isUser(value)); // outputs User | null | undefined
+const message = pvl.object({ id: pvl.number(), payload: pvl.any() });
+```
+
+::: info Behind the scenes
+[How `any` works](https://github.com/Ota-Prokopec/pvl/wiki/Any-Schema), interpreted and compiled, graphed step by step.
+:::
+
 ## `literal`
 
 Matches exactly one constant value: a `string`, `number`, `boolean` or `bigint`.
@@ -222,6 +346,45 @@ const people = pvl.array(pvl.object({ name: pvl.string().standalone() }));
 people.element.shape.name.validate(42);
 // { issues: [{ code: 'INVALID_TYPE', ... }] }
 ```
+
+## `set`
+
+Validates every item of a `Set` against one shared item schema.
+
+```ts
+const tags = pvl.set(pvl.string().min(1));
+
+tags.validate(new Set(['a', 'b'])); // { value: Set { 'a', 'b' } }
+tags.validate(new Set(['a', 2])); // { issues: [{ path: [1], code: 'INVALID_TYPE', ... }] }
+```
+
+A value is a Set when it has a Set's internal slot, not when `instanceof Set` holds: a Set from another realm (an iframe, `node:vm`) and a subclass pass, and a `Proxy` of a Set or an object faking `Set.prototype` fail with `INVALID_TYPE` "Expected set".
+
+**Items are independent**, as an array's elements are: every item is checked, and each failure is pathed with the item's position in iteration order, since an item needn't be a property key. A valid Set comes out as a **new** `Set` of each item's output. There is no `.coerce()` and no size constraint; chain `.refine((set) => set.size > 0)` for one. Its `element` holds the item schema when the item is marked [`.standalone()`](#standalone), as an array's does.
+
+::: info Behind the scenes
+[How `set` works](https://github.com/Ota-Prokopec/pvl/wiki/Set-Schema), interpreted and compiled, graphed step by step.
+:::
+
+## `map`
+
+Validates every entry of a `Map`: its key against one shared key schema, its value against one shared value schema.
+
+```ts
+const scores = pvl.map(pvl.string().min(1), pvl.number());
+
+scores.validate(new Map([['ada', 1]])); // { value: Map { 'ada' => 1 } }
+scores.validate(new Map([['', 'x']]));
+// { issues: [{ path: [0, 'key'], code: 'TOO_SMALL', ... }, { path: [0, 'value'], code: 'INVALID_TYPE', ... }] }
+```
+
+A value is a Map when it has a Map's internal slot, not when `instanceof Map` holds: a Map from another realm (an iframe, `node:vm`) and a subclass pass, and a `Proxy` of a Map or an object faking `Map.prototype` fail with `INVALID_TYPE` "Expected map".
+
+**Every key and value is checked.** A key needn't be a property key, so a failure is pathed with the entry's position in iteration order, then `'key'` or `'value'`. A valid Map comes out as a **new** `Map` of each entry's key output and value output. There is no `.coerce()` and no size constraint; chain `.refine((map) => map.size > 0)` for one. Its `key` and `value` hold the key and value schemas when they are marked [`.standalone()`](#standalone), as an array's `element` does.
+
+::: info Behind the scenes
+[How `map` works](https://github.com/Ota-Prokopec/pvl/wiki/Map-Schema), interpreted and compiled, graphed step by step.
+:::
 
 ## `object`
 

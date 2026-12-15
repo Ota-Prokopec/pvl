@@ -1,17 +1,26 @@
+import { AnyInterpretedSchema } from './schemas/anyInterpretedSchema.js';
 import { ArrayInterpretedSchema } from './schemas/arrayInterpretedSchema.js';
 import type { Schema, StandaloneMarkerOf } from './schemas/schema.js';
 import { BigintInterpretedSchema } from './schemas/bigintInterpretedSchema.js';
 import { BooleanInterpretedSchema } from './schemas/booleanInterpretedSchema.js';
+import { DateInterpretedSchema } from './schemas/dateInterpretedSchema.js';
 import { EnumInterpretedSchema, type EnumSource } from './schemas/enumInterpretedSchema.js';
+import { FunctionInterpretedSchema } from './schemas/functionInterpretedSchema.js';
+import { InstanceInterpretedSchema } from './schemas/instanceInterpretedSchema.js';
 import {
   LiteralInterpretedSchema,
   type PossibleLiteralValue,
 } from './schemas/literalInterpretedSchema.js';
+import { MapInterpretedSchema } from './schemas/mapInterpretedSchema.js';
+import { NeverInterpretedSchema } from './schemas/neverInterpretedSchema.js';
 import { NumberInterpretedSchema } from './schemas/numberInterpretedSchema.js';
 import { ObjectInterpretedSchema, type ObjectShape } from './schemas/objectInterpretedSchema.js';
+import { RegexpInterpretedSchema } from './schemas/regexpInterpretedSchema.js';
+import { SetInterpretedSchema } from './schemas/setInterpretedSchema.js';
 import { StringInterpretedSchema } from './schemas/stringInterpretedSchema.js';
+import { SymbolInterpretedSchema } from './schemas/symbolInterpretedSchema.js';
 import { UnionInterpretedSchema, type UnionMembers } from './schemas/unionInterpretedSchema.js';
-import type { InferInput, InferOutput } from './types.js';
+import type { AbstractClass, InferInput, InferOutput } from './types.js';
 
 // What `pvl.compile()` hands back for `TSchema`: a plain Schema of its input
 // and output, keeping its Standalone marker, and its `shape` or `element` as
@@ -23,12 +32,13 @@ type CompiledSchemaOf<TSchema extends Schema<unknown, unknown>> = Schema<
   CompiledStructureOf<TSchema> &
   StandaloneMarkerOf<TSchema>;
 
-// The `shape` and `element` of `TSchema`'s Compiled Schema, so they type alike
-// on both sides of the import swap: each Standalone Key is compiled, and so is
-// a marked element, the only kind an array's `element` holds (ADR-0036,
-// ADR-0039). An unmarked element's `undefined` matches no Schema, so its
-// Compiled Schema has no `element`, as the compiler writes none. A
-// transformed schema has neither.
+// The `shape`, `element`, `key` and `value` of `TSchema`'s Compiled Schema, so
+// they type alike on both sides of the import swap: each Standalone Key is
+// compiled, and so is a marked element, the only kind an array's or a Set's
+// `element` and a Map's `key` and `value` hold (ADR-0036, ADR-0039). An
+// unmarked element's `undefined` matches no Schema, so its Compiled Schema
+// has no `element`, as the compiler writes none. A transformed schema has
+// none of them.
 type CompiledStructureOf<TSchema> = (TSchema extends {
   readonly shape: infer Shape extends Readonly<Record<string, Schema<unknown, unknown>>>;
 }
@@ -36,6 +46,12 @@ type CompiledStructureOf<TSchema> = (TSchema extends {
   : unknown) &
   (TSchema extends { readonly element: infer Element extends Schema<unknown, unknown> }
     ? { readonly element: CompiledSchemaOf<Element> }
+    : unknown) &
+  (TSchema extends { readonly key: infer Key extends Schema<unknown, unknown> }
+    ? { readonly key: CompiledSchemaOf<Key> }
+    : unknown) &
+  (TSchema extends { readonly value: infer Value extends Schema<unknown, unknown> }
+    ? { readonly value: CompiledSchemaOf<Value> }
     : unknown);
 
 /**
@@ -116,6 +132,119 @@ export const pvl = {
   bigint: (): BigintInterpretedSchema => new BigintInterpretedSchema(),
 
   /**
+   * A schema accepting a JavaScript `symbol`, unique, registered or
+   * well-known. It has no checks of its own: narrow it to one symbol with
+   * `.refine()`.
+   *
+   * @example
+   * ```ts
+   * import { pvl } from '@pcvl/schema';
+   *
+   * pvl.symbol().validate(Symbol('id')); // { value: Symbol(id) }
+   * pvl.symbol().validate('id'); // { issues: [{ code: 'INVALID_TYPE', ... }] }
+   * ```
+   */
+  symbol: (): SymbolInterpretedSchema => new SymbolInterpretedSchema(),
+
+  /**
+   * A schema accepting no value. With `.optional()` it is the schema of
+   * `undefined` alone, with `.nullable()` the schema of `null` alone.
+   *
+   * @example
+   * ```ts
+   * import { pvl } from '@pcvl/schema';
+   *
+   * pvl.never().validate('x'); // { issues: [{ code: 'INVALID_TYPE', ... }] }
+   * pvl.never().nullable().validate(null); // { value: null }
+   * ```
+   */
+  never: (): NeverInterpretedSchema => new NeverInterpretedSchema(),
+
+  /**
+   * A schema accepting every value, with no type check: build a validation
+   * of your own on it with `.refine()`. Its Input and Output are `unknown`,
+   * never `any`, and a type predicate passed to `.refine()` narrows the
+   * Output to its type.
+   *
+   * @example
+   * ```ts
+   * import { pvl } from '@pcvl/schema';
+   *
+   * pvl.any().validate(Symbol('id')); // { value: Symbol(id) }
+   * pvl.any().refine((value): value is string => typeof value === 'string'); // Output: string
+   * ```
+   */
+  any: (): AnyInterpretedSchema => new AnyInterpretedSchema(),
+
+  /**
+   * A schema accepting any callable value: an arrow, a bound, an async or a
+   * generator function, a class, or a Proxy of a function. Bound the number
+   * of parameters it declares (`fn.length`) with `.min()`, `.max()` and
+   * `.length()`.
+   *
+   * @example
+   * ```ts
+   * import { pvl } from '@pcvl/schema';
+   *
+   * pvl.function().validate((a: number) => a); // { value: [Function] }
+   * pvl.function().max(0).validate((a: number) => a); // { issues: [{ code: 'TOO_BIG', ... }] }
+   * pvl.function().validate('f'); // { issues: [{ code: 'INVALID_TYPE', ... }] }
+   * ```
+   */
+  function: (): FunctionInterpretedSchema => new FunctionInterpretedSchema(),
+
+  /**
+   * A schema accepting a JavaScript `RegExp` from any realm, recognised by
+   * its internal slot, never its prototype or `Symbol.match`. It says
+   * nothing about the pattern's safety (ReDoS).
+   *
+   * @example
+   * ```ts
+   * import { pvl } from '@pcvl/schema';
+   *
+   * pvl.regexp().validate(/\d+/u); // { value: /\d+/u }
+   * pvl.regexp().validate('\\d+'); // { issues: [{ code: 'INVALID_TYPE', ... }] }
+   * ```
+   */
+  regexp: (): RegexpInterpretedSchema => new RegexpInterpretedSchema(),
+
+  /**
+   * A schema accepting a valid JavaScript `Date`, from any realm, recognised
+   * by its internal time value rather than its prototype. Bound it with
+   * `.min()`, `.max()` and `.exact()`, and accept a string or a number with
+   * `.coerce()`.
+   *
+   * @example
+   * ```ts
+   * import { pvl } from '@pcvl/schema';
+   *
+   * pvl.date().validate(new Date(0)); // { value: <the same Date> }
+   * pvl.date().validate(new Date('x')); // { issues: [{ code: 'INVALID_VALUE', ... }] }
+   * pvl.date().coerce().validate('2026-12-14'); // { value: 2026-12-14T00:00:00.000Z }
+   * ```
+   */
+  date: (): DateInterpretedSchema => new DateInterpretedSchema(),
+
+  /**
+   * A schema accepting a value whose prototype chain holds
+   * `Class.prototype` (`value instanceof Class`): a class's instance, an
+   * `Error`, a typed array, an `ArrayBuffer`, a `URL`. `instanceof` is
+   * realm-specific and follows the class's `Symbol.hasInstance`.
+   *
+   * @example
+   * ```ts
+   * import { pvl } from '@pcvl/schema';
+   *
+   * pvl.instance(Error).validate(new TypeError('x')); // { value: <the same TypeError> }
+   * pvl.instance(Error).validate({ message: 'x' }); // { issues: [{ code: 'INVALID_TYPE', ... }] }
+   * ```
+   */
+  instance: <Class extends AbstractClass>(
+    Class: Class,
+  ): InstanceInterpretedSchema<InstanceType<Class>, InstanceType<Class>> =>
+    new InstanceInterpretedSchema(Class),
+
+  /**
    * A schema matching exactly one constant value, compared with `Object.is`.
    * Combine literals inside a union to model a tagged variant.
    *
@@ -165,6 +294,45 @@ export const pvl = {
    */
   array: <Item extends Schema<unknown, unknown>>(item: Item): ArrayInterpretedSchema<Item> =>
     new ArrayInterpretedSchema(item),
+
+  /**
+   * A schema accepting a `Set`, from any realm, whose every item matches
+   * one shared item schema. Every item is checked, each failure pathed with
+   * its iteration index, and a valid Set comes out as a new `Set` of each
+   * item's output.
+   *
+   * @example
+   * ```ts
+   * import { pvl } from '@pcvl/schema';
+   *
+   * const tags = pvl.set(pvl.string());
+   *
+   * tags.validate(new Set(['a', 2])); // { issues: [{ path: [1], code: 'INVALID_TYPE', ... }] }
+   * ```
+   */
+  set: <Item extends Schema<unknown, unknown>>(item: Item): SetInterpretedSchema<Item> =>
+    new SetInterpretedSchema(item),
+
+  /**
+   * A schema accepting a `Map`, from any realm, whose every key matches one
+   * shared key schema and every value one shared value schema. Every entry
+   * is checked, a failure pathed with the entry's iteration index and
+   * `'key'` or `'value'`, and a valid Map comes out as a new `Map` of each
+   * entry's key and value output.
+   *
+   * @example
+   * ```ts
+   * import { pvl } from '@pcvl/schema';
+   *
+   * const scores = pvl.map(pvl.string(), pvl.number());
+   *
+   * scores.validate(new Map([['ada', 'x']])); // { issues: [{ path: [0, 'value'], code: 'INVALID_TYPE', ... }] }
+   * ```
+   */
+  map: <Key extends Schema<unknown, unknown>, Value extends Schema<unknown, unknown>>(
+    key: Key,
+    value: Value,
+  ): MapInterpretedSchema<Key, Value> => new MapInterpretedSchema(key, value),
 
   /**
    * A schema accepting one of a fixed set of values, from either an `as

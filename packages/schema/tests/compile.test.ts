@@ -13,6 +13,21 @@ describe('pvl.compile()', () => {
     expect(pvl.compile(schema)).toBe(schema);
   });
 
+  it('returns the given set schema unchanged pre-compilation', () => {
+    const schema = pvl.set(pvl.string());
+    expect(pvl.compile(schema)).toBe(schema);
+  });
+
+  it('returns the given map schema unchanged pre-compilation', () => {
+    const schema = pvl.map(pvl.string(), pvl.number());
+    expect(pvl.compile(schema)).toBe(schema);
+  });
+
+  it('returns the given any schema unchanged pre-compilation', () => {
+    const schema = pvl.any();
+    expect(pvl.compile(schema)).toBe(schema);
+  });
+
   it('still validates correctly through the normal interpreted path', () => {
     const objectSchema = pvl.compile(pvl.object({ name: pvl.string() }));
     expect(objectSchema.validate({ name: 'Ada' }).issues).toBeUndefined();
@@ -25,6 +40,36 @@ describe('pvl.compile()', () => {
 
   it('returns the given primitive schema unchanged pre-compilation', () => {
     const schema = pvl.string();
+    expect(pvl.compile(schema)).toBe(schema);
+  });
+
+  it('returns the given never schema unchanged pre-compilation', () => {
+    const schema = pvl.never();
+    expect(pvl.compile(schema)).toBe(schema);
+  });
+
+  it('returns the given regexp schema unchanged pre-compilation', () => {
+    const schema = pvl.regexp();
+    expect(pvl.compile(schema)).toBe(schema);
+  });
+
+  it('returns the given symbol schema unchanged pre-compilation', () => {
+    const schema = pvl.symbol();
+    expect(pvl.compile(schema)).toBe(schema);
+  });
+
+  it('returns the given date schema unchanged pre-compilation', () => {
+    const schema = pvl.date().min(new Date(0)).coerce();
+    expect(pvl.compile(schema)).toBe(schema);
+  });
+
+  it('returns the given instance schema unchanged pre-compilation', () => {
+    const schema = pvl.instance(Error);
+    expect(pvl.compile(schema)).toBe(schema);
+  });
+
+  it('returns the given function schema unchanged pre-compilation', () => {
+    const schema = pvl.function().min(1).max(2);
     expect(pvl.compile(schema)).toBe(schema);
   });
 
@@ -207,6 +252,31 @@ describe('pvl.compile()', () => {
         Schema<string[], string[]> & {
           readonly element: Schema<string, string> & StandaloneMarker;
         }
+      >();
+      expectTypeOf(pvl.compile(pvl.set(pvl.string().standalone()))).toEqualTypeOf<
+        Schema<Set<string>, Set<string>> & {
+          readonly element: Schema<string, string> & StandaloneMarker;
+        }
+      >();
+      expectTypeOf(pvl.compile(pvl.set(pvl.string()))).toEqualTypeOf<
+        Schema<Set<string>, Set<string>>
+      >();
+      expectTypeOf(
+        pvl.compile(pvl.map(pvl.string().standalone(), pvl.number().standalone())),
+      ).toEqualTypeOf<
+        Schema<Map<string, number>, Map<string, number>> & {
+          readonly key: Schema<string, string> & StandaloneMarker;
+        } & {
+          readonly value: Schema<number, number> & StandaloneMarker;
+        }
+      >();
+      expectTypeOf(pvl.compile(pvl.map(pvl.string(), pvl.number().standalone()))).toEqualTypeOf<
+        Schema<Map<string, number>, Map<string, number>> & {
+          readonly value: Schema<number, number> & StandaloneMarker;
+        }
+      >();
+      expectTypeOf(pvl.compile(pvl.map(pvl.string(), pvl.number()))).toEqualTypeOf<
+        Schema<Map<string, number>, Map<string, number>>
       >();
     });
   });
