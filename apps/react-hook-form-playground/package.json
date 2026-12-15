@@ -1,0 +1,36 @@
+{
+  "name": "react-hook-form-playground",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "compile": "pvl compile --tty false",
+    "dev": "run-s compile dev:vite",
+    "dev:vite": "vite",
+    "build": "run-s compile build:vite",
+    "build:vite": "vite build",
+    "lint": "eslint . --max-warnings 0",
+    "check-types": "run-s compile check-types:tsc",
+    "check-types:tsc": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pcvl/compiler": "workspace:*",
+    "@pcvl/react-hook-form-adapter": "workspace:*",
+    "@pcvl/schema": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.93.0"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/react": "^19.3.1",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "10.9.1",
+    "jiti": "2.7.0",
+    "npm-run-all": "^4.1.5",
+    "typescript": "6.0.3",
+    "vite": "^8.4.3"
+  }
+}

@@ -7,6 +7,7 @@ apps/
 ├── benchmark/         (benchmark, private)   — measures compiled Schemas against hand-split variants (ADR-0023)
 ├── docs/              (docs, private)        — documentation site for @pcvl/schema and the React Hook Form adapter
 ├── playground/        (playground, private)  — scratch app for watching @pcvl/compiler compile a Schema
+├── react-hook-form-playground/ (react-hook-form-playground, private) — Vite + React app for trying the React Hook Form adapter by hand
 └── thesis-web/        (thesis-web, private)  — the bachelor's thesis PDF, shown on a page, built from thesis/
 packages/
 ├── schema/            (npm: @pcvl/schema)          — Zod-style schema/validation library
