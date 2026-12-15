@@ -96,7 +96,7 @@ export class ChainableSchemaEmitter extends Emitter {
    * `| undefined` added to the Input alone for each `.default()`, and the
    * Input `unknown` once a `.coerce()` is. A `.refine()` makes
    * the Output its type parameter, keeping the `| undefined` and `| null`
-   * chained before it (ADR-0051), or both on an `unknown` Output (ADR-0056). Over the whole chain, a `.transform()`
+   * chained before it (ADR-0051, ADR-0056). Over the whole chain, a `.transform()`
    * makes the Output its type parameter, which admits `undefined` only when
    * its function may return it.
    *
@@ -125,14 +125,14 @@ export class ChainableSchemaEmitter extends Emitter {
       lastRefineCall === undefined
         ? undefined
         : RuntimeArgument.assert(lastRefineCall.args?.[0]).refinedTypeParameterName;
-    // An `unknown` Output keeps the `| null | undefined` a short-circuit lets past, as `RefinedOutput` does (ADR-0056).
+    // An `unknown` Output can't show the `undefined` the type parameter may name, so it is conditional; widenOutputType adds back what a short-circuit lets past (ADR-0056).
     const refinedOutput: SpelledType =
       refinedTypeParameterName === undefined
         ? output
         : output.text === UNKNOWN_SPELLED_TYPE.text
           ? {
-              text: `${refinedTypeParameterName} | null | undefined`,
-              undefinedness: UNDEFINEDNESS.ALWAYS,
+              text: refinedTypeParameterName,
+              undefinedness: UNDEFINEDNESS.CONDITIONAL,
             }
           : { ...output, text: refinedTypeParameterName };
 

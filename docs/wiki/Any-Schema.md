@@ -6,14 +6,18 @@
 pvl.any().validate(Symbol('id')); // { value: Symbol(id) }
 pvl.any().validate(undefined); // { value: undefined }
 
-// A type predicate narrows the Output, keeping null and undefined:
-const user = pvl.any().refine((value): value is User => isUser(value)); // Output: User | null | undefined
+// A type predicate narrows the Output, keeping the null or undefined an .optional() or .nullable() lets past:
+const user = pvl.any().refine((value): value is User => isUser(value)); // Output: User
+const maybeUser = pvl
+  .any()
+  .optional()
+  .refine((value): value is User => isUser(value)); // Output: User | undefined
 
 // A field left unvalidated, the others still checked:
 pvl.object({ id: pvl.number(), payload: pvl.any() });
 ```
 
-Despite the name, its Input and Output are `unknown`, never TypeScript's `any`, so the value stays type-checked until you narrow it ([ADR-0056](../adr/0056-pvl-any-is-typed-unknown-despite-its-name-and-has-no-base-check.md)). With no type check before it, a `.refine()` sees every value, `null` and `undefined` included, unless `.optional()` or `.nullable()` short-circuited it. An `unknown` Output can't show whether one did, so a narrowing `.refine()` keeps `null | undefined` in the Output.
+Despite the name, its Input and Output are `unknown`, never TypeScript's `any`, so the value stays type-checked until you narrow it ([ADR-0056](../adr/0056-pvl-any-is-typed-unknown-despite-its-name-and-has-no-base-check.md)). With no type check before it, a `.refine()` sees every value, `null` and `undefined` included, unless `.optional()` or `.nullable()` short-circuited it. An `unknown` Output can't show whether one did, so `.optional()` and `.nullable()` leave a type-only marker on the Schema, and a narrowing `.refine()` keeps the `undefined` or `null` it names in the Output.
 
 ## At a glance
 

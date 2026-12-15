@@ -88,9 +88,7 @@ describe('AnySchema', () => {
       await compileClassHeads(
         'export const a = (options: { message: string }) => pvl.compile(pvl.any(options).refine((value) => value !== null));',
       ),
-    ).toEqual([
-      'class PvlCompiledSchema0 implements PvlSchema<unknown, TArg0Refined | null | undefined> {',
-    ]);
+    ).toEqual(['class PvlCompiledSchema0 implements PvlSchema<unknown, TArg0Refined> {']);
   });
 });
 
