@@ -14,7 +14,7 @@ A React Hook Form resolver for `@pcvl/schema`: `pvlResolver(schema)` validates a
 
 ## Tests
 
-Read [`TESTS.md`](../../TESTS.md) first. The one seam is `pvlResolver(schema)` called as React Hook Form calls it, with the values, the context and the resolver options (`tests/pvlResolver.test.ts`); `tests/pvlResolver-types.test.ts` checks how `useForm` is typed, through `tsc`.
+Read [`TESTS.md`](../../TESTS.md) first. The one seam is `pvlResolver(schema)` called as React Hook Form calls it, with the values, the context and the resolver options (`tests/pvlResolver.test.ts`); `tests/pvlResolver-types.test.ts` checks how `useForm` is typed, through `tsc`. One integration test, `tests/useForm.test.tsx`, renders a real `useForm` form with Testing Library in happy-dom (its own `@vitest-environment` docblock) and submits it, proving the wiring end to end; the docs site's adapter page shows the same form.
 
 - **Every case runs against an Interpreted Schema and its Compiled Schema**, which must give identical results. The Schemas live in `tests/schemas/`, marked with `pvl.compile(...)`. `pnpm test` and `pnpm check-types` first run `pvl compile` (`pvlconfig.json`), which mirrors them into the git-ignored `.pvl/schemas/`, so a test imports the Interpreted Schema from `./schemas/` and the Compiled one from `../.pvl/schemas/`. Both need `@pcvl/schema` and `@pcvl/compiler` built, which Turborepo does first.
 - The `compile` script runs `node_modules/@pcvl/compiler/dist/bin.js` rather than the `pvl` bin: pnpm links a workspace package's bin only when its `dist` existed at install time, which a fresh checkout's doesn't.

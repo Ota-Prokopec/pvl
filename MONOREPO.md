@@ -5,7 +5,7 @@ The inventory of this pnpm + Turborepo workspace: every entry under `apps/*`, `p
 ```
 apps/
 ├── benchmark/         (benchmark, private)   — measures compiled Schemas against hand-split variants (ADR-0023)
-├── docs/              (docs, private)        — documentation site for @pcvl/schema
+├── docs/              (docs, private)        — documentation site for @pcvl/schema and the React Hook Form adapter
 ├── playground/        (playground, private)  — scratch app for watching @pcvl/compiler compile a Schema
 └── thesis-web/        (thesis-web, private)  — the bachelor's thesis PDF, shown on a page, built from thesis/
 packages/

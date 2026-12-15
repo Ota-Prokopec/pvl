@@ -176,5 +176,6 @@ The window below runs exactly that project on the published packages. It compile
 ## What comes next
 
 - [Schema types](./schemas) — every factory, constraint and modifier, with examples.
+- [React Hook Form](./react-hook-form) — validate a form with a schema, its messages translated.
 - [API reference](/api/) — generated from the source, one page per exported symbol.
 - [Behind the scenes](https://github.com/Ota-Prokopec/pvl/wiki) — the wiki: how every schema and modifier works inside, interpreted and compiled.

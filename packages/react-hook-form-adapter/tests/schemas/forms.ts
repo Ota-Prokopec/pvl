@@ -44,3 +44,24 @@ export const account = pvl.compile(
     .strict({ message: 'account.unknownKey' })
     .refine((value) => value.password === value.confirmation, { message: 'account.mismatch' }),
 );
+
+// A caller-supplied translation: any `(key) => string`, i18next's `t` or
+// react-intl's `formatMessage` alike, here a plain Czech dictionary.
+const czech: Record<string, string> = {
+  'profile.name.type': 'Jméno musí být text',
+  'profile.name.tooShort': 'Jméno je příliš krátké',
+  'profile.role.invalid': 'Vyberte roli',
+};
+const t = (key: string): string => czech[key] ?? key;
+
+// A form whose factory and Modifier messages are translated: each `t(...)`
+// call is evaluated once, where it is written, on both paths.
+export const profile = pvl.compile(
+  pvl.object({
+    name: pvl
+      .string({ message: t('profile.name.type') })
+      .min(3, { message: t('profile.name.tooShort') })
+      .transform((value) => value.trim()),
+    role: pvl.enum(['ADMIN', 'USER'], { message: t('profile.role.invalid') }),
+  }),
+);
