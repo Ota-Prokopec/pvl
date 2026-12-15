@@ -48,7 +48,7 @@ export class SetSchemaEmitter extends ChainableSchemaEmitter {
       localType: 'boolean',
       probe: js`Set.prototype.has.call(${value}, undefined)`,
       slot: '[[SetData]]',
-      schema,
+      options: schema.factoryOptions,
       defaultMessage: DEFAULT_MESSAGES.setSchema.type,
       issuePath,
     });

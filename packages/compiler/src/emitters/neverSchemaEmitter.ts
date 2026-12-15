@@ -12,7 +12,7 @@ export class NeverSchemaEmitter extends ChainableSchemaEmitter {
   public static _emitBaseCheck({ schema, target: { issuePath } }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: 'true',
-      schema,
+      options: schema.factoryOptions,
       defaultMessage: DEFAULT_MESSAGES.neverSchema.type,
       issuePath,
     });

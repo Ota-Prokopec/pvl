@@ -70,7 +70,7 @@ export class LiteralSchemaEmitter extends ChainableSchemaEmitter {
   }: EmitBaseCheckArgs<LiteralSchema>): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`!Object.is(${value}, ${emitLiteral(schema.value)})`,
-      schema,
+      options: schema.factoryOptions,
       defaultMessage: DEFAULT_MESSAGES.literalSchema.type,
       issuePath,
       issueCode: ISSUE_CODE.INVALID_VALUE,

@@ -25,7 +25,7 @@ export class EnumSchemaEmitter extends ChainableSchemaEmitter {
       failsWhen: schema.members
         .map((member) => js`${value} !== ${emitLiteral(member)}`)
         .join(' && '),
-      schema,
+      options: schema.factoryOptions,
       defaultMessage: DEFAULT_MESSAGES.enumSchema.type,
       issuePath,
       issueCode: ISSUE_CODE.INVALID_VALUE,

@@ -4,7 +4,6 @@
 // they compare with, and their condition.
 import { upperFirst } from 'lodash-es';
 import {
-  DEFAULT_MESSAGES,
   replaceEmptyIssueMessage,
   type CheckOptions,
   type IssueCode,
@@ -105,7 +104,7 @@ export const emitConstraintIssue = ({
     // `replaceEmptyIssueMessage` there, with the text it replaces an empty one
     // with. The differential test's empty Runtime Argument message keeps the
     // two in step.
-    const message = `(${options.emitReading()}?.message ?? ${JSON.stringify(defaultMessage)}) || ${JSON.stringify(DEFAULT_MESSAGES.common.empty)}`;
+    const message = `(${options.emitReading()}?.message ?? ${JSON.stringify(defaultMessage)}) || ${JSON.stringify(replaceEmptyIssueMessage(''))}`;
     return emitIssueLiteral({ code, message, path });
   }
   return emitIssue({ code, message: options?.message ?? defaultMessage, path });

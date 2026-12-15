@@ -153,13 +153,12 @@ export class DateSchemaEmitter extends ChainableSchemaEmitter {
       localType: 'number',
       probe: js`Date.prototype.getTime.call(${value})`,
       slot: '[[DateValue]]',
-      schema,
+      options: schema.factoryOptions,
       defaultMessage: DEFAULT_MESSAGES.dateSchema.type,
       issuePath,
-      // Its factory's `{ message }` replaces this check's default too.
       elseCheck: emitTypeCheck({
         failsWhen: js`Number.isNaN(${time})`,
-        schema,
+        options: schema.factoryOptions,
         defaultMessage: DEFAULT_MESSAGES.dateSchema.invalidDate,
         issuePath,
         issueCode: ISSUE_CODE.INVALID_VALUE,

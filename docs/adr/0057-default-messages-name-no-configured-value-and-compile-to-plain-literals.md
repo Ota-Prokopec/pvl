@@ -13,6 +13,8 @@
 
 Issue options passed as a Runtime Argument are still read when the Issue is built: `(this.arg1?.message ?? "String is too long") || "Invalid type"`.
 
+> Amended when the Schemas added alongside this decision (`pvl.date()`, `pvl.instance()`, `pvl.set()`, …) were ported to it: their defaults name no configured value either. A date Constraint's default no longer names its bound in ISO form ("Date is too early", not "Date must be greater than or equal to 2027-01-01T00:00:00.000Z"), and `pvl.instance(Class)`'s no longer names the class ("Expected an instance of the expected class", not "Expected instance of User"). Each was a value interpolated into a default, which this decision drops for the same reasons: a form replaces it anyway, and the date's cost the compiler a message built per Issue around `this.arg0.toISOString()`, as a Date can change after the Schema is built.
+
 The reason is the messages a form shows ([#186](https://github.com/Ota-Prokopec/pvl/issues/186)). A developer replaces a default with their own text, translated or not, so a default that interpolates is one more thing to rebuild in every language, and it made the defaults hard to read as one list. On the compiler's side it cost the machinery above, which existed only to write a value into a message the same way the interpreted path did.
 
 ## Consequences

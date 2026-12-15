@@ -141,7 +141,6 @@ A bound must be a valid Date. The compiled check negates the interpreted compari
 - [`schemas/dateSchema.ts`](../../packages/compiler/src/schemas/dateSchema.ts): `DateSchema`
 - [`emitters/dateSchemaEmitter.ts`](../../packages/compiler/src/emitters/dateSchemaEmitter.ts): `DateSchemaEmitter`
 - [`emitters/utils/coercions.ts`](../../packages/compiler/src/emitters/utils/coercions.ts): `emitCoerceToDate`
+- [`defaultMessages.json`](../../packages/schema/src/defaultMessages.json): `dateSchema`, its default messages
 
 Further reading: [schema-types.md](../specification/schema/schema-types.md), [ADR-0041](../adr/0041-coerce-is-a-local-modifier-of-the-primitives-and-literal.md).
-
-- [`defaultMessages.json`](../../packages/schema/src/defaultMessages.json): `dateSchema`, its default messages

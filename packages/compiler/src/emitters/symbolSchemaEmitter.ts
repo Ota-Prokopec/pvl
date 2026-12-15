@@ -15,7 +15,7 @@ export class SymbolSchemaEmitter extends ChainableSchemaEmitter {
   }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "symbol"`,
-      schema,
+      options: schema.factoryOptions,
       defaultMessage: DEFAULT_MESSAGES.symbolSchema.type,
       issuePath,
     });

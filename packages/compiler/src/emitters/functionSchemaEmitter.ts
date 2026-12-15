@@ -129,7 +129,7 @@ export class FunctionSchemaEmitter extends ChainableSchemaEmitter {
   }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "function"`,
-      schema,
+      options: schema.factoryOptions,
       defaultMessage: DEFAULT_MESSAGES.functionSchema.type,
       issuePath,
     });

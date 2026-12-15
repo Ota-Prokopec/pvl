@@ -22,8 +22,8 @@ export type ReadFactoryArgs = {
 export type SchemaClass = {
   /** The `pvl.*` factory it reads. */
   readonly factory: PvlFactoryName;
-  /** Which of its factory's arguments is its `{ message }`. */
-  readonly factoryOptionsPosition: number;
+  /** Which of its factory's arguments is its `{ message }`, `undefined` when it takes none. */
+  readonly factoryOptionsPosition: number | undefined;
   /**
    * Reads the argument of `link`, its factory call, and returns how its
    * Schema is built from what every Schema holds, which is read after the

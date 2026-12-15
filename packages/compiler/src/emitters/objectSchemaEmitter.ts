@@ -352,7 +352,7 @@ export class ObjectSchemaEmitter extends ChainableSchemaEmitter {
   }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "object" || ${value} === null || Array.isArray(${value}) || (Object.getPrototypeOf(${value}) ?? Object.prototype) !== Object.prototype`,
-      schema,
+      options: schema.factoryOptions,
       defaultMessage: DEFAULT_MESSAGES.objectSchema.type,
       issuePath,
     });

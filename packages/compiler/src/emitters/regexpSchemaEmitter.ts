@@ -32,7 +32,7 @@ export class RegexpSchemaEmitter extends ChainableSchemaEmitter {
       localType: 'string',
       probe: js`Reflect.get(RegExp.prototype, "source", ${value})`,
       slot: '[[OriginalSource]]',
-      schema,
+      options: schema.factoryOptions,
       defaultMessage: DEFAULT_MESSAGES.regexpSchema.type,
       issuePath,
     });

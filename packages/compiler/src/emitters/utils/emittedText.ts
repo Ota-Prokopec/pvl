@@ -3,7 +3,6 @@
 // statement and a declaration. An Issue's is in `../../issue/utils.ts`.
 import { ISSUE_CODE, type IssueProps } from '@pcvl/schema';
 import { emitConstraintIssue, type EmitConstraintIssueArgs } from '../../issue/utils.js';
-import type { Schema } from '../../schemas/schema.js';
 import type {
   EmittedCheck,
   EmittedCoercion,
@@ -49,11 +48,9 @@ export const emitCheck = ({ failsWhen, issue, loopHead }: EmitCheckArgs): Emitte
   return check as EmittedCheck;
 };
 
-/** What {@link emitTypeCheck} writes a base check from: the condition it fails under, its Schema, whose factory's `{ message }` replaces the default message, the Issue path it reports at, and its code. */
-type EmitTypeCheckArgs = Pick<EmitConstraintIssueArgs, 'defaultMessage'> & {
+/** What {@link emitTypeCheck} writes a base check from: the condition it fails under, its Schema's factory's `{ message }` (`options`), which replaces the default message, the Issue path it reports at, and its code. */
+type EmitTypeCheckArgs = Pick<EmitConstraintIssueArgs, 'options' | 'defaultMessage'> & {
   failsWhen: string;
-  /** The Schema it checks the value of, which holds its factory's `{ message }`. */
-  schema: Schema;
   /** The Issue's path, as an expression: the target's `issuePath`. */
   issuePath: string;
   /** `INVALID_TYPE` unless the check compares the value to fixed values, as `pvl.literal` and `pvl.enum`'s report `INVALID_VALUE`. */
@@ -63,21 +60,21 @@ type EmitTypeCheckArgs = Pick<EmitConstraintIssueArgs, 'defaultMessage'> & {
 /**
  * A base check, as every `_emitBaseCheck` writes it: a check that pushes
  * an Issue of `issueCode` at `issuePath` when `failsWhen` holds, its message
- * `schema`'s factory's `{ message }` or else `defaultMessage`, decided as a
+ * `options`' `message`, its Schema's factory's, or else `defaultMessage`, decided as a
  * Constraint's is (`emitConstraintIssue`). Named after the `_checkType` it
  * compiles, which every interpreted Schema names its base check, a
  * literal's and an enum's value check included.
  *
  * ```ts
- * emitTypeCheck({ failsWhen: 'typeof field0 !== "string"', schema: <pvl.string()>, defaultMessage: 'Expected string', issuePath: '[...path1, "name"]' })
+ * emitTypeCheck({ failsWhen: 'typeof field0 !== "string"', options: undefined, defaultMessage: 'Expected string', issuePath: '[...path1, "name"]' })
  * // 'if (typeof field0 !== "string") {\n  issues.push({ code: "INVALID_TYPE", message: "Expected string", path: [...path1, "name"] });\n}'
- * emitTypeCheck({ failsWhen: 'typeof field0 !== "string"', schema: <pvl.string(options)>, defaultMessage: 'Expected string', issuePath })
+ * emitTypeCheck({ failsWhen: 'typeof field0 !== "string"', options: <the 1st Runtime Argument>, defaultMessage: 'Expected string', issuePath })
  * // '… message: (this.arg0?.message ?? "Expected string") || "Invalid type" …'
  * ```
  */
 export const emitTypeCheck = ({
   failsWhen,
-  schema,
+  options,
   defaultMessage,
   issuePath,
   issueCode = ISSUE_CODE.INVALID_TYPE,
@@ -87,7 +84,7 @@ export const emitTypeCheck = ({
     issue: emitConstraintIssue({
       code: issueCode,
       path: issuePath,
-      options: schema.factoryOptions,
+      options,
       defaultMessage,
     }),
   });
@@ -116,7 +113,7 @@ type EmitSlotCheckArgs = Omit<EmitTypeCheckArgs, 'failsWhen' | 'issueCode'> & {
  * in a loop, allocates no closure.
  *
  * ```ts
- * emitSlotCheck({ local: 'probe0', localType: 'boolean', probe: 'Set.prototype.has.call(field0, undefined)', slot: '[[SetData]]', schema: <pvl.set(…)>, defaultMessage: 'Expected set', issuePath: '[...path1, "tags"]' })
+ * emitSlotCheck({ local: 'probe0', localType: 'boolean', probe: 'Set.prototype.has.call(field0, undefined)', slot: '[[SetData]]', options: undefined, defaultMessage: 'Expected set', issuePath: '[...path1, "tags"]' })
  * // 'let probe0: boolean | undefined;\ntry {\n  probe0 = Set.prototype.has.call(field0, undefined);\n} catch {\n  // No [[SetData]] slot.\n}\nif (probe0 === undefined) {\n  issues.push({ … });\n}'
  * ```
  */
@@ -125,14 +122,14 @@ export const emitSlotCheck = ({
   localType,
   probe,
   slot,
-  schema,
+  options,
   defaultMessage,
   issuePath,
   elseCheck,
 }: EmitSlotCheckArgs): EmittedCheck => {
   const missingSlotCheck = emitTypeCheck({
     failsWhen: js`${local} === undefined`,
-    schema,
+    options,
     defaultMessage,
     issuePath,
   });

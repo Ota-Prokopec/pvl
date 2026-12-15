@@ -48,7 +48,7 @@ export class MapSchemaEmitter extends ChainableSchemaEmitter {
       localType: 'boolean',
       probe: js`Map.prototype.has.call(${value}, undefined)`,
       slot: '[[MapData]]',
-      schema,
+      options: schema.factoryOptions,
       defaultMessage: DEFAULT_MESSAGES.mapSchema.type,
       issuePath,
     });

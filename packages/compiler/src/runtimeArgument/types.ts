@@ -7,20 +7,17 @@ import type { SchemaModifierCall } from '../schemas/types/modifierCall.js';
 import type { RuntimeArgument } from './runtimeArgument.js';
 
 /**
- * A Runtime Argument with where it is chained: the Schema (`owner`) and the
- * call it is passed to with its position among the call's arguments, a
- * method's, or `undefined` for its owner's factory, as `pvl.instance(Class)`'s
- * class is passed. Passed to the factory as its `{ message }` (ADR-0059), it
- * has neither.
+ * A Runtime Argument with where it is chained: the Schema (`owner`), the
+ * method call it is passed to, `undefined` for its owner's factory, as
+ * `pvl.instance(Class)`'s class and a factory's `{ message }` (ADR-0059)
+ * are, and its position among that call's arguments.
  */
-export type ChainedRuntimeArgument =
-  | { argument: RuntimeArgument; owner: Schema }
-  | {
-      argument: RuntimeArgument;
-      owner: Schema;
-      call: SchemaModifierCall | undefined;
-      position: number;
-    };
+export type ChainedRuntimeArgument = {
+  argument: RuntimeArgument;
+  owner: Schema;
+  call: SchemaModifierCall | undefined;
+  position: number;
+};
 
 /** A Runtime Argument as its Compiled Schema's constructor takes it. */
 export type RuntimeArgumentParameter = {

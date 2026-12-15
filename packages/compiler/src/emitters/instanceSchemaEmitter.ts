@@ -3,6 +3,7 @@
 // it has no Constraint and no Local Modifier.
 import { DEFAULT_MESSAGES } from '@pcvl/schema';
 import { ChainableSchemaEmitter } from './chainableSchemaEmitter.js';
+import { CHECK_OPTIONS_TYPE_STRING } from './consts/checkOptions.js';
 import type { EmittedCheck } from './types/emittedText.js';
 import type { SpellTypesArgs } from './types/hookArgs.js';
 import { emitTypeCheck } from './utils/emittedText.js';
@@ -29,11 +30,11 @@ export class InstanceSchemaEmitter extends ChainableSchemaEmitter {
    * The class's type, passed to `pvl.instance()`, as a constructor of the
    * type parameter it names, which the root's Compiled Schema declares, so
    * TypeScript infers the instance type from the class, an abstract one
-   * included.
+   * included, then its `{ message }`'s, as Check Options.
    *
    * ```ts
    * InstanceSchemaEmitter._spellFactoryParameterTypes({ schema: <pvl.instance(User)> })
-   * // [{ text: 'abstract new (...args: never) => TArg0Instance', typeParameter: 'TArg0Instance = unknown' }]
+   * // [{ text: 'abstract new (...args: never) => TArg0Instance', typeParameter: 'TArg0Instance = unknown' }, '{ message?: string } | undefined']
    * ```
    */
   public static override _spellFactoryParameterTypes({
@@ -45,6 +46,7 @@ export class InstanceSchemaEmitter extends ChainableSchemaEmitter {
         text: `abstract new (...args: never) => ${typeParameterName}`,
         typeParameter: `${typeParameterName} = unknown`,
       },
+      CHECK_OPTIONS_TYPE_STRING,
     ];
   }
 
@@ -66,7 +68,7 @@ export class InstanceSchemaEmitter extends ChainableSchemaEmitter {
   }: EmitBaseCheckArgs<InstanceSchema>): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`!(${value} instanceof ${schema.classArgument.emitReading()})`,
-      schema,
+      options: schema.factoryOptions,
       defaultMessage: DEFAULT_MESSAGES.instanceSchema.type,
       issuePath,
     });

@@ -82,6 +82,18 @@ describe('StringSchema, NumberSchema, BooleanSchema and BigintSchema', () => {
   });
 });
 
+describe('AnySchema', () => {
+  it('reads no argument, so one passed to pvl.any() is no Runtime Argument', async () => {
+    expect(
+      await compileClassHeads(
+        'export const a = (options: { message: string }) => pvl.compile(pvl.any(options).refine((value) => value !== null));',
+      ),
+    ).toEqual([
+      'class PvlCompiledSchema0 implements PvlSchema<unknown, TArg0Refined | null | undefined> {',
+    ]);
+  });
+});
+
 describe('LiteralSchema', () => {
   it('reads its value, through any number of consts, from a function that shadows none of them too', async () => {
     expect(

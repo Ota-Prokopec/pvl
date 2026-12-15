@@ -20,6 +20,7 @@
 import type { Schema } from '../schemas/schema.js';
 import type { SchemaTypes, SpelledParameterType, SpelledType } from '../spelledType/types.js';
 import { UNDEFINEDNESS } from '../spelledType/enums.js';
+import { CHECK_OPTIONS_TYPE_STRING } from './consts/checkOptions.js';
 import { Frame } from '../frame/frame.js';
 import { Scope } from '../scope.js';
 import type { SchemaEmitter } from './schemaEmitter.js';
@@ -309,17 +310,25 @@ export abstract class Emitter {
 
   /**
    * The TypeScript type of each parameter of `schema`'s factory call that
-   * takes a Runtime Argument, as `_spellParameterTypes` spells a method's.
-   * Only an emitter whose factory takes one has it, as
-   * `pvl.instance(Class)`'s takes its class.
+   * can take a Runtime Argument, as `_spellParameterTypes` spells a
+   * method's: its `{ message }`, as Check Options (ADR-0059), at its
+   * `factoryOptionsPosition`, and `undefined` for an argument always read
+   * statically before it. An emitter whose factory takes another one
+   * overrides it, as `pvl.instance(Class)`'s takes its class.
    *
    * ```ts
-   * StringSchemaEmitter._spellFactoryParameterTypes // undefined: its factory takes none
+   * StringSchemaEmitter._spellFactoryParameterTypes({ schema: <pvl.string()> })       // ['{ message?: string } | undefined']
+   * ObjectSchemaEmitter._spellFactoryParameterTypes({ schema: <pvl.object(shape)> }) // [undefined, '{ message?: string } | undefined']
+   * AnySchemaEmitter._spellFactoryParameterTypes({ schema: <pvl.any()> })            // []
    * ```
    */
-  public static _spellFactoryParameterTypes?(
-    args: SpellTypesArgs,
-  ): ReadonlyArray<SpelledParameterType>;
+  public static _spellFactoryParameterTypes({
+    schema: { factoryOptionsPosition },
+  }: SpellTypesArgs): ReadonlyArray<SpelledParameterType | undefined> {
+    return factoryOptionsPosition === undefined
+      ? []
+      : [...Array.from<undefined>({ length: factoryOptionsPosition }), CHECK_OPTIONS_TYPE_STRING];
+  }
 
   /**
    * The `Input` and `Output` types of `schema`'s factory call, before any

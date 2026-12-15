@@ -2,7 +2,6 @@
 // statically, which a Compiled Schema evaluates once, where it is written,
 // rather than reading it at compile time (ADR-0030).
 import type { Node } from 'ts-morph';
-import { CHECK_OPTIONS_TYPE_STRING } from '../emitters/consts/checkOptions.js';
 import { js } from '../emitters/utils/js.js';
 import type { Schema } from '../schemas/schema.js';
 import type { SpelledParameterType } from '../spelledType/types.js';
@@ -96,6 +95,39 @@ export class RuntimeArgument {
   }
 
   /**
+   * The type of the parameter a Compiled Schema's constructor takes
+   * `chainedArgument` as, spelled by its owner's emitter: a method's
+   * (`_spellParameterTypes`), or its factory's, a `{ message }` as Check
+   * Options (ADR-0059), included (`_spellFactoryParameterTypes`). Throws for
+   * an argument with no type, which is a bug in an emitter, never a user
+   * error.
+   *
+   * ```ts
+   * RuntimeArgument.spellParameterType({ argument: <options>, owner: <pvl.string(options)>, call: undefined, position: 0 })  // '{ message?: string } | undefined'
+   * RuntimeArgument.spellParameterType({ argument: <max>, owner: <pvl.string().max(max)>, call: <.max(max)>, position: 0 }) // 'number'
+   * RuntimeArgument.spellParameterType({ argument: <User>, owner: <pvl.instance(User)>, call: undefined, position: 0 })    // { text: 'abstract new (...args: never) => TArg0Instance', typeParameter: 'TArg0Instance = unknown' }
+   * ```
+   */
+  private static spellParameterType({
+    owner,
+    call,
+    position,
+  }: ChainedRuntimeArgument): SpelledParameterType {
+    const { emitter } = owner;
+    const type = (
+      call === undefined
+        ? emitter._spellFactoryParameterTypes({ schema: owner })
+        : emitter._spellParameterTypes({ schema: owner, call })
+    )?.[position];
+    if (type === undefined) {
+      throw new Error(
+        `${emitter.name} has no type for argument ${String(position)} of ${call === undefined ? `pvl.${owner.factory}` : `.${call.name}`}().`,
+      );
+    }
+    return type;
+  }
+
+  /**
    * Every Runtime Argument of the methods chained onto `schema` and onto
    * every Schema nested in it, in the order they are numbered, as its
    * Compiled Schema's constructor takes them: the type of the parameter, from
@@ -118,39 +150,6 @@ export class RuntimeArgument {
    * // [{ fieldName: 'arg0', type: '(value: string) => TArg0Output', passedExpression: 'this.arg0', typeParameter: undefined }]
    * ```
    */
-  /**
-   * The type of the parameter a Compiled Schema's constructor takes
-   * `chainedArgument` as: its factory's `{ message }` is Check Options
-   * (ADR-0059); a method's is spelled by its owner's emitter
-   * (`parameterTypes`), as another factory argument is
-   * (`_spellFactoryParameterTypes`). Throws for an argument with no type,
-   * which is a bug in an emitter, never a user error.
-   *
-   * ```ts
-   * RuntimeArgument.spellParameterType({ argument: <options>, owner: <pvl.string(options)> })                         // '{ message?: string } | undefined'
-   * RuntimeArgument.spellParameterType({ argument: <max>, owner: <pvl.string().max(max)>, call: <.max(max)>, position: 0 }) // 'number'
-   * RuntimeArgument.spellParameterType({ argument: <User>, owner: <pvl.instance(User)>, call: undefined, position: 0 })    // { text: 'abstract new (...args: never) => TArg0Instance', typeParameter: 'TArg0Instance = unknown' }
-   * ```
-   */
-  private static spellParameterType(chainedArgument: ChainedRuntimeArgument): SpelledParameterType {
-    if (!('call' in chainedArgument)) {
-      return CHECK_OPTIONS_TYPE_STRING;
-    }
-    const { owner, call, position } = chainedArgument;
-    const { emitter } = owner;
-    const type = (
-      call === undefined
-        ? emitter._spellFactoryParameterTypes?.({ schema: owner })
-        : emitter._spellParameterTypes({ schema: owner, call })
-    )?.[position];
-    if (type === undefined) {
-      throw new Error(
-        `${emitter.name} has no type for argument ${String(position)} of ${call === undefined ? `pvl.${owner.factory}` : `.${call.name}`}().`,
-      );
-    }
-    return type;
-  }
-
   public static getArgumentParameters({
     schema,
     hoistedNameByExpression,

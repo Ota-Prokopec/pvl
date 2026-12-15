@@ -61,9 +61,10 @@ export abstract class Schema {
    * Which of its factory's arguments is the trailing `{ message }` replacing
    * its base check's default, after the static ones (ADR-0059): `0` for
    * `pvl.string(options)`, which takes none; a subclass whose factory takes
-   * one overrides it, `1` for `pvl.literal(value, options)`.
+   * one overrides it, `1` for `pvl.literal(value, options)`, and one whose
+   * factory takes no `{ message }` sets `undefined`, as `pvl.any()` does.
    */
-  public static readonly factoryOptionsPosition: number = 0;
+  public static readonly factoryOptionsPosition: number | undefined = 0;
 
   /** The `pvl.*` factory that built it. */
   public readonly factory: PvlFactoryName;
@@ -101,13 +102,15 @@ export abstract class Schema {
    * method's Issue options are; `undefined` without one.
    */
   public readonly factoryOptions: CheckOptions | RuntimeArgument | undefined;
+  /** Which of its factory's arguments is its `{ message }`: its subclass's `factoryOptionsPosition`. */
+  public readonly factoryOptionsPosition: number | undefined;
 
   /** Its subclass's Emitter, `undefined` while it can't be compiled yet. */
   private readonly subclassEmitter: SchemaEmitter | undefined;
 
   /**
-   * A Schema holding `options`, with the factory and Emitter of the
-   * subclass being constructed (`new.target`).
+   * A Schema holding `options`, with the factory, Emitter and
+   * `factoryOptionsPosition` of the subclass being constructed (`new.target`).
    */
   protected constructor({
     module,
@@ -119,6 +122,7 @@ export abstract class Schema {
   }: SchemaOptions) {
     this.factory = new.target.factory;
     this.subclassEmitter = new.target.emitter;
+    this.factoryOptionsPosition = new.target.factoryOptionsPosition;
     this.module = module;
     this.expression = expression;
     this.location = location;
@@ -265,22 +269,29 @@ export abstract class Schema {
   /**
    * The Runtime Arguments of its factory's `{ message }` and of the methods
    * chained onto it, and those of every Schema nested in it, at any depth,
-   * its own first, each with the Schema (`owner`) and, for a method's, the
-   * call it is passed to and its position among the call's arguments.
-   * The factory's is passed to no call, so it has neither.
+   * its own first, each with the Schema (`owner`), the method call it is
+   * passed to, `undefined` for its factory's, and its position among that
+   * call's arguments.
    *
    * ```ts
    * <pvl.object({ name: pvl.string().max(max) }).strict(options)>.findChainedRuntimeArguments()
    * // [{ argument: <options>, owner: <pvl.object(…)>, call: <.strict(options)>, position: 0 }, { argument: <max>, owner: <pvl.string().max(max)>, call: <.max(max)>, position: 0 }]
-   * <pvl.string(options)>.findChainedRuntimeArguments() // [{ argument: <options>, owner: <pvl.string(options)> }]
+   * <pvl.string(options)>.findChainedRuntimeArguments() // [{ argument: <options>, owner: <pvl.string(options)>, call: undefined, position: 0 }]
    * <pvl.string().max(3)>.findChainedRuntimeArguments() // []
    * ```
    */
   public findChainedRuntimeArguments(): ReadonlyArray<ChainedRuntimeArgument> {
-    const { factoryOptions } = this;
+    const { factoryOptions, factoryOptionsPosition } = this;
     return [
-      ...(factoryOptions instanceof RuntimeArgument
-        ? [{ argument: factoryOptions, owner: this }]
+      ...(factoryOptions instanceof RuntimeArgument && factoryOptionsPosition !== undefined
+        ? [
+            {
+              argument: factoryOptions,
+              owner: this,
+              call: undefined,
+              position: factoryOptionsPosition,
+            },
+          ]
         : []),
       ...this.calls.flatMap((call) =>
         (call.args ?? []).flatMap((argument, position) =>

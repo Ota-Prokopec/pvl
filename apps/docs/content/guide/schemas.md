@@ -142,7 +142,7 @@ pvl.date().validate(new Date()); // { value: <the same Date> }
 pvl.date().validate(new Date('x')); // { issues: [{ code: 'INVALID_VALUE', message: 'Invalid date', ... }] }
 ```
 
-`.min(date)`, `.max(date)` and `.exact(date)` compare time values, inclusively, and name their bound in ISO form in their default message. `.coerce()` turns a string or a number into `new Date(value)` first, so a JSON timestamp validates:
+`.min(date)`, `.max(date)` and `.exact(date)` compare time values, inclusively. `.coerce()` turns a string or a number into `new Date(value)` first, so a JSON timestamp validates:
 
 ```ts
 const booking = pvl.date().coerce().min(new Date('2027-01-01'));

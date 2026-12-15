@@ -18,6 +18,8 @@ export class AnySchema extends Schema {
 
   public static override readonly emitter = AnySchemaEmitter;
 
+  public static override readonly factoryOptionsPosition = undefined;
+
   /** Reads no argument of `pvl.any()`, and returns how its AnySchema is built from what every Schema holds. */
   public static readFactoryArgument(): (options: SchemaOptions) => AnySchema {
     return (options: SchemaOptions): AnySchema => new AnySchema(options);

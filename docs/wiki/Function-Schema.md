@@ -68,7 +68,7 @@ flowchart TD
 
 ### What the compiler does
 
-`readSchema` reads `pvl.function()` into a `FunctionSchema`. `FunctionSchemaEmitter` holds `.min()`, `.max()` and `.length()` in its `postModifierSteps` table, beside the Shared Modifiers it inherits. A count that isn't a literal written in place is a [Runtime Argument](./Concepts.md#runtime-argument), passed to the Compiled Schema's constructor and read off the instance (`this.arg0`), its default message built once there.
+`readSchema` reads `pvl.function()` into a `FunctionSchema`. `FunctionSchemaEmitter` holds `.min()`, `.max()` and `.length()` in its `postModifierSteps` table, beside the Shared Modifiers it inherits. A count that isn't a literal written in place is a [Runtime Argument](./Concepts.md#runtime-argument), passed to the Compiled Schema's constructor and read off the instance (`this.arg0`).
 
 ```mermaid
 flowchart TD
