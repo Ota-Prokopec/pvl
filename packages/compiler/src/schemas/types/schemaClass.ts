@@ -18,12 +18,19 @@ export type ReadFactoryArgs = {
   readRuntimeArgument: (argument: Node) => RuntimeArgument;
 };
 
+/**
+ * Where a factory's trailing `{ message }` sits among its arguments: after
+ * 0 (`pvl.string(options)`), 1 (`pvl.literal(value, options)`) or 2
+ * (`pvl.map(key, value, options)`) static ones, `undefined` when it takes none.
+ */
+export type FactoryOptionsPosition = 0 | 1 | 2 | undefined;
+
 /** A Schema subclass, as `readSchema` picks one by the factory it reads. */
 export type SchemaClass = {
   /** The `pvl.*` factory it reads. */
   readonly factory: PvlFactoryName;
   /** Which of its factory's arguments is its `{ message }`, `undefined` when it takes none. */
-  readonly factoryOptionsPosition: number | undefined;
+  readonly factoryOptionsPosition: FactoryOptionsPosition;
   /**
    * Reads the argument of `link`, its factory call, and returns how its
    * Schema is built from what every Schema holds, which is read after the

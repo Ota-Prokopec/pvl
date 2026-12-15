@@ -22,6 +22,7 @@ import type { Module } from '../module/module.js';
 import { RuntimeArgument } from '../runtimeArgument/runtimeArgument.js';
 import type { ChainedRuntimeArgument } from '../runtimeArgument/types.js';
 import type { SchemaModifierCall } from './types/modifierCall.js';
+import type { FactoryOptionsPosition } from './types/schemaClass.js';
 import type { SchemaOptions } from './types/schemaOptions.js';
 import { createUnsupportedSchemaDiagnostic, findUncompilableCallDiagnostic } from './utils.js';
 
@@ -64,7 +65,7 @@ export abstract class Schema {
    * one overrides it, `1` for `pvl.literal(value, options)`, and one whose
    * factory takes no `{ message }` sets `undefined`, as `pvl.any()` does.
    */
-  public static readonly factoryOptionsPosition: number | undefined = 0;
+  public static readonly factoryOptionsPosition: FactoryOptionsPosition = 0;
 
   /** The `pvl.*` factory that built it. */
   public readonly factory: PvlFactoryName;
@@ -103,7 +104,7 @@ export abstract class Schema {
    */
   public readonly factoryOptions: CheckOptions | RuntimeArgument | undefined;
   /** Which of its factory's arguments is its `{ message }`: its subclass's `factoryOptionsPosition`. */
-  public readonly factoryOptionsPosition: number | undefined;
+  public readonly factoryOptionsPosition: FactoryOptionsPosition;
 
   /** Its subclass's Emitter, `undefined` while it can't be compiled yet. */
   private readonly subclassEmitter: SchemaEmitter | undefined;
