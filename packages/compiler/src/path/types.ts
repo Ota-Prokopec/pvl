@@ -24,6 +24,8 @@ export type AbsolutePathWithRelative<TAbsolutePath extends string = string> =
 export type SplitFileExtensionPayload = {
   /** The path without its extension, a declaration file's whole `.d.ts` or `.d.css.ts` included. */
   readonly extensionlessPath: string;
+  /** The extension `extensionlessPath` drops (`.ts`, `.d.ts`, `.d.css.ts`). */
+  readonly extension: string;
   /** The extension of the file a `.d.<ext>.ts` declares (`.css` for `styles.d.css.ts`), or `undefined` for any other file. */
   readonly declaredExtension: string | undefined;
 };

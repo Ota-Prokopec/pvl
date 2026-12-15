@@ -18,15 +18,16 @@ export const toPosixPath = (filePath: string): string => {
 };
 
 /**
- * `filePath` without its extension, a declaration file's whole `.d.ts`
- * included, and the extension of the file a `.d.<ext>.ts` declares, which
- * TypeScript resolves only from a module specifier spelling it.
+ * `filePath` split into the path without its extension and that extension,
+ * a declaration file's whole `.d.ts` included, plus the extension of the
+ * file a `.d.<ext>.ts` declares, which TypeScript resolves only from a
+ * module specifier spelling it.
  *
  * ```ts
- * splitFileExtension('/repo/src/lib/helpers.ts') // { extensionlessPath: '/repo/src/lib/helpers', declaredExtension: undefined }
- * splitFileExtension('/repo/src/lib/types.d.ts') // { extensionlessPath: '/repo/src/lib/types', declaredExtension: undefined }
- * splitFileExtension('/repo/src/data.json')      // { extensionlessPath: '/repo/src/data', declaredExtension: undefined }
- * splitFileExtension('/repo/src/styles.d.css.ts') // { extensionlessPath: '/repo/src/styles', declaredExtension: '.css' }
+ * splitFileExtension('/repo/src/lib/helpers.ts') // { extensionlessPath: '/repo/src/lib/helpers', extension: '.ts', declaredExtension: undefined }
+ * splitFileExtension('/repo/src/lib/types.d.ts') // { extensionlessPath: '/repo/src/lib/types', extension: '.d.ts', declaredExtension: undefined }
+ * splitFileExtension('/repo/src/data.json')      // { extensionlessPath: '/repo/src/data', extension: '.json', declaredExtension: undefined }
+ * splitFileExtension('/repo/src/styles.d.css.ts') // { extensionlessPath: '/repo/src/styles', extension: '.d.css.ts', declaredExtension: '.css' }
  * ```
  */
 export const splitFileExtension = (filePath: string): SplitFileExtensionPayload => {
@@ -45,13 +46,16 @@ export const splitFileExtension = (filePath: string): SplitFileExtensionPayload 
   );
   const declarationMarker = path.extname(declarationPath);
 
-  return extension === '.ts' && declaredExtension !== '' && declarationMarker === '.d'
-    ? {
-        extensionlessPath: declarationPath.slice(
-          0,
-          declarationPath.length - declarationMarker.length,
-        ),
-        declaredExtension,
-      }
-    : { extensionlessPath, declaredExtension: undefined };
+  if (extension === '.ts' && declaredExtension !== '' && declarationMarker === '.d') {
+    const declarationExtensionlessPath = declarationPath.slice(
+      0,
+      declarationPath.length - declarationMarker.length,
+    );
+    return {
+      extensionlessPath: declarationExtensionlessPath,
+      extension: filePath.slice(declarationExtensionlessPath.length),
+      declaredExtension,
+    };
+  }
+  return { extensionlessPath, extension, declaredExtension: undefined };
 };
