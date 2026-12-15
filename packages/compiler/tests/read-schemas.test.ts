@@ -17,6 +17,10 @@ import {
 
 const PATH = 'src/schemas/compiled.ts' as const;
 
+/** `count` TYPE_CHECK_FAILED codes, which a source written not to type-check expects first. */
+const typeCheckFailureCodes = (count: number): DiagnosticCode[] =>
+  Array.from({ length: count }, () => DIAGNOSTIC_CODE.TYPE_CHECK_FAILED);
+
 /**
  * The `class … implements PvlSchema<Input, Output> {` head of every Compiled
  * Schema the run wrote for `source`, beside the other `files`, which spells
@@ -86,7 +90,7 @@ describe('AnySchema', () => {
   it('reads no argument, so one passed to pvl.any() is no Runtime Argument', async () => {
     expect(
       await compileClassHeads(
-        'export const a = (options: { message: string }) => pvl.compile(pvl.any(options).refine((value) => value !== null));',
+        '// @ts-expect-error: pvl.any() takes no argument\nexport const a = (options: { message: string }) => pvl.compile(pvl.any(options).refine((value) => value !== null));',
       ),
     ).toEqual(['class PvlCompiledSchema0 implements PvlSchema<unknown, TArg0Refined> {']);
   });
@@ -126,7 +130,11 @@ describe('LiteralSchema', () => {
         'export const b = pvl.compile(pvl.array(pvl.literal([1])));',
         'export const c = pvl.compile(pvl.array(pvl.literal()));',
       ].join('\n'),
-      Array.from({ length: 3 }, () => DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE),
+      [
+        // No such argument type-checks either.
+        ...typeCheckFailureCodes(3),
+        ...Array.from({ length: 3 }, () => DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE),
+      ],
     );
   });
 });
@@ -158,7 +166,11 @@ describe('EnumSchema', () => {
         'export const b = pvl.compile(pvl.array(pvl.enum([true])));',
         "export const c = pvl.compile(pvl.array(pvl.enum('A')));",
       ].join('\n'),
-      Array.from({ length: 3 }, () => DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE),
+      [
+        // An empty array type-checks, the other two don't.
+        ...typeCheckFailureCodes(2),
+        ...Array.from({ length: 3 }, () => DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE),
+      ],
     );
   });
 });
@@ -178,6 +190,8 @@ describe('ObjectSchema', () => {
     await expectCompileFailure(
       'export const a = pvl.compile(pvl.object({ name: 1 }));\nexport const b = pvl.compile(pvl.object());',
       [
+        // Neither argument type-checks either.
+        ...typeCheckFailureCodes(2),
         DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
         DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
       ],
@@ -191,7 +205,7 @@ describe('an ObjectSchema with Shape Methods', () => {
       await compileClassHeads(
         [
           "import { extra, secrets } from '../shared/parts.js';",
-          'const kept = { id: true, age: true };',
+          'const kept = { id: true, age: true } as const;',
           'export const a = pvl.compile(pvl.object({ id: pvl.string(), password: pvl.string() }).extend(extra).omit(secrets).pick(kept));',
         ].join('\n'),
         {
@@ -208,7 +222,8 @@ describe('an ObjectSchema with Shape Methods', () => {
   it('rejects a const that reaches itself through an .extend() field', async () => {
     await expectCompileFailure(
       'const user = pvl.object({}).extend({ friend: user });\nexport const a = pvl.compile(user);',
-      [DIAGNOSTIC_CODE.COMPILE_ARGUMENT_CYCLE],
+      // TypeScript's TS2448 and TS7022 for the same const.
+      [...typeCheckFailureCodes(2), DIAGNOSTIC_CODE.COMPILE_ARGUMENT_CYCLE],
     );
   });
 });
@@ -228,6 +243,8 @@ describe('ArraySchema', () => {
     await expectCompileFailure(
       "export const a = pvl.compile(pvl.array('a'));\nexport const b = pvl.compile(pvl.array());",
       [
+        // Neither argument type-checks either.
+        ...typeCheckFailureCodes(2),
         DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
         DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
       ],
@@ -250,6 +267,8 @@ describe('SetSchema', () => {
     await expectCompileFailure(
       "export const a = pvl.compile(pvl.set('a'));\nexport const b = pvl.compile(pvl.set());",
       [
+        // Neither argument type-checks either.
+        ...typeCheckFailureCodes(2),
         DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
         DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
       ],
@@ -270,6 +289,8 @@ describe('InstanceSchema', () => {
     await expectCompileFailure(
       'export const a = pvl.compile(pvl.instance());\nexport const b = (...classes: [ErrorConstructor]) => pvl.compile(pvl.instance(...classes));',
       [
+        // A missing class doesn't type-check either; a spread one does.
+        ...typeCheckFailureCodes(1),
         DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
         DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
       ],
@@ -296,6 +317,8 @@ describe('MapSchema', () => {
         'export const c = pvl.compile(pvl.map(pvl.string()));',
       ].join('\n'),
       [
+        // No such argument type-checks either.
+        ...typeCheckFailureCodes(3),
         DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
         DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
         DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
@@ -318,7 +341,8 @@ describe('UnionSchema', () => {
   it('rejects a member that is no Schema', async () => {
     await expectCompileFailure(
       'export const a = pvl.compile(pvl.object({ id: pvl.union([pvl.string(), 1]) }));',
-      [DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE],
+      // A member that is no Schema doesn't type-check either.
+      [...typeCheckFailureCodes(1), DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE],
     );
   });
 });
@@ -391,7 +415,8 @@ describe('an Imported Schema', () => {
   it('recognises `pvl` only from `@pcvl/schema`, so one imported from the old `@pvl/schema` marks nothing', async () => {
     const root = await createFixture({
       'pvlconfig.json': configJson({}),
-      [PATH]: "import { pvl } from '@pvl/schema';\n\nexport const a = pvl.compile(pvl.string());\n",
+      [PATH]:
+        "// @ts-expect-error: no such package\nimport { pvl } from '@pvl/schema';\n\nexport const a = pvl.compile(pvl.string());\n",
     });
     expect((await compileProject({ cwd: root })).diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/compiled.ts')).not.toContain(
@@ -453,7 +478,11 @@ describe('a factory argument that can’t be read', () => {
         'export const b = pvl.compile(pvl.literal({ a: 1 }).refine(isOk));',
         'export const c = pvl.compile(pvl.object({ tags: pvl.array(1).max(...limits) }).refine(isOk));',
       ].join('\n'),
-      Array.from({ length: 4 }, () => DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE),
+      [
+        // A spread argument type-checks, a value that is no Schema doesn't.
+        ...typeCheckFailureCodes(3),
+        ...Array.from({ length: 4 }, () => DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE),
+      ],
     );
   });
 });

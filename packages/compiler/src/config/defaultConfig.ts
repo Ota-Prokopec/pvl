@@ -8,6 +8,7 @@ export const defaultConfig = {
   include: ['src/schemas/**/*.ts'],
   rootDir: 'src',
   destination: '.pvl',
+  tsconfig: 'tsconfig.json',
   emit: true,
   tty: true,
   strict: false,

@@ -1,54 +1,50 @@
-// The ts-morph project the scanned files are read into, built from the
-// application's tsconfig.
-import * as path from 'node:path';
+// The ts-morph project the scanned files are read into and type-checked in,
+// built from the application's tsconfig as written.
 import { Project, ts } from 'ts-morph';
 import { errorMessage } from '../errorMessage.js';
-import {
-  BUNDLER_COMPILER_OPTIONS,
-  NO_INPUTS_FOUND_ERROR_CODE,
-  TSCONFIG_FILE_NAME,
-} from './consts.js';
+import { NO_INPUTS_FOUND_ERROR_CODE } from './consts.js';
 import type { CreateTsMorphProjectPayload } from './types.js';
-import { createTsConfigUnreadableDiagnostic } from './utils.js';
+import { createTsConfigUnreadablePayload, isSolutionStyleTsConfig } from './utils.js';
 
 /** Builds the ts-morph project the mirror reads the scanned files into, from the application's tsconfig. */
 export class TsMorphProject {
   /**
-   * An empty ts-morph project that resolves module specifiers the way a
-   * bundler does, through the `paths` of `<baseDirectory>/tsconfig.json`
-   * (and whatever it extends) when there is one. None of the tsconfig's
-   * files are added: the mirror adds the scanned files itself.
+   * An empty ts-morph project under the compiler options of the tsconfig at
+   * `tsConfigFilePath` (and whatever it extends), with only `noEmit` laid
+   * over them, so the scanned files are resolved and type-checked exactly
+   * as the application's build does. None of the tsconfig's files are
+   * added: the mirror adds the scanned files itself.
    *
    * ```ts
    * // /repo/tsconfig.json: { "compilerOptions": { "paths": { "@/*": ["./src/*"] } } }
-   * TsMorphProject.create('/repo') // { tsMorphProject, diagnostics: [] }: '@/schemas/user' resolves to /repo/src/schemas/user.ts
+   * TsMorphProject.create('/repo/tsconfig.json') // { tsMorphProject, diagnostics: [] }: '@/schemas/user' resolves to /repo/src/schemas/user.ts
    * // /repo/tsconfig.json: { "include": ["app/**\/*.ts"] }, with no file there
-   * TsMorphProject.create('/repo') // { tsMorphProject, diagnostics: [] }: "No inputs were found" is ignored
-   * // /repo/tsconfig.json: '{ "compilerOptions": ', or a file the process may not read
-   * TsMorphProject.create('/repo') // { tsMorphProject: undefined, diagnostics: [TSCONFIG_UNREADABLE] }
-   * // /repo/tsconfig.json: { "extends": "./missing.json" }
-   * TsMorphProject.create('/repo') // { tsMorphProject: undefined, diagnostics: [TSCONFIG_UNREADABLE] }
+   * TsMorphProject.create('/repo/tsconfig.json') // { tsMorphProject, diagnostics: [] }: "No inputs were found" is ignored
+   * // no /repo/tsconfig.json; or '{ "compilerOptions": ', a file the process may not read,
+   * // { "extends": "./missing.json" }, or { "files": [], "references": [{ "path": "./tsconfig.app.json" }] }
+   * TsMorphProject.create('/repo/tsconfig.json') // { tsMorphProject: undefined, diagnostics: [TSCONFIG_UNREADABLE] }
    * ```
    */
-  public static create(baseDirectory: string): CreateTsMorphProjectPayload {
-    const tsConfigFilePath = path.join(baseDirectory, TSCONFIG_FILE_NAME);
+  public static create(tsConfigFilePath: string): CreateTsMorphProjectPayload {
+    if (!ts.sys.fileExists(tsConfigFilePath)) {
+      return createTsConfigUnreadablePayload(
+        tsConfigFilePath,
+        'The file does not exist. Add it, or point `tsconfig` at the tsconfig the application builds with.',
+      );
+    }
 
     let tsMorphProject: Project;
     try {
       tsMorphProject = new Project({
-        tsConfigFilePath: ts.sys.fileExists(tsConfigFilePath) ? tsConfigFilePath : undefined,
+        tsConfigFilePath,
         skipAddingFilesFromTsConfig: true,
-        // Laid over the tsconfig's own options.
-        compilerOptions: BUNDLER_COMPILER_OPTIONS,
+        compilerOptions: { noEmit: true },
       });
     } catch (error) {
       // Only ts-morph reading the tsconfig runs here, so what it throws (a
       // file it can't read, JSON it can't parse) is the tsconfig's fault,
       // never a bug of the compiler's (ADR-0037).
-      return {
-        tsMorphProject: undefined,
-        diagnostics: [createTsConfigUnreadableDiagnostic(tsConfigFilePath, errorMessage(error))],
-      };
+      return createTsConfigUnreadablePayload(tsConfigFilePath, errorMessage(error));
     }
 
     // An `extends` that can't be read doesn't throw: TypeScript lists it among the tsconfig's
@@ -56,17 +52,18 @@ export class TsMorphProject {
     const tsConfigError = tsMorphProject
       .getConfigFileParsingDiagnostics()
       .find((diagnostic) => diagnostic.getCode() !== NO_INPUTS_FOUND_ERROR_CODE);
+    if (tsConfigError !== undefined) {
+      return createTsConfigUnreadablePayload(
+        tsConfigFilePath,
+        ts.flattenDiagnosticMessageText(tsConfigError.compilerObject.messageText, ' '),
+      );
+    }
 
-    return tsConfigError === undefined
-      ? { tsMorphProject, diagnostics: [] }
-      : {
-          tsMorphProject: undefined,
-          diagnostics: [
-            createTsConfigUnreadableDiagnostic(
-              tsConfigFilePath,
-              ts.flattenDiagnosticMessageText(tsConfigError.compilerObject.messageText, ' '),
-            ),
-          ],
-        };
+    return isSolutionStyleTsConfig(tsConfigFilePath)
+      ? createTsConfigUnreadablePayload(
+          tsConfigFilePath,
+          'It is solution-style: it compiles no file and only references other tsconfigs. Set `tsconfig` to the referenced one the schema files belong to.',
+        )
+      : { tsMorphProject, diagnostics: [] };
   }
 }

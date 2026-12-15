@@ -85,7 +85,7 @@ export abstract class Schema {
    * together, in chain order: the types a Modifier sees are those the ones
    * before it left. Its `.transform()`, if any, is last: one returns a plain
    * Schema, which no Modifier can be chained onto, so a chain holds at most
-   * one. The compiler checks syntax, not types (ADR-0024), so it trusts
+   * one. The compiler's type check holds the chain to its types (ADR-0061), so it trusts
    * that.
    */
   public readonly calls: ReadonlyArray<SchemaModifierCall>;

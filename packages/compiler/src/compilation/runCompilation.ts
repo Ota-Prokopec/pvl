@@ -6,6 +6,7 @@ import * as path from 'node:path';
 import type { ResolvedConfig } from '../config/types.js';
 import { DestinationWriter } from '../destination/destinationWriter.js';
 import { Diagnostic } from '../diagnostics/diagnostic.js';
+import { DIAGNOSTIC_CODE } from '../diagnostics/enums.js';
 import { isErrorInDiagnostics, promoteAllDiagnostics } from '../diagnostics/utils.js';
 import { Module } from '../module/module.js';
 import { Precheck } from '../precheck/precheck.js';
@@ -53,9 +54,11 @@ type RunCompilationArgs = ResolvedConfig & {
  * Runs one compilation with the settings {@link resolveConfig} resolved:
  *
  * 1. resolves the Root Directory;
- * 2. creates the ts-morph project and reads into it the files `include` selects;
+ * 2. creates the ts-morph project from the tsconfig `tsconfig` names, and
+ *    reads into it the files `include` selects;
  * 3. collects the destination checks' diagnostics and each scanned module's
- *    precheck, and stops there when the precheck stops the run;
+ *    precheck, its type check included, and stops there when the precheck
+ *    stops the run for anything but a type error;
  * 4. reads each scanned module's `pvl.compile(...)` calls;
  * 5. unless an error fired, compiles every scanned module with `compileAll`
  *    and, unless `emit` is `false`, writes the Destination Directory.
@@ -119,7 +122,9 @@ const runCompilationWithoutPromoting = async ({
       : []),
   ];
 
-  const tsMorphProjectPayload = TsMorphProject.create(baseDirectory);
+  const tsMorphProjectPayload = TsMorphProject.create(
+    path.resolve(baseDirectory, settings.tsconfig),
+  );
   // Without a project, no file can be read, so TSCONFIG_UNREADABLE is
   // reported alone, before any scanned module.
   if (tsMorphProjectPayload.tsMorphProject === undefined) {
@@ -136,12 +141,18 @@ const runCompilationWithoutPromoting = async ({
     (scannedFilePath) =>
       new Module({ scannedFilePath, tsMorphProject, rootDirectory, destination }),
   );
-  const precheckDiagnostics = Precheck.precheckModules({ modules });
+  const precheckDiagnostics = Precheck.precheckModules({ modules, tsMorphProject });
 
   // A precheck that stops the run stops it before any `pvl.compile(...)` call
   // is read. PARSE_FAILED is an error, so past this point every scanned
-  // module parsed.
-  if (isRunStoppedBy(precheckDiagnostics, settings.strict)) {
+  // module parsed. A type error alone doesn't stop the reading, so one run
+  // reports a module's type errors and its Marked-to-Compile Schemas' errors.
+  if (
+    isRunStoppedBy(
+      precheckDiagnostics.filter(({ code }) => code !== DIAGNOSTIC_CODE.TYPE_CHECK_FAILED),
+      settings.strict,
+    )
+  ) {
     return {
       diagnostics: [...scanScopeDiagnostics, ...precheckDiagnostics],
       settings,

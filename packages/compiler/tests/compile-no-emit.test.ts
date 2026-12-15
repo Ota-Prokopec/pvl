@@ -3,7 +3,7 @@
 import * as fsPromises from 'node:fs/promises';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SCHEMA_FILE } from './consts.js';
+import { SCHEMA_FILE, UNRESOLVABLE_SCHEMA_FILE } from './consts.js';
 import {
   compileProject,
   configJson,
@@ -58,7 +58,13 @@ const CASES: ReadonlyArray<{ name: string; files: FixtureFiles; writtenBefore?: 
   },
   {
     name: 'COMPILE_ARGUMENT_UNRESOLVABLE',
-    files: { 'src/schemas/user.ts': schemaFile('export const user = pvl.compile(makeUser());') },
+    files: {
+      'src/schemas/user.ts': UNRESOLVABLE_SCHEMA_FILE,
+    },
+  },
+  {
+    name: 'TYPE_CHECK_FAILED',
+    files: { 'src/schemas/user.ts': schemaFile("export const count: number = 'one';") },
   },
   {
     name: 'DESTINATION_NOT_EMPTY',

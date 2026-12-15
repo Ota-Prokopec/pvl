@@ -25,6 +25,11 @@
       "description": "The Destination Directory to write, relative to this file. Unset, it is .pvl, which also gets a .gitignore. The compiler only replaces a directory it wrote itself.",
       "type": "string"
     },
+    "tsconfig": {
+      "description": "The application's tsconfig, relative to this file. The scanned files are read and type-checked under its compiler options, and any type error stops the Destination Directory being written.",
+      "type": "string",
+      "default": "tsconfig.json"
+    },
     "emit": {
       "description": "Writes the Destination Directory; false runs every check and writes nothing, as --no-emit does.",
       "type": "boolean",

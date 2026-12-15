@@ -109,6 +109,7 @@ export const resolveConfig = async ({
     include: givenOverrides.include ?? config.include ?? [...defaultConfig.include],
     rootDir: givenOverrides.rootDir ?? config.rootDir ?? defaultConfig.rootDir,
     destination: givenOverrides.destination ?? config.destination,
+    tsconfig: givenOverrides.tsconfig ?? config.tsconfig ?? defaultConfig.tsconfig,
     emit: givenOverrides.emit ?? config.emit ?? defaultConfig.emit,
     tty: givenOverrides.tty ?? config.tty ?? defaultConfig.tty,
     strict: givenOverrides.strict ?? config.strict ?? defaultConfig.strict,

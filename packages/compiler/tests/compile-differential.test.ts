@@ -12,7 +12,6 @@ import {
   createFixture,
   describeResult,
   type CompiledFixture,
-  linkSchemaPackage,
   readFixtureFile,
   schemaFile,
   type SchemasModule,
@@ -694,7 +693,6 @@ const compileDifferentialFixture = async (): Promise<CompiledFixture> => {
     'src/schemas/cases.ts': DIFFERENTIAL_FILE,
     'src/shared/user.ts': SHARED_FILE,
   });
-  await linkSchemaPackage(root);
   return { root, payload: await compileProject({ cwd: root }) };
 };
 

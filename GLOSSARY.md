@@ -146,7 +146,7 @@ The directory `@pcvl/compiler` writes: a mirror of the Root Directory holding on
 _Avoid_: Destination File (the rejected single aggregate module), generated file, output bundle.
 
 **Module**:
-One file `include` matches, as the compiler reads it: it is prechecked, its Marked-to-Compile Schemas are compiled, and it is mirrored into the Destination Directory as a mirrored module. In code, `Module` places the file in the mirror and rewrites it there: `compileSchemas(schemas)` compiles every Schema it is given with `schema.compile()`, putting each Compiled Schema in place of the Schema's expression, and its module specifiers are rewritten to reach the right files from the mirror. It adds no export of its own: a mirrored module exports exactly what its source exports ([ADR-0046](./docs/adr/0046-a-mirrored-module-exports-exactly-what-its-source-exports.md)). Its checks as a whole file are `Precheck`'s (`src/precheck/`), and its `pvl.compile(...)` calls' errors are `findMarkedToCompileSchemas`'s.
+One file `include` matches, as the compiler reads it: it is prechecked, type-checked under the application's tsconfig among the rest ([ADR-0061](./docs/adr/0061-the-compiler-type-checks-the-scanned-files-under-the-applications-tsconfig.md)), its Marked-to-Compile Schemas are compiled, and it is mirrored into the Destination Directory as a mirrored module. In code, `Module` places the file in the mirror and rewrites it there: `compileSchemas(schemas)` compiles every Schema it is given with `schema.compile()`, putting each Compiled Schema in place of the Schema's expression, and its module specifiers are rewritten to reach the right files from the mirror. It adds no export of its own: a mirrored module exports exactly what its source exports ([ADR-0046](./docs/adr/0046-a-mirrored-module-exports-exactly-what-its-source-exports.md)). Its checks as a whole file are `Precheck`'s (`src/precheck/`), and its `pvl.compile(...)` calls' errors are `findMarkedToCompileSchemas`'s.
 _Avoid_: Scanned Module.
 
 **Root Directory**:
@@ -154,11 +154,11 @@ The application's source root, set by `rootDir` (default `src`), that the Destin
 _Avoid_: Source folder, schemas folder.
 
 **Base Directory**:
-The directory every relative path in a compiler run resolves against: the one holding `pvlconfig.json`, or the working directory for a run with no config file. It is what makes running from the repo root match running from the application directory, and keeps two applications' output apart. See [ADR-0015](./docs/adr/0015-compiled-schema-destination-resolution.md) and [configuration-and-cli.md](./docs/specification/compiler/configuration-and-cli.md#the-base-directory).
+The directory every relative path in a compiler run resolves against, `tsconfig` included: the one holding `pvlconfig.json`, or the working directory for a run with no config file. It is what makes running from the repo root match running from the application directory, and keeps two applications' output apart. See [ADR-0015](./docs/adr/0015-compiled-schema-destination-resolution.md) and [configuration-and-cli.md](./docs/specification/compiler/configuration-and-cli.md#the-base-directory).
 _Avoid_: Root, base directory, project directory.
 
 **Diagnostic**:
-One problem a compiler run reports: a stable public code, a severity (`ERROR` stops anything being written; `WARNING` doesn't, unless the run is strict), a message and, where there is one, the file. Distinct from an Issue, which is a validation failure at runtime. See [configuration-and-cli.md](./docs/specification/compiler/configuration-and-cli.md#diagnostics).
+One problem a compiler run reports: a stable public code, a severity (`ERROR` stops anything being written; `WARNING` doesn't, unless the run is strict), a message and, where there is one, the file. A TypeScript error in a scanned file is one too, `TYPE_CHECK_FAILED`, carrying TypeScript's `TSxxxx` code and position in its message ([ADR-0061](./docs/adr/0061-the-compiler-type-checks-the-scanned-files-under-the-applications-tsconfig.md)). Distinct from an Issue, which is a validation failure at runtime. See [configuration-and-cli.md](./docs/specification/compiler/configuration-and-cli.md#diagnostics).
 _Avoid_: Compiler error (a warning is a Diagnostic too).
 
 ### React Hook Form adapter

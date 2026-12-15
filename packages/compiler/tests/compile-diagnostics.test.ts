@@ -4,7 +4,7 @@ import * as fsPromises from 'node:fs/promises';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DIAGNOSTIC_CODE, SEVERITY } from '../src/index.js';
-import { SCHEMA_FILE } from './consts.js';
+import { DEFAULT_FIXTURE_TSCONFIG, SCHEMA_FILE } from './consts.js';
 import {
   compileProject,
   configJson,
@@ -14,6 +14,7 @@ import {
   listFixtureFiles,
   schemaFile,
   readFixtureFile,
+  typeCheckFailures,
 } from './helpers.js';
 
 describe('runCompilation(): diagnostics', () => {
@@ -154,6 +155,7 @@ describe('runCompilation(): diagnostics', () => {
         rootDir: '../shared',
         destination: '../shared/out',
       }),
+      'app/tsconfig.json': DEFAULT_FIXTURE_TSCONFIG,
       'shared/user.ts': SCHEMA_FILE,
     });
 
@@ -423,10 +425,13 @@ describe('runCompilation(): diagnostics', () => {
   it('DEFAULT_EXPORT: a warning per statement for every form of default export, that still writes', async () => {
     const root = await createFixture({
       'pvlconfig.json': configJson({}),
+      // `export =` type-checks only under a module format that keeps it.
+      'tsconfig.json': JSON.stringify({ compilerOptions: { module: 'Preserve', strict: true } }),
+      'src/lib/legacy.ts': 'export default 1;\n',
       'src/schemas/a.ts': "import { pvl } from '@pcvl/schema';\nexport default pvl.string();\n",
       'src/schemas/b.ts': 'export default function format(): void {}\n',
       'src/schemas/c.ts': 'const c = 1;\nexport { c as default };\n',
-      'src/schemas/d.ts': "export { default } from './legacy.js';\n",
+      'src/schemas/d.ts': "export { default } from '../lib/legacy.js';\n",
       'src/schemas/e.ts': 'const e = 1;\nexport = e;\n',
     });
 
@@ -473,7 +478,7 @@ describe('runCompilation(): diagnostics', () => {
   it('SIDE_EFFECT_COPIED: a warning that still copies the statement and writes', async () => {
     const root = await createFixture({
       'pvlconfig.json': configJson({}),
-      'src/schemas/user.ts': `${SCHEMA_FILE}\nif (process.env.DEBUG) {\n  console.log(user);\n}\n`,
+      'src/schemas/user.ts': `${SCHEMA_FILE}\nif (Math.random() > 0.5) {\n  console.log(user);\n}\n`,
     });
 
     const payload = await compileProject({ cwd: root });
@@ -567,14 +572,15 @@ describe('runCompilation(): diagnostics', () => {
 
     const payload = await compileProject({ cwd: root });
 
-    expectFailure(
-      payload,
-      Array.from({ length: 8 }, () => ({
+    expectFailure(payload, [
+      // `external` is `unknown`, which no Schema parameter takes.
+      ...typeCheckFailures(1, path.join(root, schemaFilePath)),
+      ...Array.from({ length: 8 }, () => ({
         code: DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
         file: path.join(root, schemaFilePath),
       })),
-    );
-    expect(payload.diagnostics.slice(0, 3).map(({ message }) => message)).toEqual([
+    ]);
+    expect(payload.diagnostics.slice(1, 4).map(({ message }) => message)).toEqual([
       expect.stringContaining(
         "`fallback` is a default-exported expression on line 3 of ../shared/fallback.ts, which the compiler doesn't follow. A default export is followed when it names a `const`: `const fallback = pvl.object(…); export default fallback;`.",
       ),
@@ -705,13 +711,14 @@ describe('runCompilation(): diagnostics', () => {
 
     const payload = await compileProject({ cwd: root });
 
-    expectFailure(
-      payload,
-      Array.from({ length: 2 }, () => ({
+    expectFailure(payload, [
+      // The parameter `name` is `unknown`, which no field takes.
+      ...typeCheckFailures(1, path.join(root, schemaFilePath)),
+      ...Array.from({ length: 2 }, () => ({
         code: DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
         file: path.join(root, schemaFilePath),
       })),
-    );
+    ]);
   });
 
   it('COMPILE_ARGUMENT_CYCLE: an argument or a factory argument that reaches its own const', async () => {
@@ -732,13 +739,14 @@ describe('runCompilation(): diagnostics', () => {
 
     const payload = await compileProject({ cwd: root });
 
-    expectFailure(
-      payload,
-      Array.from({ length: 2 }, () => ({
+    expectFailure(payload, [
+      // TypeScript's TS2448 and TS7022 for the same consts.
+      ...typeCheckFailures(5, path.join(root, schemaFilePath)),
+      ...Array.from({ length: 2 }, () => ({
         code: DIAGNOSTIC_CODE.COMPILE_ARGUMENT_CYCLE,
         file: path.join(root, schemaFilePath),
       })),
-    );
+    ]);
   });
 
   it('UNSUPPORTED_SCHEMA: not raised for a primitive, a literal or an enum pvl.compile() wraps, nor for .optional()/.nullable() on the wrapped Schema', async () => {
@@ -799,13 +807,14 @@ describe('runCompilation(): diagnostics', () => {
 
     const payload = await compileProject({ cwd: root });
 
-    expectFailure(
-      payload,
-      Array.from({ length: 3 }, () => ({
+    expectFailure(payload, [
+      // A Compiled Schema has none of the chained methods.
+      ...typeCheckFailures(3, path.join(root, schemaFilePath)),
+      ...Array.from({ length: 3 }, () => ({
         code: DIAGNOSTIC_CODE.COMPILE_RESULT_MODIFIED,
         file: path.join(root, schemaFilePath),
       })),
-    );
+    ]);
   });
 
   it("SHAPE_METHOD_UNKNOWN_KEY: an .omit() or .pick() mask naming a key the shape doesn't declare", async () => {
@@ -825,6 +834,8 @@ describe('runCompilation(): diagnostics', () => {
     const payload = await compileProject({ cwd: root });
 
     expectFailure(payload, [
+      // A mask's type takes only the shape's keys.
+      ...typeCheckFailures(2, path.join(root, schemaFilePath)),
       { code: DIAGNOSTIC_CODE.SHAPE_METHOD_UNKNOWN_KEY, file: path.join(root, schemaFilePath) },
       { code: DIAGNOSTIC_CODE.SHAPE_METHOD_UNKNOWN_KEY, file: path.join(root, schemaFilePath) },
     ]);
@@ -847,6 +858,8 @@ describe('runCompilation(): diagnostics', () => {
     const payload = await compileProject({ cwd: root });
 
     expectFailure(payload, [
+      // The Schema's type has no Shape Method there either.
+      ...typeCheckFailures(2, path.join(root, schemaFilePath)),
       { code: DIAGNOSTIC_CODE.UNSUPPORTED_SCHEMA, file: path.join(root, schemaFilePath) },
       { code: DIAGNOSTIC_CODE.UNSUPPORTED_SCHEMA, file: path.join(root, schemaFilePath) },
     ]);
@@ -870,13 +883,14 @@ describe('runCompilation(): diagnostics', () => {
 
     const payload = await compileProject({ cwd: root });
 
-    expectFailure(
-      payload,
-      Array.from({ length: 3 }, () => ({
+    expectFailure(payload, [
+      // `.pick()` takes a mask.
+      ...typeCheckFailures(1, path.join(root, schemaFilePath)),
+      ...Array.from({ length: 3 }, () => ({
         code: DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
         file: path.join(root, schemaFilePath),
       })),
-    );
+    ]);
   });
 
   it('UNSUPPORTED_SCHEMA: what is not compiled yet, one diagnostic per problem', async () => {
@@ -921,13 +935,14 @@ describe('runCompilation(): diagnostics', () => {
 
     const payload = await compileProject({ cwd: root });
 
-    expectFailure(
-      payload,
-      Array.from({ length: 3 }, () => ({
+    expectFailure(payload, [
+      // `.foo()` exists on no Schema.
+      ...typeCheckFailures(3, path.join(root, schemaFilePath)),
+      ...Array.from({ length: 3 }, () => ({
         code: DIAGNOSTIC_CODE.UNSUPPORTED_SCHEMA,
         file: path.join(root, schemaFilePath),
       })),
-    );
+    ]);
   });
 
   it('COMPILE_ARGUMENT_UNRESOLVABLE: a receiver that cannot be read, before a method @pcvl/schema does not have chained onto it', async () => {
@@ -945,6 +960,8 @@ describe('runCompilation(): diagnostics', () => {
     const payload = await compileProject({ cwd: root });
 
     expectFailure(payload, [
+      // `z` is `unknown`, so it has no `.string()`.
+      ...typeCheckFailures(1, path.join(root, schemaFilePath)),
       {
         code: DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
         file: path.join(root, schemaFilePath),
@@ -1032,6 +1049,12 @@ describe('runCompilation(): diagnostics', () => {
         severity: SEVERITY.ERROR,
         file: path.join(root, 'lib/legacy.ts'),
       },
+      // `./address.js` doesn't exist.
+      {
+        code: DIAGNOSTIC_CODE.TYPE_CHECK_FAILED,
+        severity: SEVERITY.ERROR,
+        file: path.join(root, 'lib/legacy.ts'),
+      },
       {
         code: DIAGNOSTIC_CODE.SIDE_EFFECT_COPIED,
         severity: SEVERITY.WARNING,
@@ -1044,9 +1067,15 @@ describe('runCompilation(): diagnostics', () => {
   it('reads the pvl.compile(...) calls after a precheck that raised only warnings', async () => {
     const root = await createFixture({
       'pvlconfig.json': configJson({}),
+      'src/lib/address.ts': [
+        "import { pvl } from '@pcvl/schema';",
+        '',
+        'export const address = (() => pvl.object({}))();',
+        '',
+      ].join('\n'),
       'src/schemas/legacy.ts': [
         "import { pvl } from '@pcvl/schema';",
-        "import { address } from './address.js';",
+        "import { address } from '../lib/address.js';",
         '',
         "console.log('loaded');",
         'export const home = pvl.compile(address);',

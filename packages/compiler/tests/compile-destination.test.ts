@@ -12,7 +12,6 @@ import {
   configJson,
   createFixture,
   diagnosticCodes,
-  linkSchemaPackage,
   listFixtureFiles,
   readFixtureFile,
 } from './helpers.js';
@@ -95,7 +94,6 @@ describe('runCompilation(): writing the Destination Directory', () => {
       'src/schemas/user.ts': SCHEMA_FILE,
       'src/schemas/order.ts': ORDER_FILE,
     });
-    await linkSchemaPackage(root);
 
     const payload = await compileProject({ cwd: root });
     const source = (await import(path.join(root, 'src/schemas/order.ts'))) as OrderModule;
@@ -116,7 +114,6 @@ describe('runCompilation(): writing the Destination Directory', () => {
       'src/schemas/user.ts':
         "import { pvl } from '@pcvl/schema';\n\nexport default pvl.compile(pvl.object({ name: pvl.string() }));\n",
     });
-    await linkSchemaPackage(root);
 
     const payload = await compileProject({ cwd: root });
     const source = (await import(path.join(root, 'src/schemas/user.ts'))) as DefaultModule;
@@ -134,8 +131,14 @@ describe('runCompilation(): writing the Destination Directory', () => {
   it('rewrites every module specifier naming an unscanned file to reach the original', async () => {
     const root = await createFixture({
       'pvlconfig.json': configJson({ destination: 'generated' }),
+      // `import … = require()` type-checks only under a module format that keeps it.
+      'tsconfig.json': JSON.stringify({ compilerOptions: { module: 'Preserve', strict: true } }),
       'src/lib/helpers.ts':
         'export const nonEmpty = <T>(schema: T): T => schema;\nexport const trim = 1;\n',
+      'src/lib/setup.ts': 'export {};\n',
+      'src/lib/fs.ts': 'export const read = 1;\n',
+      'src/lib/types.ts': 'export type Options = { strict: boolean };\n',
+      'src/lib/heavy.ts': 'export const heavy = 1;\n',
       'src/schemas/user.ts': [
         "import { pvl } from '@pcvl/schema';",
         "import { nonEmpty } from '../lib/helpers.js';",
@@ -180,6 +183,7 @@ describe('runCompilation(): writing the Destination Directory', () => {
         "import { pvl } from '@pcvl/schema';",
         "import { label } from '@/lib/helpers';",
         "import { user } from '@/schemas/user.js';",
+        '// @ts-expect-error: names no file',
         "import { missing } from '@/lib/missing';",
         '',
         'export const order = pvl.object({ customer: user, label: pvl.literal(label), missing });',
@@ -195,6 +199,7 @@ describe('runCompilation(): writing the Destination Directory', () => {
       import { pvl } from '@pcvl/schema';
       import { label } from '../../src/lib/helpers';
       import { user } from './user.js';
+      // @ts-expect-error: names no file
       import { missing } from '@/lib/missing';
 
       export const order = pvl.object({ customer: user, label: pvl.literal(label), missing });
@@ -205,7 +210,9 @@ describe('runCompilation(): writing the Destination Directory', () => {
   it('rewrites an alias import resolved to a `.d.<ext>.ts` declaration to the file it declares', async () => {
     const root = await createFixture({
       'pvlconfig.json': configJson({}),
-      'tsconfig.json': JSON.stringify({ compilerOptions: { paths: { '@/*': ['./src/*'] } } }),
+      'tsconfig.json': JSON.stringify({
+        compilerOptions: { allowArbitraryExtensions: true, paths: { '@/*': ['./src/*'] } },
+      }),
       'src/styles.css': '',
       'src/styles.d.css.ts': 'export {};\n',
       'src/data.json': '{ "version": "1" }\n',
@@ -247,6 +254,7 @@ describe('runCompilation(): writing the Destination Directory', () => {
         "import { pvl } from '@pcvl/schema';",
         `import { label } from '${root}/src/lib/helpers.js';`,
         `import { user } from '${root}/src/schemas/user.js';`,
+        '// @ts-expect-error: names no file',
         `import { missing } from '${root}/src/lib/missing.js';`,
         '',
         'export const order = pvl.object({ customer: user, label: pvl.literal(label), missing });',
@@ -262,6 +270,7 @@ describe('runCompilation(): writing the Destination Directory', () => {
       import { pvl } from '@pcvl/schema';
       import { label } from '../../src/lib/helpers.js';
       import { user } from './user.js';
+      // @ts-expect-error: names no file
       import { missing } from '../../src/lib/missing.js';
 
       export const order = pvl.object({ customer: user, label: pvl.literal(label), missing });
@@ -364,50 +373,16 @@ describe('runCompilation(): writing the Destination Directory', () => {
       'tsconfig.json': JSON.stringify({
         compilerOptions: { paths: { '@pcvl/schema': ['./vendor/schema/index.ts'] } },
       }),
-      'vendor/schema/index.ts': 'export const pvl = {};\n',
+      'vendor/schema/index.ts':
+        'export const pvl = { object: (shape: object) => shape, string: () => 1 };\n',
       'src/schemas/user.ts': SCHEMA_FILE,
     });
-    await linkSchemaPackage(root);
 
     const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
     expect(await readFixtureFile(root, '.pvl/schemas/user.ts')).toContain(
       "import { pvl } from '@pcvl/schema';",
-    );
-  });
-
-  it('keeps a package import that tsconfig paths also map when the tsconfig resolves as node10', async () => {
-    const root = await createFixture({
-      'pvlconfig.json': configJson({}),
-      // node10 reads only `main` and `types`, so on its own it finds no file
-      // in a package that declares its entry only through `exports`.
-      'tsconfig.json': JSON.stringify({
-        compilerOptions: {
-          moduleResolution: 'node10',
-          paths: { '@ws/pkg': ['./packages/pkg/src/index.ts'] },
-        },
-      }),
-      'packages/pkg/src/index.ts': 'export const tag = 1;\n',
-      'node_modules/@ws/pkg/package.json': JSON.stringify({
-        name: '@ws/pkg',
-        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
-      }),
-      'node_modules/@ws/pkg/dist/index.d.ts': 'export declare const tag: number;\n',
-      'src/schemas/user.ts': [
-        "import { pvl } from '@pcvl/schema';",
-        "import { tag } from '@ws/pkg';",
-        '',
-        'export const user = pvl.object({ name: pvl.string() });',
-        '',
-      ].join('\n'),
-    });
-
-    const payload = await compileProject({ cwd: root });
-
-    expect(payload.diagnostics).toEqual([]);
-    expect(await readFixtureFile(root, '.pvl/schemas/user.ts')).toContain(
-      "import { tag } from '@ws/pkg';",
     );
   });
 

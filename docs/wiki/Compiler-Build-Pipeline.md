@@ -45,7 +45,7 @@ flowchart TD
     RC --> PAR["in parallel"]
     PAR --> DW["DestinationWriter.checkDestination<br/>DESTINATION_UNWRITABLE, DESTINATION_NOT_EMPTY"]
     PAR --> SC["Scanner.scan<br/>the files include matches;<br/>NO_INPUT_FILES, DESTINATION_INSIDE_INCLUDE"]
-    DW --> TSP["TsMorphProject.create<br/>reads tsconfig.json for alias paths;<br/>TSCONFIG_UNREADABLE"]
+    DW --> TSP["TsMorphProject.create<br/>builds the project from the tsconfig<br/>the tsconfig setting names, as written;<br/>TSCONFIG_UNREADABLE"]
     SC --> TSP
     TSP --> MOD["Scanner.getModules<br/>one Module per file"]
     MOD --> PC["Precheck.precheckModules<br/>(next graph)"]
@@ -60,13 +60,13 @@ flowchart TD
 
 ## Reading the Schemas: `Precheck`
 
-`Precheck` checks each [Module](./Concepts.md#module) and reads its [Marked-to-Compile Schemas](./Concepts.md#marked-to-compile-schema). Reading is purely static: a Schema must be a `pvl.*` call chain written in place, or a top-level `const` of the same file holding one.
+`Precheck` checks each [Module](./Concepts.md#module), type-checking it under the application's own tsconfig (every TypeScript error is a `TYPE_CHECK_FAILED`, which doesn't stop the reading), and reads its [Marked-to-Compile Schemas](./Concepts.md#marked-to-compile-schema). Reading is purely static: a Schema must be a `pvl.*` call chain written in place, or a top-level `const` of the same file holding one.
 
 ```mermaid
 flowchart TD
     M["Module"] --> P1{"parses?"}
     P1 -- no --> PF["PARSE_FAILED<br/>(only FILE_OUTSIDE_ROOT_DIR<br/>is checked besides)"]
-    P1 -- yes --> P2["FILE_OUTSIDE_ROOT_DIR, DEFAULT_EXPORT,<br/>FILE_EXPORTS_NOTHING, SIDE_EFFECT_COPIED"]
+    P1 -- yes --> P2["FILE_OUTSIDE_ROOT_DIR, TYPE_CHECK_FAILED<br/>(the type check, under the app's tsconfig),<br/>DEFAULT_EXPORT, FILE_EXPORTS_NOTHING,<br/>SIDE_EFFECT_COPIED"]
     P2 --> FM["findMarkedToCompileSchemas"]
     FM --> LN["PvlAst.findPvlImportLocalNames<br/>the names pvl is imported under"]
     LN --> CALLS["PvlAst.findCompileCalls<br/>every pvl.compile(...) call"]

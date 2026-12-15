@@ -6,7 +6,7 @@ Tests exercise external behaviour only: what the compiler writes and reports, an
 
 ## Runner and layout
 
-Vitest, with [`fast-check`](https://fast-check.dev) for the differential test. Tests live in `packages/compiler/tests/` as `*.test.ts`, one file per seam or concern. `tests/helpers.ts` builds fixture projects in a temporary directory (`createFixture`, removed after each test), links the workspace's built `@pcvl/schema` into one so its Destination Directory can be imported and run (`linkSchemaPackage`), reads diagnostics back by code (`diagnosticCodes`), asserts a failed run's errors with their `file`, plus that nothing was written (`expectFailure`), and turns a Result into plain data to compare a Compiled Schema's with the interpreted one's (`describeResult`).
+Vitest, with [`fast-check`](https://fast-check.dev) for the differential test. Tests live in `packages/compiler/tests/` as `*.test.ts`, one file per seam or concern. `tests/helpers.ts` builds fixture projects in a temporary directory (`createFixture`, removed after each test), each with a default `tsconfig.json` unless the test brings its own and the workspace's built `@pcvl/schema` linked in, so the type check resolves `pvl` and its Destination Directory can be imported and run, reads diagnostics back by code (`diagnosticCodes`), asserts a failed run's errors with their `file`, plus that nothing was written (`expectFailure`), and turns a Result into plain data to compare a Compiled Schema's with the interpreted one's (`describeResult`).
 
 ## The two seams
 
