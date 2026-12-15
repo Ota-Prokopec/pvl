@@ -1,7 +1,7 @@
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import { MODIFIER_TAG } from '../modifiers/enums.js';
-import type { CheckOptions, RefinedOutput, RetypedSchema } from '../types.js';
+import type { CheckOptions, RefinedOutput, RetypedSchema, ShortCircuitMarker } from '../types.js';
 import { InterpretedSchema } from './interpretedSchema.js';
 import type { Schema, StandaloneMarkerOf } from './schema.js';
 
@@ -51,13 +51,21 @@ export abstract class ChainableInterpretedSchema<
    * user.validate({ name: 'Ada', nickname: 'Addie' }); // both keys kept
    * ```
    */
-  optional(): RetypedSchema<this, Input | undefined, Output | undefined> {
+  optional(): RetypedSchema<
+    this & ShortCircuitMarker<undefined>,
+    Input | undefined,
+    Output | undefined
+  > {
     return this._withPreModifier<Input, Output | undefined>({
       tags: [MODIFIER_TAG.SHORT_CIRCUIT],
       fn: (value) => {
         return value === undefined ? { value: undefined } : null;
       },
-    }) as unknown as RetypedSchema<this, Input | undefined, Output | undefined>;
+    }) as unknown as RetypedSchema<
+      this & ShortCircuitMarker<undefined>,
+      Input | undefined,
+      Output | undefined
+    >;
   }
 
   /**
@@ -75,13 +83,13 @@ export abstract class ChainableInterpretedSchema<
    * const eitherWay = pvl.string().nullable().optional();
    * ```
    */
-  nullable(): RetypedSchema<this, Input | null, Output | null> {
+  nullable(): RetypedSchema<this & ShortCircuitMarker<null>, Input | null, Output | null> {
     return this._withPreModifier<Input, Output | null>({
       tags: [MODIFIER_TAG.SHORT_CIRCUIT],
       fn: (value) => {
         return value === null ? { value: null } : null;
       },
-    }) as unknown as RetypedSchema<this, Input | null, Output | null>;
+    }) as unknown as RetypedSchema<this & ShortCircuitMarker<null>, Input | null, Output | null>;
   }
 
   /**
@@ -176,14 +184,14 @@ export abstract class ChainableInterpretedSchema<
   refine<Refined extends Output = Output>(
     predicate: ((value: Output) => value is Refined) | ((value: Output) => boolean),
     options?: CheckOptions,
-  ): RetypedSchema<this, Input, RefinedOutput<Output, Refined>> {
+  ): RetypedSchema<this, Input, RefinedOutput<this, Output, Refined>> {
     return this._withPostModifier<Output, Output>({
       fn: (value, path) => {
         return predicate(value)
           ? null
           : { issues: [new Issue(ISSUE_CODE.CUSTOM, path, options?.message)] };
       },
-    }) as unknown as RetypedSchema<this, Input, RefinedOutput<Output, Refined>>;
+    }) as unknown as RetypedSchema<this, Input, RefinedOutput<this, Output, Refined>>;
   }
 
   /**

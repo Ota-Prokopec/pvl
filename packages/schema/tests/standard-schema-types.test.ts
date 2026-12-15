@@ -23,6 +23,10 @@ const HTTP_STATUS = {
 // inline cases cover the predicates TypeScript infers.
 const isAhoj = (value: string): value is 'ahoj' => value === 'ahoj';
 
+type User = { name: string };
+const isUser = (value: unknown): value is User =>
+  typeof value === 'object' && value !== null && 'name' in value;
+
 describe('type inference', () => {
   it("infers pvl.string()'s input/output as string", () => {
     const schema = pvl.string();
@@ -132,22 +136,51 @@ describe('type inference', () => {
     expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<unknown>();
   });
 
-  it("narrows pvl.any()'s output to a .refine() type predicate's type plus null and undefined, its input staying unknown", () => {
-    const schema = pvl.any().refine((value): value is { name: string } => value !== null);
+  it("narrows pvl.any()'s output to a .refine() type predicate's type, its input staying unknown", () => {
+    const schema = pvl.any().refine(isUser);
     expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<unknown>();
-    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<
-      { name: string } | null | undefined
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<User>();
+
+    // .default() short-circuits nothing, so its value meets the predicate too.
+    const defaulted = pvl.any().default({ name: 'Ada' }).refine(isUser);
+    expectTypeOf<StandardSchemaV1.InferInput<typeof defaulted>>().toEqualTypeOf<unknown>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof defaulted>>().toEqualTypeOf<User>();
+
+    const narrowedTwice = pvl
+      .any()
+      .refine(isUser)
+      .refine((value): value is User & { admin: true } => value.name === 'root');
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof narrowedTwice>>().toEqualTypeOf<
+      User & { admin: true }
+    >();
+  });
+
+  it("keeps the undefined and null pvl.any()'s .optional() and .nullable() let past a narrowing .refine()", () => {
+    const optional = pvl.any().optional().refine(isUser);
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof optional>>().toEqualTypeOf<User | undefined>();
+
+    const nullable = pvl.any().nullable().refine(isUser);
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof nullable>>().toEqualTypeOf<User | null>();
+
+    const both = pvl.any().nullable().default(1).optional().refine(isUser);
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof both>>().toEqualTypeOf<
+      User | null | undefined
     >();
 
-    // An unknown Output can't show the undefined .optional() lets past the predicate, so it is kept.
-    const optional = pvl
+    const chained = pvl
       .any()
       .optional()
-      .refine((value): value is string => value === 'a');
-    expectTypeOf<StandardSchemaV1.InferOutput<typeof optional>>().toEqualTypeOf<
-      string | null | undefined
-    >();
+      .refine((value) => typeof value === 'string')
+      .refine((value): value is 'a' => value === 'a');
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof chained>>().toEqualTypeOf<'a' | undefined>();
 
+    const optionalAfterwards = pvl.any().refine(isUser).optional();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof optionalAfterwards>>().toEqualTypeOf<
+      User | undefined
+    >();
+  });
+
+  it("infers a transformed pvl.any()'s output as its function's return type", () => {
     const transformed = pvl.any().transform((value) => typeof value);
     expectTypeOf<StandardSchemaV1.InferOutput<typeof transformed>>().toEqualTypeOf<
       'string' | 'number' | 'bigint' | 'boolean' | 'symbol' | 'undefined' | 'object' | 'function'
@@ -566,6 +599,19 @@ describe('type inference', () => {
         .refine((value) => value !== null);
       expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<string | null>();
       expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<string | null>();
+    });
+
+    it('keeps the undefined an earlier .optional() lets past the Refinement, its type unchanged', () => {
+      const schema = pvl
+        .string()
+        .optional()
+        .refine((value) => value === 'ahoj');
+      expectTypeOf(schema).toEqualTypeOf<
+        StringInterpretedSchema<string | undefined, 'ahoj' | undefined>
+      >();
+      expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<
+        'ahoj' | undefined
+      >();
     });
 
     it('adds the undefined of a later .optional() to the narrowed Output', () => {

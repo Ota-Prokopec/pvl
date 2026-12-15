@@ -115,30 +115,56 @@ export type InterpretedSchemaKind<TSchema extends InterpretedSchema> = {
 // The class `'~kind'` rebuilds knows nothing of an intersection on `TSchema`,
 // so the marker is carried over on its own (ADR-0036).
 export type RetypedSchema<TSchema, Input, Output> = (TSchema extends {
-  readonly '~kind': infer Kind extends InterpretedSchemaKind<ChainableInterpretedSchema>;
+  readonly '~kind': infer Kind extends { readonly type: unknown };
 }
   ? (Kind & { readonly Input: Input; readonly Output: Output })['type']
   : ChainableInterpretedSchema<Input, Output>) &
-  StandaloneMarkerOf<TSchema>;
+  StandaloneMarkerOf<TSchema> &
+  (unknown extends Output ? ShortCircuitMarkerOf<TSchema> : unknown);
 
 /**
- * The Output a `.refine()` narrows `Output` to: its type predicate's
- * `Refined`, plus every `null` and `undefined` in `Output`. That covers the
- * ones a short-circuit lets past the predicate, and keeps one the predicate
- * saw and rejected too, a wider type than the truth (ADR-0051). An `unknown`
- * Output can't show the `null` or `undefined` an `.optional()` or
- * `.nullable()` added, so both are kept then (ADR-0056).
+ * The type-only marker `.optional()` (`Value` `undefined`) and `.nullable()`
+ * (`null`) add to a schema whose Output is `unknown`, which can't show the
+ * value they short-circuit, so a narrowing `.refine()` keeps it (ADR-0056).
+ * Both markers intersect into one holding both values.
+ *
+ * @internal
+ */
+export type ShortCircuitMarker<Value extends null | undefined> = {
+  readonly '~shortCircuits': { readonly [Key in `${Value}`]: Value };
+};
+
+// What `TSchema` carries of the marker, which a retyped schema keeps while its Output stays `unknown`.
+type ShortCircuitMarkerOf<TSchema> = TSchema extends {
+  readonly '~shortCircuits': infer Values;
+}
+  ? { readonly '~shortCircuits': Values }
+  : unknown;
+
+/**
+ * The Output a `.refine()` on `TSchema` narrows `Output` to: its type
+ * predicate's `Refined`, plus every `null` and `undefined` in `Output`. That
+ * covers the ones a short-circuit lets past the predicate, and keeps one the
+ * predicate saw and rejected too, a wider type than the truth (ADR-0051). An
+ * `unknown` Output can't show them, so the ones `TSchema`'s
+ * {@link ShortCircuitMarker} names are kept then (ADR-0056).
  *
  * ```ts
- * RefinedOutput<string | null, 'ahoj'> // 'ahoj' | null
- * RefinedOutput<string, string>        // string
- * RefinedOutput<unknown, string>       // string | null | undefined
+ * RefinedOutput<StringInterpretedSchema, string | null, 'ahoj'> // 'ahoj' | null
+ * RefinedOutput<StringInterpretedSchema, string, string>        // string
+ * RefinedOutput<AnyInterpretedSchema, unknown, User>            // User
+ * RefinedOutput<<pvl.any().optional()>, unknown, User>          // User | undefined
  * ```
  *
  * @internal
  */
-export type RefinedOutput<Output, Refined extends Output> =
-  Refined | (unknown extends Output ? null | undefined : Extract<Output, null | undefined>);
+export type RefinedOutput<TSchema, Output, Refined extends Output> =
+  | Refined
+  | (unknown extends Output
+      ? TSchema extends { readonly '~shortCircuits': infer Values }
+        ? Values[keyof Values]
+        : never
+      : Extract<Output, null | undefined>);
 
 // Distributes over a union, as `keyof` of a union keeps only the shared keys.
 type MethodNameOf<TSchema> = TSchema extends unknown

@@ -14,8 +14,8 @@ interface AnyInterpretedSchemaKind extends InterpretedSchemaKind<
  *
  * Despite the name, its Input and Output are `unknown`, never `any`, so a
  * value it hands back is never left untyped. A `.refine()` whose predicate
- * is a type predicate narrows the Output to its type plus `null | undefined`,
- * which an `.optional()` or `.nullable()` before it may let past. It has no
+ * is a type predicate narrows the Output to its type plus the `undefined` or
+ * `null` an `.optional()` or `.nullable()` before it let past. It has no
  * check methods of its own and no `.coerce()`, only the modifiers every
  * schema shares.
  *
@@ -26,7 +26,7 @@ interface AnyInterpretedSchemaKind extends InterpretedSchemaKind<
  * pvl.any().validate(Symbol('id')); // { value: Symbol(id) }
  *
  * const user = pvl.any().refine((value): value is User => isUser(value));
- * user.validate({ name: 'Ada' }); // { value: { name: 'Ada' } }, typed User | null | undefined
+ * user.validate({ name: 'Ada' }); // { value: { name: 'Ada' } }, typed User
  * user.validate(undefined); // { issues: [{ code: 'CUSTOM', ... }] }
  * ```
  */
