@@ -59,7 +59,7 @@ const expectCompileFailure = async (
 };
 
 describe('StringSchema, NumberSchema, BooleanSchema and BigintSchema', () => {
-  it('read a primitive factory, ignoring its arguments', async () => {
+  it('read a primitive factory, its { message } included', async () => {
     expect(
       await compileClassHeads(
         "export const a = pvl.compile(pvl.object({ s: pvl.string(), n: pvl.number(), b: pvl.boolean(), g: pvl.bigint() }));\nexport const b = pvl.compile(pvl.array(pvl.string({ message: 'no' })));",
@@ -101,6 +101,14 @@ describe('LiteralSchema', () => {
     ]);
   });
 
+  it('reads its value statically when a { message } Runtime Argument follows it', async () => {
+    expect(
+      await compileClassHeads(
+        "const KIND = 'user';\nexport const makeKinds = (message: string) => pvl.compile(pvl.array(pvl.literal(KIND, { message })));",
+      ),
+    ).toEqual(['class PvlCompiledSchema0 implements PvlSchema<("user")[], ("user")[]> {']);
+  });
+
   it('rejects an object or array argument, and a missing one', async () => {
     await expectCompileFailure(
       [
@@ -123,6 +131,14 @@ describe('EnumSchema', () => {
       'class PvlCompiledSchema0 implements PvlSchema<("A" | "B")[], ("A" | "B")[]> {',
       'class PvlCompiledSchema1 implements PvlSchema<("a" | 1)[], ("a" | 1)[]> {',
     ]);
+  });
+
+  it('reads its members statically when a { message } Runtime Argument follows them', async () => {
+    expect(
+      await compileClassHeads(
+        "const ROLES = ['A', 'B'] as const;\nexport const makeRoles = (options: { message: string }) => pvl.compile(pvl.enum(ROLES, options));",
+      ),
+    ).toEqual(['class PvlCompiledSchema0 implements PvlSchema<"A" | "B", "A" | "B"> {']);
   });
 
   it('rejects no members, a member that is no string or number, and a non-object argument', async () => {
@@ -290,10 +306,16 @@ describe('an Imported Schema', () => {
       [
         "import { a } from '../shared/a.js';",
         "import { limited } from '../shared/limited.js';",
+        "import { labelled } from '../shared/labelled.js';",
         'export const cyclic = pvl.compile(a);',
         'export const runtime = pvl.compile(pvl.object({ limited }));',
+        'export const message = pvl.compile(pvl.array(labelled));',
       ].join('\n'),
-      [DIAGNOSTIC_CODE.COMPILE_ARGUMENT_CYCLE, DIAGNOSTIC_CODE.RUNTIME_ARGUMENT_IN_IMPORTED_SCHEMA],
+      [
+        DIAGNOSTIC_CODE.COMPILE_ARGUMENT_CYCLE,
+        DIAGNOSTIC_CODE.RUNTIME_ARGUMENT_IN_IMPORTED_SCHEMA,
+        DIAGNOSTIC_CODE.RUNTIME_ARGUMENT_IN_IMPORTED_SCHEMA,
+      ],
       {
         'src/shared/a.ts': schemaFile(
           "import { b } from './b.js';\nexport const a = pvl.object({ b });",
@@ -303,6 +325,9 @@ describe('an Imported Schema', () => {
         ),
         'src/shared/limited.ts': schemaFile(
           'const LIMIT = 3;\nexport const limited = pvl.string().max(LIMIT);',
+        ),
+        'src/shared/labelled.ts': schemaFile(
+          "const OPTIONS = { message: 'no' };\nexport const labelled = pvl.boolean(OPTIONS);",
         ),
       },
     );
@@ -316,10 +341,12 @@ describe('a factory argument that can’t be read', () => {
         'const limits = [3] as const;',
         'const isOk = (value: unknown): boolean => value !== undefined;',
         "export const a = pvl.compile(pvl.array('a').max(...limits));",
+        'const options = [{ message: "no" }] as const;',
+        'export const d = pvl.compile(pvl.string(...options).refine(isOk));',
         'export const b = pvl.compile(pvl.literal({ a: 1 }).refine(isOk));',
         'export const c = pvl.compile(pvl.object({ tags: pvl.array(1).max(...limits) }).refine(isOk));',
       ].join('\n'),
-      Array.from({ length: 3 }, () => DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE),
+      Array.from({ length: 4 }, () => DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE),
     );
   });
 });

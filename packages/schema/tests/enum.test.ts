@@ -13,6 +13,20 @@ const HTTP_STATUS = {
 } as const;
 
 describe('pvl.enum()', () => {
+  describe('{ message }', () => {
+    it("replaces the value check's message and keeps its code", () => {
+      expect(pvl.enum(['A', 'B'], { message: 'not an option' }).validate('C').issues).toMatchObject(
+        [{ code: 'INVALID_VALUE', message: 'not an option' }],
+      );
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.enum(['A', 'B'], { message: '' }).validate('C').issues?.[0]?.message).toBe(
+        'Invalid type',
+      );
+    });
+  });
+
   describe('`as const` object source', () => {
     it("accepts one of the object's values", () => {
       const result = pvl.enum(SYSTEM_ROLE).validate('MEMBER');

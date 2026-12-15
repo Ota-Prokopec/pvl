@@ -244,6 +244,38 @@ const DIFFERENTIAL_CASES: Readonly<Record<string, string>> = {
   defaultedLiteral: 'pvl.literal(1n).default(1n)',
   importedSchema:
     'pvl.object({ owner: sharedUser, list: pvl.array(sharedUser.nullable()).max(2) })',
+  // A factory's `{ message }` replaces only its own check's message (ADR-0056).
+  factoryLiteralMessages: [
+    'pvl.object({',
+    "  name: pvl.string({ message: 'not text' }).min(2, { message: 'short' }).max(4),",
+    "  age: pvl.number({ message: 'not a number' }).int().optional(),",
+    "  admin: pvl.boolean({ message: 'not a flag' }).nullable(),",
+    "  id: pvl.bigint({ message: 'not a bigint' }).min(1n),",
+    "  kind: pvl.literal('user', { message: 'not user' }),",
+    "  role: pvl.enum(['ADMIN', 'USER'], { message: 'no role' }).optional(),",
+    '})',
+  ].join('\n'),
+  factoryRuntimeArgumentMessages: [
+    'pvl.object({',
+    '  name: pvl.string(OPTIONS).max(LIMIT),',
+    '  age: pvl.number({ message: getMessage() }).optional(),',
+    '  admin: pvl.boolean(OPTIONS).nullable(),',
+    '  id: pvl.bigint({ message: getMessage() }),',
+    '  kind: pvl.literal(KIND, OPTIONS),',
+    "  role: pvl.enum(['ADMIN', 'USER'], { message: getMessage() }).optional(),",
+    '})',
+  ].join('\n'),
+  factoryEmptyMessages: [
+    'pvl.object({',
+    "  name: pvl.string({ message: '' }),",
+    '  age: pvl.number({ message: emptyMessage() }).optional(),',
+    "  admin: pvl.boolean({ message: '' }).nullable(),",
+    '  id: pvl.bigint({ message: emptyMessage() }),',
+    "  kind: pvl.literal('user', { message: '' }).optional(),",
+    "  role: pvl.enum({ A: 'ADMIN', B: 'USER' }, { message: emptyMessage() }),",
+    '})',
+  ].join('\n'),
+  rootFactoryMessage: 'pvl.literal(1n, { message: getMessage() }).coerce().optional()',
 };
 
 // The file the Imported Schema case reads, outside `include`, importing `pvl`
@@ -269,6 +301,7 @@ const DIFFERENTIAL_FILE = schemaFile(
   [
     "import { sharedUser } from '../shared/user.js';",
     'const MAX = 9;',
+    "const KIND = 'user';",
     'const name = pvl.string().min(2);',
     'let LIMIT = 4;',
     "const getMessage = (): string => 'from a call';",

@@ -45,8 +45,8 @@ export class NumberInterpretedSchema<
   declare readonly '~kind': NumberInterpretedSchemaKind;
 
   /** @internal */
-  constructor() {
-    super();
+  constructor(options?: CheckOptions) {
+    super(options);
   }
 
   /**
@@ -172,7 +172,13 @@ export class NumberInterpretedSchema<
   _checkType(value: unknown, path: ReadonlyArray<PropertyKey>): Result<number> {
     if (typeof value !== 'number' || Number.isNaN(value)) {
       return {
-        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, DEFAULT_MESSAGES.numberSchema.type)],
+        issues: [
+          new Issue(
+            ISSUE_CODE.INVALID_TYPE,
+            path,
+            this._factoryOptions?.message ?? DEFAULT_MESSAGES.numberSchema.type,
+          ),
+        ],
       };
     }
     return { value };

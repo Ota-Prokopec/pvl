@@ -3,7 +3,7 @@ import type { ValueOfEnum } from '@repo/types';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
-import type { InterpretedSchemaKind } from '../types.js';
+import type { CheckOptions, InterpretedSchemaKind } from '../types.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 
 /**
@@ -79,8 +79,8 @@ export class EnumInterpretedSchema<
   private readonly members: ReadonlySet<EnumMember>;
 
   /** @internal */
-  constructor(source: Source) {
-    super();
+  constructor(source: Source, options?: CheckOptions) {
+    super(options);
     const members = Array.isArray(source) ? source : Object.values(source);
     this.members = new Set(members);
   }
@@ -89,7 +89,13 @@ export class EnumInterpretedSchema<
   _checkType(value: unknown, path: ReadonlyArray<PropertyKey>): Result<Output> {
     if (!this.members.has(value as EnumMember)) {
       return {
-        issues: [new Issue(ISSUE_CODE.INVALID_VALUE, path, DEFAULT_MESSAGES.enumSchema.type)],
+        issues: [
+          new Issue(
+            ISSUE_CODE.INVALID_VALUE,
+            path,
+            this._factoryOptions?.message ?? DEFAULT_MESSAGES.enumSchema.type,
+          ),
+        ],
       };
     }
     return { value: value as Output };

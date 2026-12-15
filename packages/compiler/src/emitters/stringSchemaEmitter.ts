@@ -100,10 +100,14 @@ export class StringSchemaEmitter extends ChainableSchemaEmitter {
    * // 'if (typeof field0 !== "string") {\n  issues.push({ code: "INVALID_TYPE", … });\n}'
    * ```
    */
-  public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
+  public static _emitBaseCheck({
+    schema,
+    target: { value, issuePath },
+  }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "string"`,
-      message: DEFAULT_MESSAGES.stringSchema.type,
+      options: schema.factoryOptions,
+      defaultMessage: DEFAULT_MESSAGES.stringSchema.type,
       issuePath,
     });
   }

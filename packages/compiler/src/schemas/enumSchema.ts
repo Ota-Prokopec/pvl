@@ -24,6 +24,8 @@ export class EnumSchema extends Schema {
 
   public static override readonly emitter = EnumSchemaEmitter;
 
+  public static override readonly factoryOptionsPosition = 1;
+
   /** Every member it accepts, each once, in the order first written. */
   public readonly members: ReadonlyArray<EnumMember>;
 

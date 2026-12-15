@@ -8,7 +8,7 @@
 import type { Node } from 'ts-morph';
 import { GenericAst, type FollowedConsts } from '../ast/genericAst.js';
 import { PvlAst } from '../ast/pvlAst.js';
-import type { SchemaCall } from '../ast/types.js';
+import type { PvlFactoryCall, SchemaCall } from '../ast/types.js';
 import {
   BaseException,
   RuntimeArgumentInImportedSchemaException,
@@ -18,6 +18,7 @@ import { Diagnostic } from '../diagnostics/diagnostic.js';
 import {
   PVL_OBJECT_PROPERTY_NAMES_ENUM,
   PVL_SCHEMA_METHOD_NAME_ENUM,
+  type CheckOptions,
   type PvlFactoryName,
   type PvlSchemaMethodName,
 } from '@pcvl/schema';
@@ -227,7 +228,8 @@ type ReadingArgs = ReadSchemaArgs & {
  * its own methods, the ones chained onto the call (`outerMethods`, in chain
  * order). It reads in the order the Schema is written, which is the order
  * its Runtime Arguments are numbered in: the factory's argument, with every
- * Schema nested in it, then the methods chained onto the call. Throws an
+ * Schema nested in it, its `{ message }`, then the methods chained onto the
+ * call. Throws an
  * UnresolvedNodeException at the first node that can't be read, a
  * ConstCycleException at a `const` that reaches itself, an
  * UnknownPvlMethodException at the first method `@pcvl/schema` doesn't have,
@@ -236,6 +238,7 @@ type ReadingArgs = ReadSchemaArgs & {
  *
  * ```ts
  * readExpression(args, <pvl.string().min(3)>)       // <StringSchema with calls [min(3)]>
+ * readExpression(args, <pvl.literal('a', options)>)  // <LiteralSchema whose factoryOptions is <Runtime Argument options>>
  * readExpression(args, <pvl.string().refine(isOk)>) // <StringSchema with calls [refine(<Runtime Argument isOk>)]>
  * readExpression(args, <pvl.string().transform(trim)>) // <StringSchema with calls [transform(<Runtime Argument trim>)]>
  * readExpression(args, <user>)                      // what `const user = …` holds
@@ -268,6 +271,7 @@ const readExpression = (
     readNested: (nestedExpression, nestedFollowed) =>
       readExpression({ ...args, expression: nestedExpression }, nestedExpression, nestedFollowed),
   });
+  const factoryOptions = readFactoryOptions(factory, schemaClass.factoryOptionsPosition, args);
   // Read once the factory's argument is, as they are written after it.
   // `.standalone()` is a marker, not a Modifier, so it takes no place in the
   // chain, wherever it is written: `pvl.compile(x.standalone())` and
@@ -276,6 +280,7 @@ const readExpression = (
     .filter((method) => method.methodName !== PVL_SCHEMA_METHOD_NAME_ENUM.STANDALONE)
     .map((method) => readMethodCall(method, args));
   return buildSchema({
+    factoryOptions,
     module: args.module,
     expression: args.expression,
     location: args.module.spellLocation(factory.call),
@@ -311,7 +316,7 @@ const isSchemaFactory = (methodName: string): methodName is PvlFactoryName =>
  * ```ts
  * readMethodCall(<.min(3)>, args)   // { name: 'min', args: [3], location: 'line 3' }
  * readMethodCall(<.min(min)>, args) // { name: 'min', args: [<Runtime Argument min>], location: 'line 3' }
- * readMethodCall(<.max(LIMIT)>, args), in another file // throws RuntimeArgumentInImportedSchemaException(<LIMIT>, 'max')
+ * readMethodCall(<.max(LIMIT)>, args), in another file // throws RuntimeArgumentInImportedSchemaException(<LIMIT>, '.max()')
  * ```
  */
 const readMethodCall = (
@@ -324,10 +329,68 @@ const readMethodCall = (
       (argument): argument is RuntimeArgument => argument instanceof RuntimeArgument,
     );
     if (runtimeArgument !== undefined) {
-      throw new RuntimeArgumentInImportedSchemaException(runtimeArgument.expression, methodName);
+      throw new RuntimeArgumentInImportedSchemaException(
+        runtimeArgument.expression,
+        `.${methodName}()`,
+      );
     }
   }
   return { name: methodName, args, location: module.spellLocation(call) };
+};
+
+/**
+ * The `{ message }` `factory` passes at `position`, after its static
+ * arguments (ADR-0056), read as a method's Issue options are
+ * (`readArgument`); `undefined` when none is passed, or `position` is
+ * `undefined`, as for a factory that takes none. The compiler checks syntax,
+ * not types (ADR-0024), so it trusts one written in place is `CheckOptions`.
+ * Throws an UnresolvedNodeException for a spread one, which has no fixed
+ * position, and a RuntimeArgumentInImportedSchemaException for a Runtime
+ * Argument written in another file than `args.module` (ADR-0043).
+ *
+ * ```ts
+ * readFactoryOptions(<pvl.string({ message: 'no' })>, 0, args)   // { message: 'no' }
+ * readFactoryOptions(<pvl.literal('a', options)>, 1, args)        // <Runtime Argument options>
+ * readFactoryOptions(<pvl.string()>, 0, args)                     // undefined
+ * readFactoryOptions(<pvl.string(...options)>, 0, args)           // throws UnresolvedNodeException
+ * ```
+ */
+const readFactoryOptions = (
+  { call, methodName }: PvlFactoryCall,
+  position: number | undefined,
+  { module, runtimeArguments }: ReadingArgs,
+): CheckOptions | RuntimeArgument | undefined => {
+  const argument = position === undefined ? undefined : call.getArguments()[position];
+  if (argument === undefined) {
+    return undefined;
+  }
+  if (GenericAst.isSpread(argument)) {
+    throw new UnresolvedNodeException(argument);
+  }
+  const options = readArgument(argument, runtimeArguments);
+  if (options instanceof RuntimeArgument && !module.contains(call)) {
+    throw new RuntimeArgumentInImportedSchemaException(argument, `pvl.${methodName}()`);
+  }
+  return options as CheckOptions | RuntimeArgument;
+};
+
+/**
+ * `argument` as the literal it is written as (`GenericAst.readLiteral`), or
+ * else a Runtime Argument, numbered on from the ones `runtimeArguments`
+ * holds, which it is added to.
+ */
+const readArgument = (
+  argument: Node,
+  runtimeArguments: RuntimeArgument[],
+): SchemaModifierCallArgument => {
+  try {
+    return GenericAst.readLiteral(argument);
+  } catch (error) {
+    if (!(error instanceof UnresolvedNodeException)) {
+      throw error;
+    }
+    return addRuntimeArgument(argument, runtimeArguments);
+  }
 };
 
 /** `argument` as a Runtime Argument, numbered on from the ones `runtimeArguments` holds, which it is added to. */
@@ -372,13 +435,6 @@ const readMethodArguments = (
     if (methodName === PVL_SCHEMA_METHOD_NAME_ENUM.DEFAULT) {
       return addRuntimeArgument(argument, runtimeArguments);
     }
-    try {
-      return GenericAst.readLiteral(argument);
-    } catch (error) {
-      if (!(error instanceof UnresolvedNodeException)) {
-        throw error;
-      }
-      return addRuntimeArgument(argument, runtimeArguments);
-    }
+    return readArgument(argument, runtimeArguments);
   });
 };

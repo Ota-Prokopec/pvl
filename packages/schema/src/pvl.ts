@@ -11,7 +11,7 @@ import { NumberInterpretedSchema } from './schemas/numberInterpretedSchema.js';
 import { ObjectInterpretedSchema, type ObjectShape } from './schemas/objectInterpretedSchema.js';
 import { StringInterpretedSchema } from './schemas/stringInterpretedSchema.js';
 import { UnionInterpretedSchema, type UnionMembers } from './schemas/unionInterpretedSchema.js';
-import type { InferInput, InferOutput } from './types.js';
+import type { CheckOptions, InferInput, InferOutput } from './types.js';
 
 // What `pvl.compile()` hands back for `TSchema`: a plain Schema of its input
 // and output, keeping its Standalone marker, and its `shape` or `element` as
@@ -58,7 +58,9 @@ type CompiledStructureOf<TSchema> = (TSchema extends {
 export const pvl = {
   /**
    * A schema accepting a JavaScript `string`, with optional `.min()`,
-   * `.max()` and `.length()` constraints.
+   * `.max()` and `.length()` constraints. A `{ message }` passed to it
+   * replaces the message of its own type check, and only that one: the
+   * Issue keeps its `INVALID_TYPE` code.
    *
    * @example
    * ```ts
@@ -67,14 +69,16 @@ export const pvl = {
    * pvl.string().validate('hello'); // { value: 'hello' }
    * pvl.string().min(3).validate('hi'); // { issues: [{ code: 'TOO_SMALL', ... }] }
    * pvl.string().min(3, { message: 'too short' }).validate('hi'); // message: 'too short'
+   * pvl.string({ message: 'must be text' }).validate(42); // { issues: [{ code: 'INVALID_TYPE', message: 'must be text' }] }
    * ```
    */
-  string: (): StringInterpretedSchema => new StringInterpretedSchema(),
+  string: (options?: CheckOptions): StringInterpretedSchema => new StringInterpretedSchema(options),
 
   /**
    * A schema accepting a JavaScript `number` — floats and integers alike,
    * with optional `.min()`, `.max()` and `.int()` constraints. `NaN` is
-   * rejected; `Infinity` is not.
+   * rejected; `Infinity` is not. A `{ message }` passed to it replaces the
+   * message of its own type check.
    *
    * @example
    * ```ts
@@ -82,13 +86,15 @@ export const pvl = {
    *
    * pvl.number().validate(36); // { value: 36 }
    * pvl.number().int().min(0).validate(-1); // { issues: [{ code: 'TOO_SMALL', ... }] }
+   * pvl.number({ message: 'must be a number' }).validate('1'); // message: 'must be a number'
    * ```
    */
-  number: (): NumberInterpretedSchema => new NumberInterpretedSchema(),
+  number: (options?: CheckOptions): NumberInterpretedSchema => new NumberInterpretedSchema(options),
 
   /**
    * A schema accepting a JavaScript `boolean`. Use `pvl.literal(true)` when
-   * only one of the two values will do.
+   * only one of the two values will do. A `{ message }` passed to it
+   * replaces the message of its own type check.
    *
    * @example
    * ```ts
@@ -96,14 +102,17 @@ export const pvl = {
    *
    * pvl.boolean().validate(false); // { value: false }
    * pvl.boolean().validate('false'); // { issues: [{ code: 'INVALID_TYPE', ... }] }
+   * pvl.boolean({ message: 'tick or untick' }).validate('false'); // message: 'tick or untick'
    * ```
    */
-  boolean: (): BooleanInterpretedSchema => new BooleanInterpretedSchema(),
+  boolean: (options?: CheckOptions): BooleanInterpretedSchema =>
+    new BooleanInterpretedSchema(options),
 
   /**
    * A schema accepting a real JavaScript `bigint`, with optional `.min()` and
    * `.max()` bounds — themselves `bigint`s. A `number` is never silently
-   * accepted.
+   * accepted. A `{ message }` passed to it replaces the message of its own
+   * type check.
    *
    * @example
    * ```ts
@@ -111,13 +120,16 @@ export const pvl = {
    *
    * pvl.bigint().validate(9007199254740993n); // { value: 9007199254740993n }
    * pvl.bigint().coerce().validate('42'); // { value: 42n }
+   * pvl.bigint({ message: 'too precise' }).validate(1); // message: 'too precise'
    * ```
    */
-  bigint: (): BigintInterpretedSchema => new BigintInterpretedSchema(),
+  bigint: (options?: CheckOptions): BigintInterpretedSchema => new BigintInterpretedSchema(options),
 
   /**
    * A schema matching exactly one constant value, compared with `Object.is`.
-   * Combine literals inside a union to model a tagged variant.
+   * Combine literals inside a union to model a tagged variant. A
+   * `{ message }` after the value replaces the message of its
+   * `INVALID_VALUE` check.
    *
    * @example
    * ```ts
@@ -125,10 +137,13 @@ export const pvl = {
    *
    * pvl.literal('OWNER').validate('OWNER'); // { value: 'OWNER' }
    * pvl.literal(42).validate('42'); // { issues: [{ code: 'INVALID_VALUE', ... }] }
+   * pvl.literal('OWNER', { message: 'owners only' }).validate('MEMBER'); // message: 'owners only'
    * ```
    */
-  literal: <Value extends PossibleLiteralValue>(value: Value): LiteralInterpretedSchema<Value> =>
-    new LiteralInterpretedSchema(value),
+  literal: <Value extends PossibleLiteralValue>(
+    value: Value,
+    options?: CheckOptions,
+  ): LiteralInterpretedSchema<Value> => new LiteralInterpretedSchema(value, options),
 
   /**
    * A schema validating each declared key against its own field schema.
@@ -168,7 +183,8 @@ export const pvl = {
 
   /**
    * A schema accepting one of a fixed set of values, from either an `as
-   * const` enum object or an array of string literals.
+   * const` enum object or an array of string literals. A `{ message }`
+   * after the source replaces the message of its `INVALID_VALUE` check.
    *
    * @example
    * ```ts
@@ -178,12 +194,15 @@ export const pvl = {
    *
    * pvl.enum(SYSTEM_ROLE).validate('OWNER'); // { value: 'OWNER' }
    * pvl.enum(['small', 'large']).validate('medium'); // { issues: [...] }
+   * pvl.enum(['small', 'large'], { message: 'pick a size' }).validate('medium'); // message: 'pick a size'
    * ```
    */
   // `const Source` so a bare `pvl.enum(["A", "B"])` call site infers the
   // readonly tuple of literals rather than widening to `string[]`.
-  enum: <const Source extends EnumSource>(source: Source): EnumInterpretedSchema<Source> =>
-    new EnumInterpretedSchema(source),
+  enum: <const Source extends EnumSource>(
+    source: Source,
+    options?: CheckOptions,
+  ): EnumInterpretedSchema<Source> => new EnumInterpretedSchema(source, options),
 
   /**
    * A schema trying each member in the order given and succeeding on the

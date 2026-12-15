@@ -29,7 +29,7 @@ flowchart LR
 
 `LiteralInterpretedSchema` keeps the value it was built with and runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own parts:
 
-- **`_checkType`**: `!Object.is(value, this.literalValue)` reports `INVALID_VALUE`, with the message `Value does not match the literal`.
+- **`_checkType`**: `!Object.is(value, this.literalValue)` reports `INVALID_VALUE`, with the message `Value does not match the literal`; a `{ message }` passed to the factory after the literal replaces that message and keeps the code ([ADR-0056](../adr/0056-a-factory-takes-a-trailing-message-for-its-own-check.md)).
 - **`_coerceInput`**: picks the conversion of its value's primitive, by `typeof this.literalValue`: `pvl.literal(42).coerce()` converts as `pvl.number().coerce()` does, then compares.
 
 ```mermaid
@@ -48,7 +48,7 @@ flowchart TD
 
 ### What the compiler does
 
-The literal is the factory's argument, so it must be read statically: a literal written in place, or a top-level `const` of the same file holding one. `LiteralSchema.readFactoryArgument` reads it into `LiteralSchema.value`, and `LiteralSchemaEmitter` writes it back into the code as a literal. Anything else (an import, a parameter, a call) is `COMPILE_ARGUMENT_UNRESOLVABLE`.
+The literal is the factory's argument, so it must be read statically: a literal written in place, or a top-level `const` of the same file holding one. `LiteralSchema.readFactoryArgument` reads it into `LiteralSchema.value`, and `LiteralSchemaEmitter` writes it back into the code as a literal. Anything else (an import, a parameter, a call) is `COMPILE_ARGUMENT_UNRESOLVABLE`. The `{ message }` after it is read as a method's options are: a literal written in place is baked into the check, anything else is a [Runtime Argument](./Concepts.md#runtime-argument).
 
 ```mermaid
 flowchart TD

@@ -95,10 +95,14 @@ export class NumberSchemaEmitter extends ChainableSchemaEmitter {
   };
 
   /** `typeof field0 !== "number" || Number.isNaN(field0)`, reporting `INVALID_TYPE`. */
-  public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
+  public static _emitBaseCheck({
+    schema,
+    target: { value, issuePath },
+  }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "number" || Number.isNaN(${value})`,
-      message: DEFAULT_MESSAGES.numberSchema.type,
+      options: schema.factoryOptions,
+      defaultMessage: DEFAULT_MESSAGES.numberSchema.type,
       issuePath,
     });
   }

@@ -48,8 +48,8 @@ export class BigintInterpretedSchema<
   declare readonly '~kind': BigintInterpretedSchemaKind;
 
   /** @internal */
-  constructor() {
-    super();
+  constructor(options?: CheckOptions) {
+    super(options);
   }
 
   /**
@@ -143,7 +143,13 @@ export class BigintInterpretedSchema<
   _checkType(value: unknown, path: ReadonlyArray<PropertyKey>): Result<bigint> {
     if (typeof value !== 'bigint') {
       return {
-        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, DEFAULT_MESSAGES.bigintSchema.type)],
+        issues: [
+          new Issue(
+            ISSUE_CODE.INVALID_TYPE,
+            path,
+            this._factoryOptions?.message ?? DEFAULT_MESSAGES.bigintSchema.type,
+          ),
+        ],
       };
     }
     return { value };

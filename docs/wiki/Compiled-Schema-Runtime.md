@@ -186,7 +186,7 @@ flowchart TD
 
 ## Runtime Arguments
 
-A method argument that isn't a literal written in place is a [Runtime Argument](./Concepts.md#runtime-argument). The class takes it through its constructor, so it is evaluated once, where the `pvl.compile(...)` call was, and the checks read the stored field. Its Constraint's default message names no value, so it is written in as text like any other.
+A method argument, or a factory's trailing `{ message }`, that isn't a literal written in place is a [Runtime Argument](./Concepts.md#runtime-argument). The class takes it through its constructor, so it is evaluated once, where the `pvl.compile(...)` call was, and the checks read the stored field. Its Constraint's default message names no value, so it is written in as text like any other.
 
 <!-- prettier-ignore -->
 ```ts

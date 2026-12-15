@@ -346,10 +346,14 @@ export class ObjectSchemaEmitter extends ChainableSchemaEmitter {
   };
 
   /** `typeof value !== "object" || value === null || Array.isArray(value) || (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype`, reporting `INVALID_TYPE` for anything but a Plain Object (ADR-0053). */
-  public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
+  public static _emitBaseCheck({
+    schema,
+    target: { value, issuePath },
+  }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "object" || ${value} === null || Array.isArray(${value}) || (Object.getPrototypeOf(${value}) ?? Object.prototype) !== Object.prototype`,
-      message: DEFAULT_MESSAGES.objectSchema.type,
+      options: schema.factoryOptions,
+      defaultMessage: DEFAULT_MESSAGES.objectSchema.type,
       issuePath,
     });
   }

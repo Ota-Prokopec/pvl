@@ -77,7 +77,7 @@ Nested structures compose their paths, so a bad element inside an array inside a
 
 ### Custom messages
 
-The modifiers that report an issue of their own — the constraints (`.min()`, `.max()`, `.length()`, `.int()`), `.refine()` and `object`'s `.strict()` — take an optional trailing options object. Its `message` replaces the default message for that one check — it is the only way to customise a message. The factories take no options: a type check's message is fixed, so map it by `code` where you display it.
+The modifiers that report an issue of their own — the constraints (`.min()`, `.max()`, `.length()`, `.int()`), `.refine()` and `object`'s `.strict()` — take an optional trailing options object, and so do `pvl.string()`, `pvl.number()`, `pvl.boolean()`, `pvl.bigint()`, `pvl.literal(value, …)` and `pvl.enum(source, …)` for their own type check. Its `message` replaces the default message for that one check — it is the only way to customise a message, and the issue keeps its `code`.
 
 ```ts
 pvl.string().min(3, { message: 'must be at least 3 characters' });

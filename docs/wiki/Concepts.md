@@ -93,7 +93,7 @@ One piece of the emitted code: an `if`, a loop, a property read. Plain JavaScrip
 
 ### Runtime Argument
 
-A method argument the compiler can't read as a literal, such as a variable: `max` in `pvl.string().max(max)`. The Compiled Schema evaluates it once, where it is written, and its checks read the stored value. A function passed to `.refine()` or `.transform()` is always one.
+A method argument, or a factory's trailing `{ message }`, the compiler can't read as a literal, such as a variable: `max` in `pvl.string().max(max)`, `options` in `pvl.string(options)`. The Compiled Schema evaluates it once, where it is written, and its checks read the stored value. A function passed to `.refine()` or `.transform()` is always one.
 
 ### Standalone Key
 

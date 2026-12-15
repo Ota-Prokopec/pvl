@@ -18,6 +18,8 @@ export class NumberSchema extends Schema {
 
   public static override readonly emitter = NumberSchemaEmitter;
 
+  public static override readonly factoryOptionsPosition = 0;
+
   /** Reads no argument of `pvl.number()`, and returns how its NumberSchema is built from what every Schema holds. */
   public static readFactoryArgument(): (options: SchemaOptions) => NumberSchema {
     return (options: SchemaOptions): NumberSchema => new NumberSchema(options);

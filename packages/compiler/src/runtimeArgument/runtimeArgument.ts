@@ -2,6 +2,7 @@
 // statically, which a Compiled Schema evaluates once, where it is written,
 // rather than reading it at compile time (ADR-0030).
 import type { Node } from 'ts-morph';
+import { CHECK_OPTIONS_TYPE_STRING } from '../emitters/consts/checkOptions.js';
 import { js } from '../emitters/utils/js.js';
 import type { Schema } from '../schemas/schema.js';
 import type { RuntimeArgumentParameter } from './types.js';
@@ -125,10 +126,14 @@ export class RuntimeArgument {
       .sort((left, right) => left.argument.index - right.argument.index)
       .map(({ argument, owner, call, position }) => {
         const { emitter } = owner;
-        const type = emitter._spellParameterTypes({ schema: owner, call })?.[position];
+        // A factory's only Runtime Argument is its `{ message }` (ADR-0056).
+        const type =
+          call === undefined
+            ? CHECK_OPTIONS_TYPE_STRING
+            : emitter._spellParameterTypes({ schema: owner, call })?.[position];
         if (type === undefined) {
           throw new Error(
-            `${emitter.name} has no type for argument ${String(position)} of .${call.name}().`,
+            `${emitter.name} has no type for argument ${String(position)} of .${String(call?.name)}().`,
           );
         }
         return {

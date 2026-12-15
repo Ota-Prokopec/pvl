@@ -4,6 +4,24 @@ import { pvl } from '../src/index.js';
 import { assertSuccess, issueCodes } from './helpers.js';
 
 describe('pvl.number()', () => {
+  describe('{ message }', () => {
+    it("replaces the type check's message and keeps its code", () => {
+      expect(pvl.number({ message: 'not a number' }).validate('1').issues).toMatchObject([
+        { code: 'INVALID_TYPE', message: 'not a number' },
+      ]);
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.number({ message: '' }).validate('1').issues?.[0]?.message).toBe('Invalid type');
+    });
+
+    it("leaves a Constraint's message alone", () => {
+      const schema = pvl.number({ message: 'not a number' }).int({ message: 'whole' }).max(2);
+      expect(schema.validate(1.5).issues?.[0]?.message).toBe('whole');
+      expect(schema.validate(3).issues?.[0]?.message).toBe('Number is too big');
+    });
+  });
+
   it('accepts a number', () => {
     const result = pvl.number().validate(42);
     assertSuccess(result);

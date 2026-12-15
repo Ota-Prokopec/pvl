@@ -17,6 +17,8 @@ Primitives (`string`, `number`, `boolean`, `bigint`), `object`, `array` (includi
 
   There is no `.coerce()`: a source may mix string and number members, so there is no single target type.
 
+Each factory's own check reports its Default Message unless the factory is passed a trailing `{ message }` after its static arguments: `pvl.string({ message })`, `pvl.literal(value, { message })`, `pvl.enum(source, { message })` ([ADR-0056](../../adr/0056-a-factory-takes-a-trailing-message-for-its-own-check.md)). It replaces only that check's message (`INVALID_TYPE` for a primitive, `INVALID_VALUE` for a literal or an enum) and the Issue keeps its code. `pvl.object()`, `pvl.array()` and `pvl.union()` take none yet.
+
 ## Cheap structural constraints only
 
 The relevant primitives/composites get **cheap structural constraint** methods — `.min()`, `.max()`, `.length()`, `.int()`, plain numeric/length comparisons. Regex-backed helpers (`.email()`, `.url()`, `.regex()`) are **not** built into any schema type in v1; a consumer who needs one attaches their own `.refine()`. This keeps every built-in check on the fast, non-regex hot path (see the speed rule in [`AGENTS.md`](../../../packages/schema/AGENTS.md#implementation-rules)) — not a claim that regex validation is useless, just that it doesn't belong in the built-in surface yet. [ADR-0008](../../adr/0008-no-regex-backed-constraints-in-v1.md).

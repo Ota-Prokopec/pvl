@@ -41,8 +41,8 @@ export class StringInterpretedSchema<
   declare readonly '~kind': StringInterpretedSchemaKind;
 
   /** @internal */
-  constructor() {
-    super();
+  constructor(options?: CheckOptions) {
+    super(options);
   }
 
   /**
@@ -169,7 +169,13 @@ export class StringInterpretedSchema<
   _checkType(value: unknown, path: ReadonlyArray<PropertyKey>): Result<string> {
     if (typeof value !== 'string') {
       return {
-        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, DEFAULT_MESSAGES.stringSchema.type)],
+        issues: [
+          new Issue(
+            ISSUE_CODE.INVALID_TYPE,
+            path,
+            this._factoryOptions?.message ?? DEFAULT_MESSAGES.stringSchema.type,
+          ),
+        ],
       };
     }
     return { value };

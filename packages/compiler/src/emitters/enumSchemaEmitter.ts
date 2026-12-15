@@ -19,11 +19,14 @@ export class EnumSchemaEmitter extends ChainableSchemaEmitter {
    */
   public static _emitBaseCheck({
     target: { value, issuePath },
-    schema: { members },
+    schema,
   }: EmitBaseCheckArgs<EnumSchema>): EmittedCheck {
     return emitTypeCheck({
-      failsWhen: members.map((member) => js`${value} !== ${emitLiteral(member)}`).join(' && '),
-      message: DEFAULT_MESSAGES.enumSchema.type,
+      failsWhen: schema.members
+        .map((member) => js`${value} !== ${emitLiteral(member)}`)
+        .join(' && '),
+      options: schema.factoryOptions,
+      defaultMessage: DEFAULT_MESSAGES.enumSchema.type,
       issuePath,
       issueCode: ISSUE_CODE.INVALID_VALUE,
     });

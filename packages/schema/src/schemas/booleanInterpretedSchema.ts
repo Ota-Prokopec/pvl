@@ -3,7 +3,7 @@ import { coerceToBoolean } from '../coercions.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
-import type { InterpretedSchemaKind, RetypedSchema } from '../types.js';
+import type { CheckOptions, InterpretedSchemaKind, RetypedSchema } from '../types.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 
 interface BooleanInterpretedSchemaKind extends InterpretedSchemaKind<
@@ -41,8 +41,8 @@ export class BooleanInterpretedSchema<
   declare readonly '~kind': BooleanInterpretedSchemaKind;
 
   /** @internal */
-  constructor() {
-    super();
+  constructor(options?: CheckOptions) {
+    super(options);
   }
 
   /**
@@ -73,7 +73,13 @@ export class BooleanInterpretedSchema<
   _checkType(value: unknown, path: ReadonlyArray<PropertyKey>): Result<boolean> {
     if (typeof value !== 'boolean') {
       return {
-        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, DEFAULT_MESSAGES.booleanSchema.type)],
+        issues: [
+          new Issue(
+            ISSUE_CODE.INVALID_TYPE,
+            path,
+            this._factoryOptions?.message ?? DEFAULT_MESSAGES.booleanSchema.type,
+          ),
+        ],
       };
     }
     return { value };

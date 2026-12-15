@@ -3,7 +3,7 @@ import { coerceToBigint, coerceToBoolean, coerceToNumber, coerceToString } from 
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
-import type { InterpretedSchemaKind, RetypedSchema } from '../types.js';
+import type { CheckOptions, InterpretedSchemaKind, RetypedSchema } from '../types.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 
 /**
@@ -63,8 +63,8 @@ export class LiteralInterpretedSchema<
   private readonly literalValue: LiteralValue;
 
   /** @internal */
-  constructor(literalValue: LiteralValue) {
-    super();
+  constructor(literalValue: LiteralValue, options?: CheckOptions) {
+    super(options);
     this.literalValue = literalValue;
   }
 
@@ -105,7 +105,13 @@ export class LiteralInterpretedSchema<
   _checkType(value: unknown, path: ReadonlyArray<PropertyKey>): Result<LiteralValue> {
     if (!Object.is(value, this.literalValue)) {
       return {
-        issues: [new Issue(ISSUE_CODE.INVALID_VALUE, path, DEFAULT_MESSAGES.literalSchema.type)],
+        issues: [
+          new Issue(
+            ISSUE_CODE.INVALID_VALUE,
+            path,
+            this._factoryOptions?.message ?? DEFAULT_MESSAGES.literalSchema.type,
+          ),
+        ],
       };
     }
     return { value } as Result<LiteralValue>;

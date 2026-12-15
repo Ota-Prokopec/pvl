@@ -30,7 +30,7 @@ flowchart LR
 
 `StringInterpretedSchema` runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own parts:
 
-- **`_checkType`**: `typeof value !== 'string'` reports `INVALID_TYPE`, `"Expected string"`; anything else passes as it is.
+- **`_checkType`**: `typeof value !== 'string'` reports `INVALID_TYPE`, `"Expected string"`; a `{ message }` passed to the factory replaces that message and keeps the code ([ADR-0056](../adr/0056-a-factory-takes-a-trailing-message-for-its-own-check.md)). Anything else passes as it is.
 - **`.min()`, `.max()`, `.length()`**: each appends a [post-modifier](./Concepts.md#pre-modifier-and-post-modifier) comparing `value.length`, so they run in chain order once the type check passed, and every failing one is reported.
 - **`_coerceInput`**: `coerceToString`, for [`.coerce()`](./Coerce.md).
 

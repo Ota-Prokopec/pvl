@@ -25,10 +25,14 @@ export class BooleanSchemaEmitter extends ChainableSchemaEmitter {
   } satisfies PreModifierStepTable;
 
   /** `typeof field0 !== "boolean"`, reporting `INVALID_TYPE`. */
-  public static _emitBaseCheck({ target: { value, issuePath } }: EmitBaseCheckArgs): EmittedCheck {
+  public static _emitBaseCheck({
+    schema,
+    target: { value, issuePath },
+  }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "boolean"`,
-      message: DEFAULT_MESSAGES.booleanSchema.type,
+      options: schema.factoryOptions,
+      defaultMessage: DEFAULT_MESSAGES.booleanSchema.type,
       issuePath,
     });
   }

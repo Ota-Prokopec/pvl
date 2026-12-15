@@ -4,6 +4,24 @@ import { pvl } from '../src/index.js';
 import { assertSuccess, issueCodes } from './helpers.js';
 
 describe('pvl.bigint()', () => {
+  describe('{ message }', () => {
+    it("replaces the type check's message and keeps its code", () => {
+      expect(pvl.bigint({ message: 'not a bigint' }).validate(1).issues).toMatchObject([
+        { code: 'INVALID_TYPE', message: 'not a bigint' },
+      ]);
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.bigint({ message: '' }).validate(1).issues?.[0]?.message).toBe('Invalid type');
+    });
+
+    it("leaves a Constraint's message alone", () => {
+      const schema = pvl.bigint({ message: 'not a bigint' }).min(2n, { message: 'small' }).max(3n);
+      expect(schema.validate(1n).issues?.[0]?.message).toBe('small');
+      expect(schema.validate(4n).issues?.[0]?.message).toBe('Bigint is too big');
+    });
+  });
+
   it('accepts a bigint', () => {
     const result = pvl.bigint().validate(42n);
     assertSuccess(result);

@@ -11,6 +11,7 @@
 import {
   PVL_SCHEMA_MODIFIER_METHOD_NAMES_ENUM,
   PVL_SCHEMA_PRE_MODIFIER_METHOD_NAMES,
+  type CheckOptions,
   type PvlFactoryName,
 } from '@pcvl/schema';
 import type { Node } from 'ts-morph';
@@ -56,6 +57,14 @@ export abstract class Schema {
   /** The Emitter compiling a subclass, `undefined` while it can't be compiled yet. */
   public static readonly emitter: SchemaEmitter | undefined = undefined;
 
+  /**
+   * Which of its factory's arguments is the trailing `{ message }` replacing
+   * its base check's default, after the static ones (ADR-0056): `0` for
+   * `pvl.string(options)`, `1` for `pvl.literal(value, options)`;
+   * `undefined` for a factory that takes none.
+   */
+  public static readonly factoryOptionsPosition: number | undefined = undefined;
+
   /** The `pvl.*` factory that built it. */
   public readonly factory: PvlFactoryName;
   /** The Module it is written in. */
@@ -86,6 +95,12 @@ export abstract class Schema {
    * no check (ADR-0036).
    */
   public readonly isStandalone: boolean;
+  /**
+   * The `{ message }` its factory was passed, which replaces its base
+   * check's default (ADR-0056): read as written, or a Runtime Argument, as a
+   * method's Issue options are; `undefined` without one.
+   */
+  public readonly factoryOptions: CheckOptions | RuntimeArgument | undefined;
 
   /** Its subclass's Emitter, `undefined` while it can't be compiled yet. */
   private readonly subclassEmitter: SchemaEmitter | undefined;
@@ -94,7 +109,14 @@ export abstract class Schema {
    * A Schema holding `options`, with the factory and Emitter of the
    * subclass being constructed (`new.target`).
    */
-  protected constructor({ module, expression, location, calls, isStandalone }: SchemaOptions) {
+  protected constructor({
+    module,
+    expression,
+    location,
+    calls,
+    isStandalone,
+    factoryOptions,
+  }: SchemaOptions) {
     this.factory = new.target.factory;
     this.subclassEmitter = new.target.emitter;
     this.module = module;
@@ -102,6 +124,7 @@ export abstract class Schema {
     this.location = location;
     this.calls = calls;
     this.isStandalone = isStandalone;
+    this.factoryOptions = factoryOptions;
   }
 
   /** Its pre-modifiers, in chain order: they run before the type check (ADR-0010). */
@@ -240,10 +263,11 @@ export abstract class Schema {
   }
 
   /**
-   * The Runtime Arguments of the methods chained onto it and onto every
-   * Schema nested in it, at any depth, its own first, each with the Schema
-   * (`owner`) and the call it is passed to and its position among the
-   * call's arguments.
+   * The Runtime Arguments of its factory's `{ message }` and of the methods
+   * chained onto it, and those of every Schema nested in it, at any depth,
+   * its own first, each with the Schema (`owner`) and the call it is passed
+   * to and its position among the call's arguments, the factory's having no
+   * call.
    *
    * ```ts
    * <pvl.object({ name: pvl.string().max(max) }).strict(options)>.findChainedRuntimeArguments()
@@ -252,7 +276,11 @@ export abstract class Schema {
    * ```
    */
   public findChainedRuntimeArguments(): ReadonlyArray<ChainedRuntimeArgument> {
+    const { factoryOptions } = this;
     return [
+      ...(factoryOptions instanceof RuntimeArgument
+        ? [{ argument: factoryOptions, owner: this, call: undefined, position: 0 }]
+        : []),
       ...this.calls.flatMap((call) =>
         (call.args ?? []).flatMap((argument, position) =>
           argument instanceof RuntimeArgument ? [{ argument, owner: this, call, position }] : [],

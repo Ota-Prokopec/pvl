@@ -37,12 +37,13 @@ pvl.object({ extra: pvl.string() }).passthrough();
 
 - **One `Modifier` type for every Modifier.** A Modifier is a method that builds a `Modifier` literal and calls `_withPreModifier` (before the type check) or `_withPostModifier` (after it). Tag it with `MODIFIER_TAG` only where its behaviour departs from the default reading of its result, and give it a `shape` (the factory that built it) only where a later Modifier must remove it through `_withoutModifier`.
 
-## Custom messages only on Modifiers that report an `Issue`
+## Custom messages on every check that reports an `Issue`
 
-No factory and no schema constructor takes options; every type-check message is a fixed default ([ADR-0019](../../adr/0019-factories-take-no-options.md)). A trailing `{ message }` (`CheckOptions`) exists only on the Modifiers that report an `Issue` of their own — the Constraints, `.refine()` and `object`'s `.strict()` — and is the only custom-message mechanism; there is no global error map in v1. Every default message is a fixed text naming no configured value: `.min(3)` reports "String is too short" ([ADR-0054](../../adr/0054-default-messages-name-no-configured-value-and-compile-to-plain-literals.md)).
+A trailing `{ message }` (`CheckOptions`) replaces the default message of one check: a factory's own check, after the factory's static arguments ([ADR-0056](../../adr/0056-a-factory-takes-a-trailing-message-for-its-own-check.md)), or a Modifier that reports an `Issue` of its own — the Constraints, `.refine()` and `object`'s `.strict()`. It replaces only that check's message, the Issue keeps its code, and an empty one falls back to `common.empty`. It is the only custom-message mechanism; there is no global error map in v1. The factories that take one today are the primitives, `pvl.literal()` and `pvl.enum()`; `pvl.object()`, `pvl.array()` and `pvl.union()` follow. Every default message is a fixed text naming no configured value: `.min(3)` reports "String is too short" ([ADR-0054](../../adr/0054-default-messages-name-no-configured-value-and-compile-to-plain-literals.md)).
 
 ```ts
-pvl.string().min(3, { message: 'must be at least 3 characters' });
+pvl.string({ message: 'must be text' }).min(3, { message: 'must be at least 3 characters' });
+pvl.enum(['ADMIN', 'USER'], { message: i18n.t('form.role.invalid') }); // any string, a translation included
 pvl.number().refine((value) => value % 2 === 0, { message: 'must be even' });
 pvl.object({ name: pvl.string() }).strict({ message: 'no extra keys' });
 ```

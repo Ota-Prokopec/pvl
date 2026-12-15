@@ -16,9 +16,14 @@ import {
 // names a top-level const of the same name is shadowed by, or read `this`.
 const RUNTIME_ARGUMENTS_FILE = schemaFile(
   [
-    'export const counts = { getMax: 0, getMin: 0 };',
+    'export const counts = { getMax: 0, getMin: 0, getLabel: 0, getKind: 0 };',
     'const getMax = (): number => { counts.getMax++; return 3; };',
     'const getMin = (): number => { counts.getMin++; return 1; };',
+    "const getLabel = (): string => { counts.getLabel++; return 'translated'; };",
+    "const getKind = (): string => { counts.getKind++; return 'not a'; };",
+    'export const makeLabel = () => pvl.compile(pvl.string({ message: getLabel() }).min(2));',
+    "const kind = pvl.literal('a', { message: getKind() });",
+    'export const getKindSchema = () => pvl.compile(kind.optional());',
     'const base = pvl.string().max(getMax());',
     'export const user = pvl.compile(base);',
     'export const getUser = () => pvl.compile(base.min(getMin()));',
@@ -48,6 +53,8 @@ type RuntimeArgumentsModule = {
   makeTag: () => Pick<Schema<unknown>, 'validate'>;
   makeTitle: (message: string) => Pick<Schema<unknown>, 'validate'>;
   makeCapped: (max: number) => Pick<Schema<unknown>, 'validate'>;
+  makeLabel: () => Pick<Schema<unknown>, 'validate'>;
+  getKindSchema: () => Pick<Schema<unknown>, 'validate'>;
   Limits: new () => { schema: Pick<Schema<unknown>, 'validate'> };
 };
 
@@ -123,9 +130,13 @@ describe('runCompilation(): Runtime Arguments', () => {
     for (const module of [interpreted, compiled]) {
       module.getUser();
       module.getUser();
+      module.makeLabel();
+      module.makeLabel();
+      module.getKindSchema();
+      module.getKindSchema();
     }
     expect(compiled.counts).toStrictEqual(interpreted.counts);
-    expect(compiled.counts).toStrictEqual({ getMax: 1, getMin: 2 });
+    expect(compiled.counts).toStrictEqual({ getMax: 1, getMin: 2, getLabel: 2, getKind: 1 });
     for (const value of ['', 'a', 'ab', 'abc', 'abcd', 'abcde', 'abcdef', 1]) {
       for (const [interpretedSchema, compiledSchema] of [
         [interpreted.user, compiled.user],
@@ -135,6 +146,8 @@ describe('runCompilation(): Runtime Arguments', () => {
         [interpreted.makeTitle('custom'), compiled.makeTitle('custom')],
         [interpreted.makeCapped(5), compiled.makeCapped(5)],
         [new interpreted.Limits().schema, new compiled.Limits().schema],
+        [interpreted.makeLabel(), compiled.makeLabel()],
+        [interpreted.getKindSchema(), compiled.getKindSchema()],
       ] as const) {
         expect(describeResult(compiledSchema.validate(value))).toStrictEqual(
           describeResult(interpretedSchema.validate(value)),

@@ -30,6 +30,24 @@ describe('pvl.string()', () => {
     expect(result.issues?.[0]?.path).toBeUndefined();
   });
 
+  describe('{ message }', () => {
+    it("replaces the type check's message and keeps its code", () => {
+      expect(pvl.string({ message: 'not text' }).validate(42).issues).toMatchObject([
+        { code: 'INVALID_TYPE', message: 'not text' },
+      ]);
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.string({ message: '' }).validate(42).issues?.[0]?.message).toBe('Invalid type');
+    });
+
+    it("leaves a Constraint's message alone", () => {
+      const schema = pvl.string({ message: 'not text' }).min(3, { message: 'too short' }).max(4);
+      expect(schema.validate('ab').issues?.[0]?.message).toBe('too short');
+      expect(schema.validate('abcde').issues?.[0]?.message).toBe('String is too long');
+    });
+  });
+
   it.each([
     ['.min()', pvl.string().min(3), 'ab', 'String is too short'],
     ['.max()', pvl.string().max(3), 'abcd', 'String is too long'],

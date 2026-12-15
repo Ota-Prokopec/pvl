@@ -56,7 +56,7 @@ export class Issue implements StandardSchemaV1.Issue {
   public code: IssueCode;
   /**
    * A human-readable description of the failure: the check's default, or the
-   * `{ message }` passed to the Modifier that reported it.
+   * `{ message }` passed to the factory or Modifier that reported it.
    *
    * @example
    * ```ts
@@ -103,7 +103,8 @@ export class Issue implements StandardSchemaV1.Issue {
 export type IssueProps = Pick<Issue, 'code' | 'message' | 'path'>;
 /**
  * The part of an {@link Issue} a check's options can edit: its `message`,
- * replacing the check's default.
+ * replacing the check's default. A factory takes them for its own check, and
+ * a Constraint, `.refine()` and `.strict()` for theirs.
  *
  * @example
  * ```ts

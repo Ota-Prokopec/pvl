@@ -76,7 +76,8 @@ export type EmitConstraintIssueArgs = {
 };
 
 /**
- * The Issue a Constraint reports when it fails, as an object literal, with
+ * The Issue a check taking options reports when it fails (a Constraint, or a
+ * base check given its factory's `{ message }`), as an object literal, with
  * its message decided as the interpreted path decides it: the options'
  * `message` when there is one, else the default, and `@pcvl/schema`'s own
  * `replaceEmptyIssueMessage` for an empty one. A message written as a literal
