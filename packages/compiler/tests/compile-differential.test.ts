@@ -339,7 +339,7 @@ const DIFFERENTIAL_CASES: Readonly<Record<string, string>> = {
     "pvl.object({ data: pvl.any().optional().refine((value): value is string => typeof value === 'string') })",
   importedSchema:
     'pvl.object({ owner: sharedUser, list: pvl.array(sharedUser.nullable()).max(2) })',
-  // A factory's `{ message }` replaces only its own check's message (ADR-0056).
+  // A factory's `{ message }` replaces only its own check's message (ADR-0059).
   factoryLiteralMessages: [
     'pvl.object({',
     "  name: pvl.string({ message: 'not text' }).min(2, { message: 'short' }).max(4),",

@@ -29,7 +29,7 @@ flowchart LR
 
 `LiteralInterpretedSchema` keeps the value it was built with and runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own parts:
 
-- **`_checkType`**: `!Object.is(value, this.literalValue)` reports `INVALID_VALUE`, with the message `Value does not match the literal`; a `{ message }` passed to the factory after the literal replaces that message and keeps the code ([ADR-0056](../adr/0056-a-factory-takes-a-trailing-message-for-its-own-check.md)).
+- **`_checkType`**: `!Object.is(value, this.literalValue)` reports `INVALID_VALUE`, with the message `Value does not match the literal`; a `{ message }` passed to the factory after the literal replaces that message and keeps the code ([ADR-0059](../adr/0059-a-factory-takes-a-trailing-message-for-its-own-check.md)).
 - **`_coerceInput`**: picks the conversion of its value's primitive, by `typeof this.literalValue`: `pvl.literal(42).coerce()` converts as `pvl.number().coerce()` does, then compares.
 
 ```mermaid

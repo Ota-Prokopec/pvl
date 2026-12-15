@@ -32,7 +32,7 @@ flowchart LR
 
 `BigintInterpretedSchema` runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own parts:
 
-- **`_checkType`**: `typeof value !== 'bigint'` reports `INVALID_TYPE`, `"Expected bigint"`; a `{ message }` passed to the factory replaces that message and keeps the code ([ADR-0056](../adr/0056-a-factory-takes-a-trailing-message-for-its-own-check.md)).
+- **`_checkType`**: `typeof value !== 'bigint'` reports `INVALID_TYPE`, `"Expected bigint"`; a `{ message }` passed to the factory replaces that message and keeps the code ([ADR-0059](../adr/0059-a-factory-takes-a-trailing-message-for-its-own-check.md)).
 - **`.min()`, `.max()`**: each appends a [post-modifier](./Concepts.md#pre-modifier-and-post-modifier) comparing with `>=` / `<=` against a `bigint` bound.
 - **`_coerceInput`**: `coerceToBigint`, for [`.coerce()`](./Coerce.md): a `string` or `number` goes through `BigInt(value)`. When `BigInt()` throws (`'12.5'`, `1.5`), the value is left as it is, and the type check rejects it.
 

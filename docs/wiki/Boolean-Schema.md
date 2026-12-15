@@ -27,7 +27,7 @@ flowchart LR
 
 `BooleanInterpretedSchema` runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own parts:
 
-- **`_checkType`**: `typeof value !== 'boolean'` reports `INVALID_TYPE`, `"Expected boolean"`; a `{ message }` passed to the factory replaces that message and keeps the code ([ADR-0056](../adr/0056-a-factory-takes-a-trailing-message-for-its-own-check.md)).
+- **`_checkType`**: `typeof value !== 'boolean'` reports `INVALID_TYPE`, `"Expected boolean"`; a `{ message }` passed to the factory replaces that message and keeps the code ([ADR-0059](../adr/0059-a-factory-takes-a-trailing-message-for-its-own-check.md)).
 - **`_coerceInput`**: `coerceToBoolean`, for [`.coerce()`](./Coerce.md): a `string`, `number` or `bigint` becomes `Boolean(value)`. That is JavaScript truthiness, so every non-empty string, `'false'` included, becomes `true`.
 
 ```mermaid

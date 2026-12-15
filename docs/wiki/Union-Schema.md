@@ -10,7 +10,7 @@ id.validate(7); // { value: 7 }
 id.validate(true); // { issues: [INVALID_UNION 'Value matches no union member', INVALID_TYPE 'Expected string', INVALID_TYPE 'Expected number'] }
 ```
 
-When no member accepts, it reports one `INVALID_UNION` Issue followed by every member's own Issues, in member order. A `{ message }` passed to `pvl.union(members, { message })` replaces only the `INVALID_UNION` message: the members' Issues still follow it with their own ([ADR-0056](../adr/0056-a-factory-takes-a-trailing-message-for-its-own-check.md)). There is no shortcut on a shared key (a "discriminated union") yet.
+When no member accepts, it reports one `INVALID_UNION` Issue followed by every member's own Issues, in member order. A `{ message }` passed to `pvl.union(members, { message })` replaces only the `INVALID_UNION` message: the members' Issues still follow it with their own ([ADR-0059](../adr/0059-a-factory-takes-a-trailing-message-for-its-own-check.md)). There is no shortcut on a shared key (a "discriminated union") yet.
 
 **A union isn't compiled yet.** Its interpreted version works fully; the compiler rejects it. See [Compiled](#compiled) below.
 

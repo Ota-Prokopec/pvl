@@ -32,7 +32,7 @@ flowchart LR
 
 `NumberInterpretedSchema` runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own parts:
 
-- **`_checkType`**: `typeof value !== 'number' || Number.isNaN(value)` reports `INVALID_TYPE`, `"Expected number"`; a `{ message }` passed to the factory replaces that message and keeps the code ([ADR-0056](../adr/0056-a-factory-takes-a-trailing-message-for-its-own-check.md)).
+- **`_checkType`**: `typeof value !== 'number' || Number.isNaN(value)` reports `INVALID_TYPE`, `"Expected number"`; a `{ message }` passed to the factory replaces that message and keeps the code ([ADR-0059](../adr/0059-a-factory-takes-a-trailing-message-for-its-own-check.md)).
 - **`.min()`, `.max()`, `.int()`**: each appends a [post-modifier](./Concepts.md#pre-modifier-and-post-modifier), run in chain order once the type check passed, every failing one reported.
 - **`_coerceInput`**: `coerceToNumber`, for [`.coerce()`](./Coerce.md): a `string` or `boolean` becomes `Number(value)`.
 

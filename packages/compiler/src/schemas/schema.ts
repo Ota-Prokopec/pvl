@@ -59,7 +59,7 @@ export abstract class Schema {
 
   /**
    * Which of its factory's arguments is the trailing `{ message }` replacing
-   * its base check's default, after the static ones (ADR-0056): `0` for
+   * its base check's default, after the static ones (ADR-0059): `0` for
    * `pvl.string(options)`, which takes none; a subclass whose factory takes
    * one overrides it, `1` for `pvl.literal(value, options)`.
    */
@@ -97,7 +97,7 @@ export abstract class Schema {
   public readonly isStandalone: boolean;
   /**
    * The `{ message }` its factory was passed, which replaces its base
-   * check's default (ADR-0056): read as written, or a Runtime Argument, as a
+   * check's default (ADR-0059): read as written, or a Runtime Argument, as a
    * method's Issue options are; `undefined` without one.
    */
   public readonly factoryOptions: CheckOptions | RuntimeArgument | undefined;

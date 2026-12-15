@@ -45,7 +45,7 @@ export abstract class InterpretedSchema<Input = unknown, Output = Input> impleme
   private _postModifiers: ReadonlyArray<Modifier<unknown, unknown>>;
 
   // The `{ message }` its factory was passed, which replaces its type
-  // check's default (ADR-0056). Read when the Issue is built, as a Modifier
+  // check's default (ADR-0059). Read when the Issue is built, as a Modifier
   // reads its own options.
   private readonly _factoryOptions: CheckOptions | undefined;
 
@@ -58,7 +58,7 @@ export abstract class InterpretedSchema<Input = unknown, Output = Input> impleme
 
   /**
    * The message of the Issue its base check (`_checkType`) reports: its
-   * factory's `{ message }`, or else `defaultMessage` (ADR-0056).
+   * factory's `{ message }`, or else `defaultMessage` (ADR-0059).
    *
    * ```ts
    * pvl.string({ message: 'Name it' })._pickBaseCheckMessage('Expected string') // 'Name it'

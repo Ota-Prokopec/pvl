@@ -21,7 +21,7 @@ The check is JavaScript's own `instanceof`, with its limits:
 - **A class can change it.** A static `Symbol.hasInstance` method decides `instanceof` in place of the prototype chain, so `pvl.instance(Class)` accepts whatever it says.
 - **A detached `ArrayBuffer` passes, and so does a typed array over one.** Transferring a buffer (`structuredClone(buffer, { transfer: [buffer] })`, `postMessage`) leaves it an `ArrayBuffer` of length 0. Reject one with a refinement: `pvl.instance(ArrayBuffer).refine((buffer) => !buffer.detached)`, or `pvl.instance(Uint8Array).refine((array) => !array.buffer.detached)` for a typed array. `.detached` needs TypeScript's `lib` set to `es2024` or later, and a runtime that has it, as Node 22, which this repo requires, does.
 
-The default message names no class, as no default message names a configured value ([ADR-0054](../adr/0054-default-messages-name-no-configured-value-and-compile-to-plain-literals.md)).
+The default message names no class, as no default message names a configured value ([ADR-0057](../adr/0057-default-messages-name-no-configured-value-and-compile-to-plain-literals.md)).
 
 ## At a glance
 

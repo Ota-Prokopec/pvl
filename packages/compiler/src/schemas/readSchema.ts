@@ -342,7 +342,7 @@ const readMethodCall = (
 
 /**
  * The `{ message }` `factory` passes at `position`, after its static
- * arguments (ADR-0056), read as a method's Issue options are
+ * arguments (ADR-0059), read as a method's Issue options are
  * (`readArgument`); `undefined` when none is passed. The compiler checks
  * syntax, not types (ADR-0024), so it checks only that one written in place
  * is an object, as Check Options are, and reads a literal that isn't, a type

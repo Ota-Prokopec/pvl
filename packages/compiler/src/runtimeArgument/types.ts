@@ -10,7 +10,7 @@ import type { RuntimeArgument } from './runtimeArgument.js';
  * A Runtime Argument with where it is chained: the Schema (`owner`) and the
  * call it is passed to with its position among the call's arguments, a
  * method's, or `undefined` for its owner's factory, as `pvl.instance(Class)`'s
- * class is passed. Passed to the factory as its `{ message }` (ADR-0056), it
+ * class is passed. Passed to the factory as its `{ message }` (ADR-0059), it
  * has neither.
  */
 export type ChainedRuntimeArgument =

@@ -1,6 +1,6 @@
 # `@pcvl/react-hook-form-adapter`
 
-A React Hook Form resolver for `@pcvl/schema`: `pvlResolver(schema)` validates a form with an Interpreted or a Compiled Schema and turns each Issue into a field error. [ADR-0055](../../docs/adr/0055-the-react-hook-form-adapter-has-its-own-synchronous-resolver-mapping-each-issue-to-a-field-error.md) records why it is its own resolver and how an Issue maps onto a field error. See [`GLOSSARY.md`](../../GLOSSARY.md) for the domain terms (`Schema`, `Issue`, `Compiled Schema`).
+A React Hook Form resolver for `@pcvl/schema`: `pvlResolver(schema)` validates a form with an Interpreted or a Compiled Schema and turns each Issue into a field error. [ADR-0058](../../docs/adr/0058-the-react-hook-form-adapter-has-its-own-synchronous-resolver-mapping-each-issue-to-a-field-error.md) records why it is its own resolver and how an Issue maps onto a field error. See [`GLOSSARY.md`](../../GLOSSARY.md) for the domain terms (`Schema`, `Issue`, `Compiled Schema`).
 
 ## Technology
 
