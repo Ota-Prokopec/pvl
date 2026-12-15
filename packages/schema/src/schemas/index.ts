@@ -16,7 +16,7 @@ export * from './numberInterpretedSchema.js';
 export * from './objectInterpretedSchema.js';
 export * from './regexpInterpretedSchema.js';
 export * from './setInterpretedSchema.js';
-export * from './shapeableObjectSchema.js';
+export * from './shapeableInterpretedObjectSchema.js';
 export * from './stringInterpretedSchema.js';
 export * from './symbolInterpretedSchema.js';
 export * from './unionInterpretedSchema.js';

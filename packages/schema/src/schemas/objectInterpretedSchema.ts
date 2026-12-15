@@ -288,7 +288,7 @@ export class ObjectInterpretedSchema<
    * ```
    */
   // Retyped rather than `this`, so it never claims the Shape Methods a
-  // ShapeableObjectSchema loses once anything else is chained.
+  // ShapeableInterpretedObjectSchema loses once anything else is chained.
   strict(options?: CheckOptions): RetypedSchema<this, Input, Output> {
     return this._withKeptUnknownKeys()._withPostModifier(
       unknownKeysStrictModifier(this._shapeKeys, options),

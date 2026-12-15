@@ -8,7 +8,7 @@ import {
   type NumberInterpretedSchema,
   type ObjectInterpretedSchema,
   type ObjectShape,
-  type ShapeableObjectSchema,
+  type ShapeableInterpretedObjectSchema,
   type Schema,
   type StandaloneMarker,
   type StringInterpretedSchema,
@@ -29,8 +29,8 @@ const user = pvl.object(userShape);
 
 // A helper taking an object schema it can still extend.
 const withTimestamps = <Shape extends ObjectShape>(
-  base: ShapeableObjectSchema<Shape>,
-): ShapeableObjectSchema<ExtendedShape<Shape, { createdAt: DateInterpretedSchema }>> =>
+  base: ShapeableInterpretedObjectSchema<Shape>,
+): ShapeableInterpretedObjectSchema<ExtendedShape<Shape, { createdAt: DateInterpretedSchema }>> =>
   base.extend({ createdAt: pvl.date() });
 
 // Annotated, as the return-type lint requires of a named function; the
@@ -816,17 +816,17 @@ describe('Shape Method types', () => {
 
   it('hand back an object schema that has them until anything else is chained', () => {
     expectTypeOf(user.pick({ id: true })).toEqualTypeOf<
-      ShapeableObjectSchema<{ id: StringInterpretedSchema }>
+      ShapeableInterpretedObjectSchema<{ id: StringInterpretedSchema }>
     >();
     expectTypeOf(user.strict()).toEqualTypeOf<ObjectInterpretedSchema<typeof userShape>>();
     expectTypeOf(user.optional()).not.toHaveProperty('extend');
   });
 
   // A known gap (ADR-0057): `.standalone()` keeps the type it is called on,
-  // so a marked schema still fits a ShapeableObjectSchema parameter, though
+  // so a marked schema still fits a ShapeableInterpretedObjectSchema parameter, though
   // its Shape Methods are gone and calling one directly is a type error.
   it('still type a marked object schema as one that can be extended', () => {
-    expectTypeOf(user.standalone()).toExtend<ShapeableObjectSchema<typeof userShape>>();
+    expectTypeOf(user.standalone()).toExtend<ShapeableInterpretedObjectSchema<typeof userShape>>();
   });
 
   it('let a parameter take an object schema that can still be extended', () => {

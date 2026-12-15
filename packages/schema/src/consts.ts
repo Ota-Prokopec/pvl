@@ -5,7 +5,7 @@ import {
   PVL_SCHEMA_SHAPE_METHOD_NAMES_ENUM,
   PVL_SCHEMA_UNKNOWN_KEYS_METHOD_NAMES_ENUM,
 } from './enums.js';
-import type { ShapeMaskMethodName } from './schemas/shapeableObjectSchema.js';
+import type { ShapeMaskMethodName } from './schemas/shapeableInterpretedObjectSchema.js';
 
 /**
  * The `vendor` string every schema in this library reports through its

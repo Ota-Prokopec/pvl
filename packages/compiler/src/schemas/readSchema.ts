@@ -325,12 +325,15 @@ const splitShapeMethods = (
   const shapeMethods = (
     firstOtherIndex === -1 ? methods : methods.slice(0, firstOtherIndex)
   ).filter(isShapeMethod);
+
   const otherMethods = methods.slice(shapeMethods.length);
   const [firstOther] = otherMethods;
+
   const lateShapeMethod = otherMethods.find(isShapeMethod);
   if (firstOther !== undefined && lateShapeMethod !== undefined) {
     throw new ShapeMethodAfterCallException(lateShapeMethod, firstOther);
   }
+
   return { shapeMethods, otherMethods };
 };
 

@@ -105,16 +105,16 @@ type UnmarkedSchema = { readonly _standalone: boolean; readonly [STANDALONE_BRAN
  *
  * @example
  * ```ts
- * import { pvl, type ObjectShape, type ShapeableObjectSchema } from '@pcvl/schema';
+ * import { pvl, type ObjectShape, type ShapeableInterpretedObjectSchema } from '@pcvl/schema';
  *
- * const withTimestamps = <Shape extends ObjectShape>(base: ShapeableObjectSchema<Shape>) =>
+ * const withTimestamps = <Shape extends ObjectShape>(base: ShapeableInterpretedObjectSchema<Shape>) =>
  *   base.extend({ createdAt: pvl.date() });
  *
  * const user = withTimestamps(pvl.object({ name: pvl.string() })).strict();
  * // user.extend(…) — a compile error: `.strict()` came before it
  * ```
  */
-export class ShapeableObjectSchema<
+export class ShapeableInterpretedObjectSchema<
   Shape extends ObjectShape = ObjectShape,
 > extends ObjectInterpretedSchema<Shape> {
   /**
@@ -137,10 +137,10 @@ export class ShapeableObjectSchema<
   extend<Extra extends ObjectShape>(
     this: UnmarkedSchema,
     shape: Extra,
-  ): ShapeableObjectSchema<ExtendedShape<Shape, Extra>> {
+  ): ShapeableInterpretedObjectSchema<ExtendedShape<Shape, Extra>> {
     // A spread keeps a replaced key at its first place.
-    return new ShapeableObjectSchema({
-      ...(this as ShapeableObjectSchema<Shape>)._shape,
+    return new ShapeableInterpretedObjectSchema({
+      ...(this as ShapeableInterpretedObjectSchema<Shape>)._shape,
       ...shape,
     } as ExtendedShape<Shape, Extra>);
   }
@@ -163,10 +163,10 @@ export class ShapeableObjectSchema<
   omit<Mask extends ExactMask<Shape, Mask>>(
     this: UnmarkedSchema,
     mask: Mask,
-  ): ShapeableObjectSchema<{
+  ): ShapeableInterpretedObjectSchema<{
     [Key in keyof Shape as Key extends keyof Mask ? never : Key]: Shape[Key];
   }> {
-    return (this as ShapeableObjectSchema<Shape>)._withMaskedShape(
+    return (this as ShapeableInterpretedObjectSchema<Shape>)._withMaskedShape(
       mask,
       PVL_SCHEMA_SHAPE_METHOD_NAMES_ENUM.OMIT,
     );
@@ -191,17 +191,17 @@ export class ShapeableObjectSchema<
   pick<Mask extends ExactMask<Shape, Mask>>(
     this: UnmarkedSchema,
     mask: Mask,
-  ): ShapeableObjectSchema<{
+  ): ShapeableInterpretedObjectSchema<{
     [Key in keyof Shape as Key extends keyof Mask ? Key : never]: Shape[Key];
   }> {
-    return (this as ShapeableObjectSchema<Shape>)._withMaskedShape(
+    return (this as ShapeableInterpretedObjectSchema<Shape>)._withMaskedShape(
       mask,
       PVL_SCHEMA_SHAPE_METHOD_NAMES_ENUM.PICK,
     );
   }
 
   /**
-   * A new ShapeableObjectSchema of what `methodName` keeps of the shape
+   * A new ShapeableInterpretedObjectSchema of what `methodName` keeps of the shape
    * under `mask` (`maskShape`). Throws a `TypeError` at a key of `mask` the
    * shape doesn't declare, as a mistake in the schema's definition
    * (ADR-0057).
@@ -211,12 +211,12 @@ export class ShapeableObjectSchema<
   private _withMaskedShape<Derived extends ObjectShape>(
     mask: object,
     methodName: ShapeMaskMethodName,
-  ): ShapeableObjectSchema<Derived> {
+  ): ShapeableInterpretedObjectSchema<Derived> {
     const masked = maskShape(this._shape, Object.keys(mask), methodName);
     if ('unknownKey' in masked) {
       throw new TypeError(SHAPE_METHOD_ERROR_MESSAGE.unknownKey(methodName, masked.unknownKey));
     }
-    return new ShapeableObjectSchema(masked.shape as Derived);
+    return new ShapeableInterpretedObjectSchema(masked.shape as Derived);
   }
 
   /**

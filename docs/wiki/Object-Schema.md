@@ -241,13 +241,13 @@ const strictAdmin = admin.strict(); // reports keys `admin`'s shape doesn't decl
 
 - `.extend()` adds fields; a key it declares again takes the new schema and keeps its place, so the field order, the Issue order and the output's keys stay.
 - `.omit()` and `.pick()` take `{ key: true }` and read the mask's keys only. A key the shape doesn't declare is a type error, and throws a `TypeError` naming the key and the method.
-- They come first: once anything else is chained, a Modifier, `.strict()`, `.passthrough()` or `.standalone()`, they are gone, from the type and the schema alike, so `user.strict().extend(…)` is a type error and throws "is not a function". `pvl.object()` hands back a `ShapeableObjectSchema`, whose `_clone` copies every later call onto `ObjectInterpretedSchema.prototype`.
+- They come first: once anything else is chained, a Modifier, `.strict()`, `.passthrough()` or `.standalone()`, they are gone, from the type and the schema alike, so `user.strict().extend(…)` is a type error and throws "is not a function". `pvl.object()` hands back a `ShapeableInterpretedObjectSchema`, whose `_clone` copies every later call onto `ObjectInterpretedSchema.prototype`.
 
 ```mermaid
 flowchart LR
     subgraph Interpreted
         direction TB
-        I1["pvl.object(shape): ShapeableObjectSchema"] --> I2[".extend / .omit / .pick:<br/>new ShapeableObjectSchema(newShape)"]
+        I1["pvl.object(shape): ShapeableInterpretedObjectSchema"] --> I2[".extend / .omit / .pick:<br/>new ShapeableInterpretedObjectSchema(newShape)"]
         I2 --> I3["any other call: a clone on<br/>ObjectInterpretedSchema.prototype"]
     end
     subgraph Compiled
@@ -269,7 +269,7 @@ The compiler applies them to the shape it reads, so a derived schema compiles to
 ## Source
 
 - [`objectInterpretedSchema.ts`](../../packages/schema/src/schemas/objectInterpretedSchema.ts): `ObjectInterpretedSchema`, the unknown-key modifiers, `OBJECT_SCHEMA_ISSUE_MESSAGE`
-- [`shapeableObjectSchema.ts`](../../packages/schema/src/schemas/shapeableObjectSchema.ts): `ShapeableObjectSchema`, the Shape Methods
+- [`shapeableInterpretedObjectSchema.ts`](../../packages/schema/src/schemas/shapeableInterpretedObjectSchema.ts): `ShapeableInterpretedObjectSchema`, the Shape Methods
 - [`schemas/objectSchema.ts`](../../packages/compiler/src/schemas/objectSchema.ts): `ObjectSchema`
 - [`emitters/objectSchemaEmitter.ts`](../../packages/compiler/src/emitters/objectSchemaEmitter.ts): `ObjectSchemaEmitter`
 - [`emitters/frame.ts`](../../packages/compiler/src/emitters/frame.ts): `composeCompositeStatements`

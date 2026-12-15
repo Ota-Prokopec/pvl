@@ -7,7 +7,7 @@ import type { Issue, IssueEditableProps } from './issue/issue.js';
 import type { ChainableInterpretedSchema } from './schemas/chainableInterpretedSchema.js';
 import type { InterpretedSchema } from './schemas/interpretedSchema.js';
 import type { ObjectInterpretedSchema } from './schemas/objectInterpretedSchema.js';
-import type { ShapeableObjectSchema } from './schemas/shapeableObjectSchema.js';
+import type { ShapeableInterpretedObjectSchema } from './schemas/shapeableInterpretedObjectSchema.js';
 import type { Schema, StandaloneMarkerOf } from './schemas/schema.js';
 import type { pvl } from './pvl.js';
 
@@ -182,7 +182,7 @@ export type PvlSchemaMethodName = Exclude<
  * @internal
  */
 export type PvlSchemaShapeMethodName = Exclude<
-  keyof ShapeableObjectSchema,
+  keyof ShapeableInterpretedObjectSchema,
   keyof ObjectInterpretedSchema
 >;
 
