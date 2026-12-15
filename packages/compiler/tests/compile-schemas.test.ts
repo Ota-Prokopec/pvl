@@ -962,7 +962,7 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
       import { pvl } from '@pcvl/schema';
       import type { Issue as PvlIssue, Result as PvlResult, SCHEMA_BRAND as PVL_SCHEMA_BRAND, Schema as PvlSchema, StandaloneMarker as PvlStandaloneMarker, StandardSchemaProps as PvlStandardSchemaProps } from '@pcvl/schema';
 
-      export const payload = (<TArg0Refined extends unknown | undefined = unknown | undefined,>(arg0: ((value: unknown | undefined) => value is TArg0Refined) | ((value: unknown | undefined) => boolean)): PvlSchema<{ data?: unknown | undefined }, { data?: TArg0Refined | null | undefined | undefined }> & { readonly shape: {} } => new (class PvlCompiledSchema0 implements PvlSchema<{ data?: unknown | undefined }, { data?: TArg0Refined | null | undefined | undefined }> {
+      export const payload = (<TArg0Refined extends unknown | undefined = unknown | undefined,>(arg0: ((value: unknown | undefined) => value is TArg0Refined) | ((value: unknown | undefined) => boolean)): PvlSchema<{ data?: unknown | undefined }, { data?: TArg0Refined | undefined }> & { readonly shape: {} } => new (class PvlCompiledSchema0 implements PvlSchema<{ data?: unknown | undefined }, { data?: TArg0Refined | undefined }> {
         declare readonly [PVL_SCHEMA_BRAND]: true;
         readonly _standalone: boolean = false;
 
@@ -970,12 +970,12 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
 
         constructor(readonly arg0: ((value: unknown | undefined) => value is TArg0Refined) | ((value: unknown | undefined) => boolean)) {}
 
-        get "~standard"(): PvlStandardSchemaProps<{ data?: unknown | undefined }, { data?: TArg0Refined | null | undefined | undefined }> {
+        get "~standard"(): PvlStandardSchemaProps<{ data?: unknown | undefined }, { data?: TArg0Refined | undefined }> {
           return { version: 1, vendor: "@pcvl/schema", types: undefined, validate: (value: unknown) => this.validate(value) };
         }
 
-        validate(value: unknown): PvlResult<{ data?: TArg0Refined | null | undefined | undefined }> {
-          return this._validate(value, []) as PvlResult<{ data?: TArg0Refined | null | undefined | undefined }>;
+        validate(value: unknown): PvlResult<{ data?: TArg0Refined | undefined }> {
+          return this._validate(value, []) as PvlResult<{ data?: TArg0Refined | undefined }>;
         }
 
         _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
