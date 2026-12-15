@@ -10,6 +10,9 @@ A private Vite + React app for trying [`@pcvl/react-hook-form-adapter`](../../pa
 
 - `pnpm --filter react-hook-form-playground compile`: run `pvl compile` only. Re-run it after editing the Schema, since Vite doesn't recompile it.
 - `pnpm --filter react-hook-form-playground dev`: compile, then start the Vite dev server.
+- `build`, `lint` and `check-types` are the usual entry scripts; `build` and `check-types` compile first.
+
+`pvlconfig.json` is empty on purpose: the default config mirrors `src/` into `.pvl/`. The Schema's `.refine()` callbacks stay opaque callbacks in the Compiled Schema, so the benchmark's gap comes from the rest of the checks.
 
 ## Rules
 
