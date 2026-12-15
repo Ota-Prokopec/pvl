@@ -437,6 +437,34 @@ describe('runCompilation(): emitting Compiled Schemas', () => {
     `);
   });
 
+  it('compiles a Schema its Shape Methods derive to exactly what the pvl.object() of its final shape compiles to', async () => {
+    const root = await createFixture({
+      'pvlconfig.json': configJson({}),
+      'src/schemas/base.ts': schemaFile(
+        'export const base = pvl.object({ id: pvl.string(), password: pvl.string().min(8), email: pvl.string().standalone() });',
+      ),
+      'src/schemas/derived.ts': schemaFile(
+        [
+          "import { base } from './base.js';",
+          'export const user = pvl.compile(base.extend({ id: pvl.number().int(), age: pvl.number().optional() }).omit({ password: true }).strict());',
+        ].join('\n'),
+      ),
+      'src/schemas/handwritten.ts': schemaFile(
+        [
+          "import { base } from './base.js';",
+          'export const user = pvl.compile(pvl.object({ id: pvl.number().int(), email: pvl.string().standalone(), age: pvl.number().optional() }).strict());',
+        ].join('\n'),
+      ),
+    });
+
+    const payload = await compileProject({ cwd: root });
+
+    expect(payload.diagnostics).toEqual([]);
+    const derived = await readFixtureFile(root, '.pvl/schemas/derived.ts');
+    expect(derived).toContain('readonly shape: { readonly email: ');
+    expect(derived).toBe(await readFixtureFile(root, '.pvl/schemas/handwritten.ts'));
+  });
+
   it('compiles a flat array, and a strict object with an optional field, numbering each class', async () => {
     const root = await createFixture({
       'pvlconfig.json': configJson({}),

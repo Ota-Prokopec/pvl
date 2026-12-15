@@ -98,7 +98,7 @@ export class RuntimeArgument {
    * The type of the parameter a Compiled Schema's constructor takes
    * `chainedArgument` as, spelled by its owner's emitter: a method's
    * (`_spellParameterTypes`), or its factory's, a `{ message }` as Check
-   * Options (ADR-0059), included (`_spellFactoryParameterTypes`). Throws for
+   * Options (ADR-0060), included (`_spellFactoryParameterTypes`). Throws for
    * an argument with no type, which is a bug in an emitter, never a user
    * error.
    *

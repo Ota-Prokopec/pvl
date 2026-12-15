@@ -24,6 +24,19 @@ describe('pvl.object()', () => {
         'Unrecognized key',
       );
     });
+
+    it('is kept by .extend(), .omit() and .pick()', () => {
+      const user = pvl.object({ id: pvl.string(), name: pvl.string() }, { message: 'not a user' });
+      for (const derived of [
+        user.extend({ age: pvl.number() }),
+        user.omit({ name: true }),
+        user.pick({ id: true }),
+      ]) {
+        expect(derived.validate('x').issues).toMatchObject([
+          { code: 'INVALID_TYPE', message: 'not a user' },
+        ]);
+      }
+    });
   });
 
   it('accepts an object whose every field matches its schema', () => {

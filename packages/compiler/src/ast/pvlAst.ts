@@ -204,7 +204,7 @@ export class PvlAst {
     if (!isPvlSchemaMethodName(methodName)) {
       throw new UnknownPvlMethodException(call);
     }
-    return { ...chain, methods: [...chain.methods, { call, methodName }] };
+    return { ...chain, methods: [...chain.methods, { call, methodName, followed: reading }] };
   }
 
   /**

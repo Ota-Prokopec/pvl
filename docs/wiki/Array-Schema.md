@@ -30,7 +30,7 @@ flowchart LR
 
 ## Interpreted
 
-`ArrayInterpretedSchema` holds the element Schema and exposes it as `element`. `_checkType` checks that the value is an array, reporting `INVALID_TYPE`, `"Expected array"`, or the `{ message }` passed to `pvl.array(element, { message })` ([ADR-0059](../adr/0059-a-factory-takes-a-trailing-message-for-its-own-check.md)), which no element's Issue reads. Then it calls the element Schema's own `_validate` on every item, with the index added to the path. Each item runs the element's whole [pipeline](./Interpreted-Pipeline.md).
+`ArrayInterpretedSchema` holds the element Schema and exposes it as `element`. `_checkType` checks that the value is an array, reporting `INVALID_TYPE`, `"Expected array"`, or the `{ message }` passed to `pvl.array(element, { message })` ([ADR-0060](../adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)), which no element's Issue reads. Then it calls the element Schema's own `_validate` on every item, with the index added to the path. Each item runs the element's whole [pipeline](./Interpreted-Pipeline.md).
 
 ```mermaid
 flowchart TD

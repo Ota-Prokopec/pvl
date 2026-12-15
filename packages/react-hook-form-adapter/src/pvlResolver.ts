@@ -1,6 +1,6 @@
 // `pvlResolver`, the React Hook Form resolver that validates a form with a
 // pvl Schema, interpreted or compiled, and maps each Issue to a field error
-// (ADR-0058).
+// (ADR-0059).
 import { toNestErrors, validateFieldsNatively } from '@hookform/resolvers';
 import { ISSUE_CODE, type Issue, type Schema } from '@pcvl/schema';
 import type { FieldError, FieldValues, Resolver, ValidateResult } from 'react-hook-form';

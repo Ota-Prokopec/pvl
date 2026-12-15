@@ -31,7 +31,7 @@ flowchart LR
 
 `NeverInterpretedSchema` runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own part:
 
-- **`_checkType`**: reports `INVALID_TYPE`, `"Expected never"`, for every value that reaches it; a `{ message }` passed to the factory replaces that message and keeps the code ([ADR-0059](../adr/0059-a-factory-takes-a-trailing-message-for-its-own-check.md)). Only a short-circuiting `.optional()` or `.nullable()` lets a value through, before it runs.
+- **`_checkType`**: reports `INVALID_TYPE`, `"Expected never"`, for every value that reaches it; a `{ message }` passed to the factory replaces that message and keeps the code ([ADR-0060](../adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)). Only a short-circuiting `.optional()` or `.nullable()` lets a value through, before it runs.
 
 ```mermaid
 flowchart TD

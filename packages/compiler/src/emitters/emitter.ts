@@ -311,7 +311,7 @@ export abstract class Emitter {
   /**
    * The TypeScript type of each parameter of `schema`'s factory call that
    * can take a Runtime Argument, as `_spellParameterTypes` spells a
-   * method's: its `{ message }`, as Check Options (ADR-0059), at its
+   * method's: its `{ message }`, as Check Options (ADR-0060), at its
    * `factoryOptionsPosition`, and `undefined` for an argument always read
    * statically before it. An emitter whose factory takes another one
    * overrides it, as `pvl.instance(Class)`'s takes its class.

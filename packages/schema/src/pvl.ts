@@ -14,9 +14,10 @@ import {
 import { MapInterpretedSchema } from './schemas/mapInterpretedSchema.js';
 import { NeverInterpretedSchema } from './schemas/neverInterpretedSchema.js';
 import { NumberInterpretedSchema } from './schemas/numberInterpretedSchema.js';
-import { ObjectInterpretedSchema, type ObjectShape } from './schemas/objectInterpretedSchema.js';
+import type { ObjectShape } from './schemas/objectInterpretedSchema.js';
 import { RegexpInterpretedSchema } from './schemas/regexpInterpretedSchema.js';
 import { SetInterpretedSchema } from './schemas/setInterpretedSchema.js';
+import { ShapeableInterpretedObjectSchema } from './schemas/shapeableInterpretedObjectSchema.js';
 import { StringInterpretedSchema } from './schemas/stringInterpretedSchema.js';
 import { SymbolInterpretedSchema } from './schemas/symbolInterpretedSchema.js';
 import { UnionInterpretedSchema, type UnionMembers } from './schemas/unionInterpretedSchema.js';
@@ -312,7 +313,8 @@ export const pvl = {
   object: <Shape extends ObjectShape>(
     shape: Shape,
     options?: CheckOptions,
-  ): ObjectInterpretedSchema<Shape> => new ObjectInterpretedSchema(shape, options),
+  ): ShapeableInterpretedObjectSchema<Shape> =>
+    new ShapeableInterpretedObjectSchema(shape, options),
 
   /**
    * A schema validating every element against one shared item schema, with

@@ -1,8 +1,8 @@
 // The contract a Schema subclass reads its factory's argument through.
-import type { PvlFactoryName } from '@pcvl/schema';
+import type { CheckOptions, PvlFactoryName } from '@pcvl/schema';
 import type { Node } from 'ts-morph';
 import type { FollowedConsts } from '../../ast/genericAst.js';
-import type { PvlFactoryCall } from '../../ast/types.js';
+import type { PvlFactoryCall, ShapeMethodCall } from '../../ast/types.js';
 import type { RuntimeArgument } from '../../runtimeArgument/runtimeArgument.js';
 import type { Schema } from '../schema.js';
 import type { SchemaOptions } from './schemaOptions.js';
@@ -16,6 +16,19 @@ export type ReadFactoryArgs = {
    * (`pvl.instance(Class)`'s class), numbered in the order it is written.
    */
   readRuntimeArgument: (argument: Node) => RuntimeArgument;
+  /**
+   * Reads the factory's trailing `{ message }`, once however often it is
+   * called. ObjectSchema calls it before folding in its Shape Methods, as it
+   * is written before them, so its Runtime Argument is numbered before
+   * theirs (ADR-0060); any other subclass can leave it to `readSchema`.
+   */
+  readFactoryOptions: () => CheckOptions | RuntimeArgument | undefined;
+  /**
+   * The Shape Methods chained first onto an object's factory call, in chain
+   * order, which ObjectSchema folds into its shape; none for any other
+   * factory (ADR-0057).
+   */
+  shapeMethods: ReadonlyArray<ShapeMethodCall>;
 };
 
 /**

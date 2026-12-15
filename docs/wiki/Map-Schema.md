@@ -61,7 +61,7 @@ flowchart LR
 
 ## Interpreted
 
-`MapInterpretedSchema` holds the key Schema and the value Schema. `_checkType` checks the slot, reporting `INVALID_TYPE`, `"Expected map"`, or the `{ message }` passed to `pvl.map(key, value, { message })` ([ADR-0059](../adr/0059-a-factory-takes-a-trailing-message-for-its-own-check.md)), which never reaches a key's or a value's Issues, then, for every entry in iteration order, calls the key Schema's own `_validate` with `index, 'key'` added to the path and the value Schema's with `index, 'value'`. Each runs its whole [pipeline](./Interpreted-Pipeline.md).
+`MapInterpretedSchema` holds the key Schema and the value Schema. `_checkType` checks the slot, reporting `INVALID_TYPE`, `"Expected map"`, or the `{ message }` passed to `pvl.map(key, value, { message })` ([ADR-0060](../adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)), which never reaches a key's or a value's Issues, then, for every entry in iteration order, calls the key Schema's own `_validate` with `index, 'key'` added to the path and the value Schema's with `index, 'value'`. Each runs its whole [pipeline](./Interpreted-Pipeline.md).
 
 ```mermaid
 flowchart TD

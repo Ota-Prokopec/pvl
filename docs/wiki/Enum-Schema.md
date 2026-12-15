@@ -31,7 +31,7 @@ flowchart LR
 
 `EnumInterpretedSchema`'s constructor turns the source into a `Set` of members once (`Object.values` of an object, or the array itself). Its own part of the [interpreted pipeline](./Interpreted-Pipeline.md):
 
-- **`_checkType`**: `!this.members.has(value)` reports `INVALID_VALUE`, `Value matches no enum option`; a `{ message }` passed to the factory after the source replaces that message and keeps the code ([ADR-0059](../adr/0059-a-factory-takes-a-trailing-message-for-its-own-check.md)).
+- **`_checkType`**: `!this.members.has(value)` reports `INVALID_VALUE`, `Value matches no enum option`; a `{ message }` passed to the factory after the source replaces that message and keeps the code ([ADR-0060](../adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)).
 
 ```mermaid
 flowchart TD

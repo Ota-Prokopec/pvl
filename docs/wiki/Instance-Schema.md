@@ -21,7 +21,7 @@ The check is JavaScript's own `instanceof`, with its limits:
 - **A class can change it.** A static `Symbol.hasInstance` method decides `instanceof` in place of the prototype chain, so `pvl.instance(Class)` accepts whatever it says.
 - **A detached `ArrayBuffer` passes, and so does a typed array over one.** Transferring a buffer (`structuredClone(buffer, { transfer: [buffer] })`, `postMessage`) leaves it an `ArrayBuffer` of length 0. Reject one with a refinement: `pvl.instance(ArrayBuffer).refine((buffer) => !buffer.detached)`, or `pvl.instance(Uint8Array).refine((array) => !array.buffer.detached)` for a typed array. `.detached` needs TypeScript's `lib` set to `es2024` or later, and a runtime that has it, as Node 22, which this repo requires, does.
 
-The default message names no class, as no default message names a configured value ([ADR-0057](../adr/0057-default-messages-name-no-configured-value-and-compile-to-plain-literals.md)).
+The default message names no class, as no default message names a configured value ([ADR-0058](../adr/0058-default-messages-name-no-configured-value-and-compile-to-plain-literals.md)).
 
 ## At a glance
 
@@ -41,7 +41,7 @@ flowchart LR
 
 `InstanceInterpretedSchema` runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own part:
 
-- **`_checkType`**: `!(value instanceof Class)` reports `INVALID_TYPE`, `"Expected an instance of the expected class"`; a `{ message }` passed to the factory after the class replaces that message and keeps the code ([ADR-0059](../adr/0059-a-factory-takes-a-trailing-message-for-its-own-check.md)). An instance comes out as itself.
+- **`_checkType`**: `!(value instanceof Class)` reports `INVALID_TYPE`, `"Expected an instance of the expected class"`; a `{ message }` passed to the factory after the class replaces that message and keeps the code ([ADR-0060](../adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)). An instance comes out as itself.
 
 It has no Constraint and no `.coerce()`.
 

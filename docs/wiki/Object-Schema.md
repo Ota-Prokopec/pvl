@@ -54,7 +54,7 @@ Stripping, `.strict()` and `.passthrough()` each remove the other's step, found 
 
 ### Running it
 
-`_checkType` checks that the value is a plain object, reading its prototype once, reporting `INVALID_TYPE`, `"Expected object"`, or the `{ message }` passed to `pvl.object(shape, { message })` ([ADR-0059](../adr/0059-a-factory-takes-a-trailing-message-for-its-own-check.md)), which no field's or `.strict()`'s Issue reads. Then it calls every field's own `_validate` with the field's key added to the path. Each field runs its whole [pipeline](./Interpreted-Pipeline.md) there: its pre-modifiers, its type check, its post-modifiers.
+`_checkType` checks that the value is a plain object, reading its prototype once, reporting `INVALID_TYPE`, `"Expected object"`, or the `{ message }` passed to `pvl.object(shape, { message })` ([ADR-0060](../adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)), which no field's or `.strict()`'s Issue reads. Then it calls every field's own `_validate` with the field's key added to the path. Each field runs its whole [pipeline](./Interpreted-Pipeline.md) there: its pre-modifiers, its type check, its post-modifiers.
 
 ```mermaid
 flowchart TD
@@ -226,6 +226,40 @@ constructor() {
 
 The parent's own `_validate` still inlines the field's checks: it never calls `shape.email`. An object with no Standalone Key gets `readonly shape: {} = {};`, and a transformed object has no `shape` at all.
 
+## Shape Methods
+
+`.extend(shape)`, `.omit(mask)` and `.pick(mask)` build a new object schema from a changed shape, exactly as `pvl.object(newShape)` written by hand would. They are no [Modifier](./Concepts.md#modifier): they run once, where the schema is defined.
+
+```ts
+const user = pvl.object({ id: pvl.string(), name: pvl.string(), password: pvl.string() });
+
+const publicUser = user.omit({ password: true }); // { id, name }
+const summary = user.pick({ id: true }); // { id }
+const admin = user.extend({ id: pvl.number(), role: pvl.literal('admin') }); // { id: number, name, password, role }
+const strictAdmin = admin.strict(); // reports keys `admin`'s shape doesn't declare
+```
+
+- The new schema keeps the `{ message }` passed to `pvl.object(shape, { message })`.
+- `.extend()` adds fields; a key it declares again takes the new schema and keeps its place, so the field order, the Issue order and the output's keys stay.
+- `.omit()` and `.pick()` take `{ key: true }` and read the mask's keys only. A key the shape doesn't declare is a type error, and throws a `TypeError` naming the key and the method.
+- They come first: once anything else is chained, a Modifier, `.strict()`, `.passthrough()` or `.standalone()`, they are gone, from the type and the schema alike, so `user.strict().extend(…)` is a type error and throws "is not a function". `pvl.object()` hands back a `ShapeableInterpretedObjectSchema`, whose `_clone` copies every later call onto `ObjectInterpretedSchema.prototype`.
+
+```mermaid
+flowchart LR
+    subgraph Interpreted
+        direction TB
+        I1["pvl.object(shape): ShapeableInterpretedObjectSchema"] --> I2[".extend / .omit / .pick:<br/>new ShapeableInterpretedObjectSchema(newShape)"]
+        I2 --> I3["any other call: a clone on<br/>ObjectInterpretedSchema.prototype"]
+    end
+    subgraph Compiled
+        direction TB
+        C1["readSchema: the Shape Methods<br/>chained first, the rest of the chain"] --> C2["ObjectSchema.readFactoryArgument:<br/>the shape, each Shape Method folded in"]
+        C2 --> C3["ObjectSchemaEmitter sees the final shape only"]
+    end
+```
+
+The compiler applies them to the shape it reads, so a derived schema compiles to exactly what `pvl.object(finalShape)` compiles to. Their argument must read statically as a factory's does: an object literal, or a `const` holding one, imported from another file too. `.extend(makeShape())` is `COMPILE_ARGUMENT_UNRESOLVABLE`, a mask key the shape doesn't declare `SHAPE_METHOD_UNKNOWN_KEY`, and a Shape Method after another call `UNSUPPORTED_SCHEMA`.
+
 ## Local Modifiers
 
 | Method                  | Issue code         | Default message    | What it does                                     |
@@ -236,8 +270,9 @@ The parent's own `_validate` still inlines the field's checks: it never calls `s
 ## Source
 
 - [`objectInterpretedSchema.ts`](../../packages/schema/src/schemas/objectInterpretedSchema.ts): `ObjectInterpretedSchema`, the unknown-key modifiers
+- [`shapeableInterpretedObjectSchema.ts`](../../packages/schema/src/schemas/shapeableInterpretedObjectSchema.ts): `ShapeableInterpretedObjectSchema`, the Shape Methods
 - [`schemas/objectSchema.ts`](../../packages/compiler/src/schemas/objectSchema.ts): `ObjectSchema`
 - [`emitters/objectSchemaEmitter.ts`](../../packages/compiler/src/emitters/objectSchemaEmitter.ts): `ObjectSchemaEmitter`
 - [`emitters/frame.ts`](../../packages/compiler/src/emitters/frame.ts): `composeCompositeStatements`
 
-Further reading: [schema-types.md](../specification/schema/schema-types.md), [standalone-keys.md](../specification/standalone-keys.md), [ADR-0007](../adr/0007-object-strips-unknown-keys-by-default.md), [ADR-0012](../adr/0012-composite-schemas-collect-every-issue.md), [ADR-0036](../adr/0036-standalone-keys-are-reinstated-and-shape-and-element-survive-every-call-but-transform.md).
+Further reading: [schema-types.md](../specification/schema/schema-types.md), [standalone-keys.md](../specification/standalone-keys.md), [ADR-0007](../adr/0007-object-strips-unknown-keys-by-default.md), [ADR-0012](../adr/0012-composite-schemas-collect-every-issue.md), [ADR-0036](../adr/0036-standalone-keys-are-reinstated-and-shape-and-element-survive-every-call-but-transform.md), [ADR-0057](../adr/0057-shape-methods-build-a-new-object-schema-and-come-first-in-the-chain.md).

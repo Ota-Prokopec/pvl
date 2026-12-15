@@ -169,6 +169,27 @@ type InstanceClassModule = {
   point: Pick<Schema<unknown>, 'validate'>;
 };
 
+// A scanned file whose object's { message } is written between its shape
+// and a Shape Method, each Runtime Argument logging its evaluation.
+const SHAPE_METHOD_FILE = schemaFile(
+  [
+    'export const evaluated: string[] = [];',
+    'const log = <T>(name: string, value: T): T => {',
+    '  evaluated.push(name);',
+    '  return value;',
+    '};',
+    'export const user = pvl.compile(',
+    "  pvl.object({ name: pvl.string().min(log('min', 1)) }, { message: log('message', 'not a user') })",
+    "    .extend({ age: pvl.number().max(log('max', 150)) }),",
+    ');',
+  ].join('\n'),
+);
+
+type ShapeMethodModule = {
+  evaluated: ReadonlyArray<string>;
+  user: Pick<Schema<unknown>, 'validate'>;
+};
+
 describe('runCompilation(): Runtime Arguments', () => {
   it('evaluates each one once, where it is written, and binds each name in its own scope, as the interpreted path does', async () => {
     const root = await createFixture({
@@ -327,6 +348,27 @@ describe('runCompilation(): Runtime Arguments', () => {
         { code: 'INVALID_VALUE', message: 'Date is not the expected date' },
       ],
     });
+  });
+
+  it("evaluates an object's { message } before the Shape Methods chained onto it, and keeps it, as the interpreted path does", async () => {
+    const root = await createFixture({
+      'pvlconfig.json': configJson({}),
+      'src/schemas/user.ts': SHAPE_METHOD_FILE,
+    });
+    await linkSchemaPackage(root);
+    const payload = await compileProject({ cwd: root });
+    const interpreted = (await import(path.join(root, 'src/schemas/user.ts'))) as ShapeMethodModule;
+    const compiled = (await import(path.join(root, '.pvl/schemas/user.ts'))) as ShapeMethodModule;
+
+    expect(payload.diagnostics).toEqual([]);
+    expect(compiled.evaluated).toStrictEqual(['min', 'message', 'max']);
+    expect(compiled.evaluated).toStrictEqual(interpreted.evaluated);
+    for (const value of ['x', { name: '', age: 200 }]) {
+      expect(describeResult(compiled.user.validate(value))).toStrictEqual(
+        describeResult(interpreted.user.validate(value)),
+      );
+    }
+    expect(compiled.user.validate('x').issues?.[0]?.message).toBe('not a user');
   });
 
   it("evaluates pvl.instance()'s class once, where it is written, as the interpreted path does", async () => {

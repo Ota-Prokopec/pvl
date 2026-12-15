@@ -7,7 +7,7 @@ import type { SchemaOptions } from './types/schemaOptions.js';
 
 /**
  * A `pvl.string()` as read from source. Its factory takes only its
- * `{ message }`, which `readSchema` reads (ADR-0059).
+ * `{ message }`, which `readSchema` reads (ADR-0060).
  *
  * ```ts
  * StringSchema.readFactoryArgument()(options) // <StringSchema>, holding `options`

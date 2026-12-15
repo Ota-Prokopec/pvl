@@ -1,6 +1,6 @@
 # Factories take no options
 
-> Superseded by [ADR-0059](./0059-a-factory-takes-a-trailing-message-for-its-own-check.md): every factory takes a trailing `{ message }` for its own check. The decision below records the earlier one.
+> Superseded by [ADR-0060](./0060-a-factory-takes-a-trailing-message-for-its-own-check.md): every factory takes a trailing `{ message }` for its own check. The decision below records the earlier one.
 
 No `pvl.*` factory and no schema constructor takes options, and every type-check message (`'Expected string'`, `'Value matches no union member'`, …) is fixed. A custom `{ message }` (`IssueEditableProps`) exists only on the Modifiers that report an `Issue` of their own: the Constraints (`.min()`, `.max()`, `.length()`, `.int()`), `.refine()` and `object`'s `.strict()`. `.optional()`, `.nullable()`, `.coerce()`, `.passthrough()` and `.transform()` report nothing, so they take nothing.
 

@@ -1,5 +1,6 @@
 export * from './coercions.js';
 export * from './consts.js';
+export * from './errors.js';
 export * from './enums.js';
 export * from './issue/index.js';
 // modifiers/ is deliberately omitted: its `Modifier` type and `MODIFIER_TAG` are internal-only.
