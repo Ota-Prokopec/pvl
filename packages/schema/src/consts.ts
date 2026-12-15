@@ -5,7 +5,6 @@ import {
   PVL_SCHEMA_SHAPE_METHOD_NAMES_ENUM,
   PVL_SCHEMA_UNKNOWN_KEYS_METHOD_NAMES_ENUM,
 } from './enums.js';
-import type { ShapeMaskMethodName } from './schemas/shapeableInterpretedObjectSchema.js';
 
 /**
  * The `vendor` string every schema in this library reports through its
@@ -95,14 +94,3 @@ export const PVL_SCHEMA_UNKNOWN_KEYS_METHOD_NAMES: ReadonlySet<string> = new Set
 export const PVL_SCHEMA_SHAPE_METHOD_NAMES: ReadonlySet<string> = new Set(
   Object.values(PVL_SCHEMA_SHAPE_METHOD_NAMES_ENUM),
 );
-
-/**
- * The message of the error a Shape Method's mistake throws, which
- * `@pcvl/compiler` reports in its diagnostic too.
- *
- * @internal
- */
-export const SHAPE_METHOD_ERROR_MESSAGE = {
-  unknownKey: (methodName: ShapeMaskMethodName, key: string): string =>
-    `.${methodName}() got the key "${key}", which the shape doesn't declare.`,
-} as const;

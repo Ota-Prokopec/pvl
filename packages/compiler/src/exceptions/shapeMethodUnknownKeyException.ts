@@ -1,6 +1,6 @@
 // The exception reading a Schema throws at an `.omit()` or `.pick()` mask
 // naming a key the object's shape doesn't declare (ADR-0057).
-import { SHAPE_METHOD_ERROR_MESSAGE, type ShapeMaskMethodName } from '@pcvl/schema';
+import { shapeMethodErrorMessage, type ShapeMaskMethodName } from '@pcvl/schema';
 import type { Node } from 'ts-morph';
 import { DIAGNOSTIC_CODE } from '../diagnostics/enums.js';
 import { BaseException } from './baseException.js';
@@ -20,7 +20,7 @@ export class ShapeMethodUnknownKeyException extends BaseException {
    * ```
    */
   public constructor(call: Node, methodName: ShapeMaskMethodName, key: string) {
-    super(SHAPE_METHOD_ERROR_MESSAGE.unknownKey(methodName, key), {
+    super(shapeMethodErrorMessage.unknownKey(methodName, key), {
       errorCode: DIAGNOSTIC_CODE.SHAPE_METHOD_UNKNOWN_KEY,
       offendingNode: call,
     });

@@ -1,7 +1,9 @@
 // `pvl.object()`'s Schema before anything else is chained onto it: an
 // ObjectInterpretedSchema with the Shape Methods, which build a new object
 // schema from a changed shape (ADR-0057).
-import { SHAPE_METHOD_ERROR_MESSAGE, type STANDALONE_BRAND } from '../consts.js';
+import { omit } from 'lodash-es';
+import type { STANDALONE_BRAND } from '../consts.js';
+import { shapeMethodErrorMessage } from '../errors.js';
 import { PVL_SCHEMA_SHAPE_METHOD_NAMES_ENUM } from '../enums.js';
 import type { PvlSchemaShapeMethodName } from '../types.js';
 import { ObjectInterpretedSchema, type ObjectShape } from './objectInterpretedSchema.js';
@@ -76,13 +78,15 @@ export const maskShape = <Field>(
   if (unknownKey !== undefined) {
     return { unknownKey };
   }
-  const keepsMasked = methodName === PVL_SCHEMA_SHAPE_METHOD_NAMES_ENUM.PICK;
-  // `Object.fromEntries` defines each key, so an own `__proto__` stays a field.
-  return {
-    shape: Object.fromEntries(
-      Object.entries(shape).filter(([key]) => maskedKeys.includes(key) === keepsMasked),
-    ),
-  };
+  // `.pick()` omits every other key: lodash's `pick` orders the keys as the
+  // mask does and drops `constructor`, `prototype` and `__proto__`, which
+  // `omit` keeps. Each key is one `shape` declares, so it is read as a key,
+  // never a path.
+  const omittedKeys =
+    methodName === PVL_SCHEMA_SHAPE_METHOD_NAMES_ENUM.PICK
+      ? Object.keys(shape).filter((key) => !maskedKeys.includes(key))
+      : maskedKeys;
+  return { shape: omit(shape, omittedKeys) };
 };
 
 // What a Shape Method is called on: a schema `.standalone()` hasn't marked,
@@ -214,7 +218,7 @@ export class ShapeableInterpretedObjectSchema<
   ): ShapeableInterpretedObjectSchema<Derived> {
     const masked = maskShape(this._shape, Object.keys(mask), methodName);
     if ('unknownKey' in masked) {
-      throw new TypeError(SHAPE_METHOD_ERROR_MESSAGE.unknownKey(methodName, masked.unknownKey));
+      throw new TypeError(shapeMethodErrorMessage.unknownKey(methodName, masked.unknownKey));
     }
     return new ShapeableInterpretedObjectSchema(masked.shape as Derived);
   }

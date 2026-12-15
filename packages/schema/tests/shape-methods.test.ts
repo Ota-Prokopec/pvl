@@ -45,6 +45,35 @@ describe('Shape Methods', () => {
     });
   });
 
+  it('read a masked key with a dot, `constructor`, `prototype` or `__proto__` as a key', () => {
+    const schema = pvl.object({
+      'a.b': pvl.string(),
+      a: pvl.object({ b: pvl.string() }),
+      constructor: pvl.string(),
+      prototype: pvl.string(),
+      ['__proto__']: pvl.string(),
+    });
+
+    const omitted = schema
+      .omit({ 'a.b': true, constructor: true, prototype: true, ['__proto__']: true })
+      .validate({ a: { b: 'x' } });
+    assertSuccess(omitted);
+    expect(omitted.value).toEqual({ a: { b: 'x' } });
+
+    const picked = schema.pick({
+      ['__proto__']: true,
+      prototype: true,
+      constructor: true,
+      'a.b': true,
+    });
+    const input = JSON.parse(
+      '{ "a.b": "x", "constructor": "y", "prototype": "z", "__proto__": "w" }',
+    ) as unknown;
+    const result = picked.validate(input);
+    assertSuccess(result);
+    expect(Object.keys(result.value)).toEqual(['a.b', 'constructor', 'prototype', '__proto__']);
+  });
+
   describe('.pick()', () => {
     it('keeps only the keys the mask names, in shape order', () => {
       const schema = user.pick({ name: true, id: true });
