@@ -2,7 +2,7 @@ import { DEFAULT_MESSAGES } from '../consts.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
-import type { InterpretedSchemaKind } from '../types.js';
+import type { CheckOptions, InterpretedSchemaKind } from '../types.js';
 import { hasInternalSlot } from '../utils.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 
@@ -50,8 +50,8 @@ export class RegexpInterpretedSchema<
   declare readonly '~kind': RegexpInterpretedSchemaKind;
 
   /** @internal */
-  constructor() {
-    super();
+  constructor(options?: CheckOptions) {
+    super(options);
   }
 
   /** @internal */

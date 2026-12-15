@@ -38,7 +38,7 @@ flowchart LR
 
 `DateInterpretedSchema` runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own part:
 
-- **`_checkType`**: calls `Date.prototype.getTime` on the value inside a `try`. A throw (no `[[DateValue]]` slot) reports `INVALID_TYPE`, `"Expected date"`. A `NaN` time value reports `INVALID_VALUE`, `"Invalid date"`. A valid Date comes out as itself.
+- **`_checkType`**: calls `Date.prototype.getTime` on the value inside a `try`. A throw (no `[[DateValue]]` slot) reports `INVALID_TYPE`, `"Expected date"`. A `NaN` time value reports `INVALID_VALUE`, `"Invalid date"`. A `{ message }` passed to the factory replaces the message of both and keeps their codes, and a Constraint keeps its own ([ADR-0059](../adr/0059-a-factory-takes-a-trailing-message-for-its-own-check.md)). A valid Date comes out as itself.
 - **`.coerce()`**, a pre-modifier, turns a `string` or a `number` into `new Date(value)` and leaves every other value alone, a Date included. An unparseable string becomes an invalid Date, which `_checkType` rejects with `INVALID_VALUE`.
 - **`.min()`, `.max()`, `.exact()`**, post-modifiers, compare `value.getTime()` with the bound's `getTime()`. Each reads its bound when it validates.
 

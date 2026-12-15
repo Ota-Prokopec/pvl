@@ -40,8 +40,8 @@ export class DateInterpretedSchema<Input = Date, Output = Date> extends Chainabl
   declare readonly '~kind': DateInterpretedSchemaKind;
 
   /** @internal */
-  constructor() {
-    super();
+  constructor(options?: CheckOptions) {
+    super(options);
   }
 
   /**

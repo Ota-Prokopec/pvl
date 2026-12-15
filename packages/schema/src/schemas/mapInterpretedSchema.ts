@@ -2,7 +2,7 @@ import { DEFAULT_MESSAGES } from '../consts.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
-import type { InferInput, InferOutput, InterpretedSchemaKind } from '../types.js';
+import type { CheckOptions, InferInput, InferOutput, InterpretedSchemaKind } from '../types.js';
 import type { StandaloneElement } from './arrayInterpretedSchema.js';
 import { hasInternalSlot } from '../utils.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
@@ -59,8 +59,8 @@ export class MapInterpretedSchema<
   private readonly valueSchema: ValueSchema;
 
   /** @internal */
-  constructor(keySchema: KeySchema, valueSchema: ValueSchema) {
-    super();
+  constructor(keySchema: KeySchema, valueSchema: ValueSchema, options?: CheckOptions) {
+    super(options);
     this.keySchema = keySchema;
     this.valueSchema = valueSchema;
   }

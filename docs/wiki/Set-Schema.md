@@ -53,7 +53,7 @@ flowchart LR
 
 ## Interpreted
 
-`SetInterpretedSchema` holds the item Schema. `_checkType` checks the slot, then calls the item Schema's own `_validate` on every item, in iteration order, with the item's index added to the path. Each item runs the item's whole [pipeline](./Interpreted-Pipeline.md).
+`SetInterpretedSchema` holds the item Schema. `_checkType` checks the slot, reporting `INVALID_TYPE`, `"Expected set"`, or the `{ message }` passed to `pvl.set(item, { message })` ([ADR-0059](../adr/0059-a-factory-takes-a-trailing-message-for-its-own-check.md)), which never reaches an item's Issues, then calls the item Schema's own `_validate` on every item, in iteration order, with the item's index added to the path. Each item runs the item's whole [pipeline](./Interpreted-Pipeline.md).
 
 ```mermaid
 flowchart TD

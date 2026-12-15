@@ -33,7 +33,7 @@ flowchart LR
 
 `SymbolInterpretedSchema` runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own part:
 
-- **`_checkType`**: `typeof value !== 'symbol'` reports `INVALID_TYPE`, `"Expected symbol"`. A valid symbol comes out as itself.
+- **`_checkType`**: `typeof value !== 'symbol'` reports `INVALID_TYPE`, `"Expected symbol"`; a `{ message }` passed to the factory replaces that message and keeps the code ([ADR-0059](../adr/0059-a-factory-takes-a-trailing-message-for-its-own-check.md)). A valid symbol comes out as itself.
 
 ```mermaid
 flowchart TD

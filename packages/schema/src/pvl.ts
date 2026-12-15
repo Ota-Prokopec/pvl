@@ -144,7 +144,8 @@ export const pvl = {
   /**
    * A schema accepting a JavaScript `symbol`, unique, registered or
    * well-known. It has no checks of its own: narrow it to one symbol with
-   * `.refine()`.
+   * `.refine()`. A `{ message }` replaces the message of its `INVALID_TYPE`
+   * check.
    *
    * @example
    * ```ts
@@ -152,13 +153,15 @@ export const pvl = {
    *
    * pvl.symbol().validate(Symbol('id')); // { value: Symbol(id) }
    * pvl.symbol().validate('id'); // { issues: [{ code: 'INVALID_TYPE', ... }] }
+   * pvl.symbol({ message: 'not a symbol' }).validate('id'); // message: 'not a symbol'
    * ```
    */
-  symbol: (): SymbolInterpretedSchema => new SymbolInterpretedSchema(),
+  symbol: (options?: CheckOptions): SymbolInterpretedSchema => new SymbolInterpretedSchema(options),
 
   /**
    * A schema accepting no value. With `.optional()` it is the schema of
-   * `undefined` alone, with `.nullable()` the schema of `null` alone.
+   * `undefined` alone, with `.nullable()` the schema of `null` alone. A
+   * `{ message }` replaces the message of its `INVALID_TYPE` check.
    *
    * @example
    * ```ts
@@ -166,9 +169,10 @@ export const pvl = {
    *
    * pvl.never().validate('x'); // { issues: [{ code: 'INVALID_TYPE', ... }] }
    * pvl.never().nullable().validate(null); // { value: null }
+   * pvl.never({ message: 'leave it empty' }).optional().validate('x'); // message: 'leave it empty'
    * ```
    */
-  never: (): NeverInterpretedSchema => new NeverInterpretedSchema(),
+  never: (options?: CheckOptions): NeverInterpretedSchema => new NeverInterpretedSchema(options),
 
   /**
    * A schema accepting every value, with no type check: build a validation
@@ -190,7 +194,8 @@ export const pvl = {
    * A schema accepting any callable value: an arrow, a bound, an async or a
    * generator function, a class, or a Proxy of a function. Bound the number
    * of parameters it declares (`fn.length`) with `.min()`, `.max()` and
-   * `.length()`.
+   * `.length()`. A `{ message }` replaces the message of its `INVALID_TYPE`
+   * check only: a Constraint keeps its own.
    *
    * @example
    * ```ts
@@ -199,14 +204,17 @@ export const pvl = {
    * pvl.function().validate((a: number) => a); // { value: [Function] }
    * pvl.function().max(0).validate((a: number) => a); // { issues: [{ code: 'TOO_BIG', ... }] }
    * pvl.function().validate('f'); // { issues: [{ code: 'INVALID_TYPE', ... }] }
+   * pvl.function({ message: 'not a callback' }).validate('f'); // message: 'not a callback'
    * ```
    */
-  function: (): FunctionInterpretedSchema => new FunctionInterpretedSchema(),
+  function: (options?: CheckOptions): FunctionInterpretedSchema =>
+    new FunctionInterpretedSchema(options),
 
   /**
    * A schema accepting a JavaScript `RegExp` from any realm, recognised by
    * its internal slot, never its prototype or `Symbol.match`. It says
-   * nothing about the pattern's safety (ReDoS).
+   * nothing about the pattern's safety (ReDoS). A `{ message }` replaces the
+   * message of its `INVALID_TYPE` check.
    *
    * @example
    * ```ts
@@ -214,15 +222,18 @@ export const pvl = {
    *
    * pvl.regexp().validate(/\d+/u); // { value: /\d+/u }
    * pvl.regexp().validate('\\d+'); // { issues: [{ code: 'INVALID_TYPE', ... }] }
+   * pvl.regexp({ message: 'not a pattern' }).validate('\\d+'); // message: 'not a pattern'
    * ```
    */
-  regexp: (): RegexpInterpretedSchema => new RegexpInterpretedSchema(),
+  regexp: (options?: CheckOptions): RegexpInterpretedSchema => new RegexpInterpretedSchema(options),
 
   /**
    * A schema accepting a valid JavaScript `Date`, from any realm, recognised
    * by its internal time value rather than its prototype. Bound it with
    * `.min()`, `.max()` and `.exact()`, and accept a string or a number with
-   * `.coerce()`.
+   * `.coerce()`. A `{ message }` replaces the message of both its own
+   * checks, the `INVALID_TYPE` of a non-Date and the `INVALID_VALUE` of an
+   * invalid one, and keeps their codes: a Constraint keeps its own.
    *
    * @example
    * ```ts
@@ -231,15 +242,18 @@ export const pvl = {
    * pvl.date().validate(new Date(0)); // { value: <the same Date> }
    * pvl.date().validate(new Date('x')); // { issues: [{ code: 'INVALID_VALUE', ... }] }
    * pvl.date().coerce().validate('2026-12-14'); // { value: 2026-12-14T00:00:00.000Z }
+   * pvl.date({ message: 'pick a day' }).validate(new Date('x')); // message: 'pick a day'
    * ```
    */
-  date: (): DateInterpretedSchema => new DateInterpretedSchema(),
+  date: (options?: CheckOptions): DateInterpretedSchema => new DateInterpretedSchema(options),
 
   /**
    * A schema accepting a value whose prototype chain holds
    * `Class.prototype` (`value instanceof Class`): a class's instance, an
    * `Error`, a typed array, an `ArrayBuffer`, a `URL`. `instanceof` is
-   * realm-specific and follows the class's `Symbol.hasInstance`.
+   * realm-specific and follows the class's `Symbol.hasInstance`. A
+   * `{ message }` after the class replaces the message of its
+   * `INVALID_TYPE` check.
    *
    * @example
    * ```ts
@@ -247,12 +261,14 @@ export const pvl = {
    *
    * pvl.instance(Error).validate(new TypeError('x')); // { value: <the same TypeError> }
    * pvl.instance(Error).validate({ message: 'x' }); // { issues: [{ code: 'INVALID_TYPE', ... }] }
+   * pvl.instance(Error, { message: 'not an error' }).validate('x'); // message: 'not an error'
    * ```
    */
   instance: <Class extends AbstractClass>(
     Class: Class,
+    options?: CheckOptions,
   ): InstanceInterpretedSchema<InstanceType<Class>, InstanceType<Class>> =>
-    new InstanceInterpretedSchema(Class),
+    new InstanceInterpretedSchema(Class, options),
 
   /**
    * A schema matching exactly one constant value, compared with `Object.is`.
@@ -324,7 +340,9 @@ export const pvl = {
    * A schema accepting a `Set`, from any realm, whose every item matches
    * one shared item schema. Every item is checked, each failure pathed with
    * its iteration index, and a valid Set comes out as a new `Set` of each
-   * item's output.
+   * item's output. A `{ message }` after the item schema replaces the
+   * message of its own `INVALID_TYPE` check only: an item's Issues keep
+   * their own.
    *
    * @example
    * ```ts
@@ -333,17 +351,22 @@ export const pvl = {
    * const tags = pvl.set(pvl.string());
    *
    * tags.validate(new Set(['a', 2])); // { issues: [{ path: [1], code: 'INVALID_TYPE', ... }] }
+   * pvl.set(pvl.string(), { message: 'not a tag set' }).validate(['a']); // message: 'not a tag set'
    * ```
    */
-  set: <Item extends Schema<unknown, unknown>>(item: Item): SetInterpretedSchema<Item> =>
-    new SetInterpretedSchema(item),
+  set: <Item extends Schema<unknown, unknown>>(
+    item: Item,
+    options?: CheckOptions,
+  ): SetInterpretedSchema<Item> => new SetInterpretedSchema(item, options),
 
   /**
    * A schema accepting a `Map`, from any realm, whose every key matches one
    * shared key schema and every value one shared value schema. Every entry
    * is checked, a failure pathed with the entry's iteration index and
    * `'key'` or `'value'`, and a valid Map comes out as a new `Map` of each
-   * entry's key and value output.
+   * entry's key and value output. A `{ message }` after the value schema
+   * replaces the message of its own `INVALID_TYPE` check only: a key's and
+   * a value's Issues keep their own.
    *
    * @example
    * ```ts
@@ -352,12 +375,14 @@ export const pvl = {
    * const scores = pvl.map(pvl.string(), pvl.number());
    *
    * scores.validate(new Map([['ada', 'x']])); // { issues: [{ path: [0, 'value'], code: 'INVALID_TYPE', ... }] }
+   * pvl.map(pvl.string(), pvl.number(), { message: 'not a score table' }).validate({}); // message: 'not a score table'
    * ```
    */
   map: <Key extends Schema<unknown, unknown>, Value extends Schema<unknown, unknown>>(
     key: Key,
     value: Value,
-  ): MapInterpretedSchema<Key, Value> => new MapInterpretedSchema(key, value),
+    options?: CheckOptions,
+  ): MapInterpretedSchema<Key, Value> => new MapInterpretedSchema(key, value, options),
 
   /**
    * A schema accepting one of a fixed set of values, from either an `as

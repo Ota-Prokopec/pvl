@@ -33,7 +33,7 @@ The `pvl` object `@pcvl/schema` exports, which every Pvl Schema is built from: i
 _Avoid_: pvl namespace, Schema builder, factory object.
 
 **Pvl Factory**:
-A method of the Pvl Object that builds a Pvl Schema of one schema type, such as `pvl.string`, `pvl.object` or `pvl.enum`. A Pvl Factory takes its schema type's own argument, such as an object's shape, then optional Check Options whose `message` replaces its own check's Default Message ([ADR-0059](./docs/adr/0059-a-factory-takes-a-trailing-message-for-its-own-check.md)). In code, `PvlFactoryName` (`packages/schema/src/types.ts`) names each one; in `@pcvl/compiler`, each has its own `Schema` subclass ([ADR-0026](./docs/adr/0026-the-compiler-reads-each-factory-into-its-own-schema-subclass.md)).
+A method of the Pvl Object that builds a Pvl Schema of one schema type, such as `pvl.string`, `pvl.object` or `pvl.enum`. A Pvl Factory takes its schema type's own argument, such as an object's shape, then, every one but `pvl.any()`, optional Check Options whose `message` replaces its own check's Default Message ([ADR-0059](./docs/adr/0059-a-factory-takes-a-trailing-message-for-its-own-check.md)). In code, `PvlFactoryName` (`packages/schema/src/types.ts`) names each one; in `@pcvl/compiler`, each has its own `Schema` subclass ([ADR-0026](./docs/adr/0026-the-compiler-reads-each-factory-into-its-own-schema-subclass.md)).
 _Avoid_: Schema constructor, builder, creator.
 
 **Pvl Schema**:

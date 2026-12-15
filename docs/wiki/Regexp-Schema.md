@@ -35,7 +35,7 @@ flowchart LR
 
 `RegexpInterpretedSchema` runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own part:
 
-- **`_checkType`**: `Reflect.get(RegExp.prototype, 'source', value)` inside a `try`. A throw reports `INVALID_TYPE`, `"Expected regexp"`. A valid RegExp comes out as itself.
+- **`_checkType`**: `Reflect.get(RegExp.prototype, 'source', value)` inside a `try`. A throw reports `INVALID_TYPE`, `"Expected regexp"`; a `{ message }` passed to the factory replaces that message and keeps the code ([ADR-0059](../adr/0059-a-factory-takes-a-trailing-message-for-its-own-check.md)). A valid RegExp comes out as itself.
 
 ```mermaid
 flowchart TD

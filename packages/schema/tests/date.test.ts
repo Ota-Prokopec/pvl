@@ -7,6 +7,30 @@ const EPOCH = new Date(0);
 const LATER = new Date(1000);
 
 describe('pvl.date()', () => {
+  describe('{ message }', () => {
+    it("replaces the type check's message and keeps its code", () => {
+      expect(pvl.date({ message: 'custom' }).validate('x').issues).toMatchObject([
+        { code: 'INVALID_TYPE', message: 'custom' },
+      ]);
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.date({ message: '' }).validate('x').issues?.[0]?.message).toBe('Invalid type');
+    });
+
+    it("replaces the invalid date check's message too and keeps its code", () => {
+      expect(pvl.date({ message: 'custom' }).validate(new Date(Number.NaN)).issues).toMatchObject([
+        { code: 'INVALID_VALUE', message: 'custom' },
+      ]);
+    });
+
+    it("leaves a Constraint's message alone", () => {
+      expect(pvl.date({ message: 'custom' }).min(LATER).validate(EPOCH).issues?.[0]?.message).toBe(
+        'Date is too early',
+      );
+    });
+  });
+
   it('accepts a valid Date, handing back the same instance', () => {
     const date = new Date('2026-12-14T00:00:00.000Z');
     const result = pvl.date().validate(date);

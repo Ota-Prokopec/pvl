@@ -11,6 +11,27 @@ const restAndDefault = (a: unknown, b = 1, ...rest: unknown[]): unknown => [a, b
 const generatorFunction: unknown = vm.runInNewContext('(function* generate() {})');
 
 describe('pvl.function()', () => {
+  describe('{ message }', () => {
+    it("replaces the type check's message and keeps its code", () => {
+      expect(pvl.function({ message: 'custom' }).validate('x').issues).toMatchObject([
+        { code: 'INVALID_TYPE', message: 'custom' },
+      ]);
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.function({ message: '' }).validate('x').issues?.[0]?.message).toBe('Invalid type');
+    });
+
+    it("leaves a Constraint's message alone", () => {
+      expect(
+        pvl
+          .function({ message: 'custom' })
+          .min(1)
+          .validate(() => {}).issues?.[0]?.message,
+      ).toBe('Function declares too few parameters');
+    });
+  });
+
   it('accepts a function, handing back the same function', () => {
     const result = pvl.function().validate(twoParameters);
     assertSuccess(result);

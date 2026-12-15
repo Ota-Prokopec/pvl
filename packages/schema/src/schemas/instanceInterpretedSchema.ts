@@ -2,7 +2,7 @@ import { DEFAULT_MESSAGES } from '../consts.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
-import type { AbstractClass, InterpretedSchemaKind } from '../types.js';
+import type { AbstractClass, CheckOptions, InterpretedSchemaKind } from '../types.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 
 interface InstanceInterpretedSchemaKind extends InterpretedSchemaKind<
@@ -41,8 +41,8 @@ export class InstanceInterpretedSchema<
   private readonly instanceClass: AbstractClass;
 
   /** @internal */
-  constructor(instanceClass: AbstractClass) {
-    super();
+  constructor(instanceClass: AbstractClass, options?: CheckOptions) {
+    super(options);
     this.instanceClass = instanceClass;
   }
 

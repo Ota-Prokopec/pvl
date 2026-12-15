@@ -22,6 +22,20 @@ class Square extends Shape {
 const ADA = new User('ada');
 
 describe('pvl.instance()', () => {
+  describe('{ message }', () => {
+    it("replaces the type check's message and keeps its code", () => {
+      expect(pvl.instance(User, { message: 'custom' }).validate({}).issues).toMatchObject([
+        { code: 'INVALID_TYPE', message: 'custom' },
+      ]);
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.instance(User, { message: '' }).validate({}).issues?.[0]?.message).toBe(
+        'Invalid type',
+      );
+    });
+  });
+
   it('accepts an instance of the class, handing back the same instance', () => {
     const result = pvl.instance(User).validate(ADA);
     assertSuccess(result);

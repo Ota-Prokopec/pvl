@@ -42,8 +42,8 @@ export class FunctionInterpretedSchema<
   declare readonly '~kind': FunctionInterpretedSchemaKind;
 
   /** @internal */
-  constructor() {
-    super();
+  constructor(options?: CheckOptions) {
+    super(options);
   }
 
   /**

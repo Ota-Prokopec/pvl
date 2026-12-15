@@ -371,6 +371,45 @@ const DIFFERENTIAL_CASES: Readonly<Record<string, string>> = {
     '})',
   ].join('\n'),
   rootFactoryMessage: 'pvl.literal(1n, { message: getMessage() }).coerce().optional()',
+  // The factories of the Schemas beyond the primitives, composites, literal
+  // and enum take one the same way; a date's replaces both its own checks'.
+  otherFactoryLiteralMessages: [
+    'pvl.object({',
+    "  tags: pvl.set(pvl.string({ message: 'not text' }), { message: 'no tags' }).optional(),",
+    "  list: pvl.map(pvl.string(), pvl.number(), { message: 'no scores' }).nullable(),",
+    "  at: pvl.date({ message: 'no date' }).min(EARLIEST).optional(),",
+    "  on: pvl.function({ message: 'no callback' }).max(1).optional(),",
+    "  id: pvl.symbol({ message: 'no symbol' }).optional(),",
+    "  code: pvl.regexp({ message: 'no pattern' }).nullable(),",
+    "  kind: pvl.instance(Error, { message: 'no error' }).optional(),",
+    "  role: pvl.never({ message: 'no role' }).optional(),",
+    '})',
+  ].join('\n'),
+  otherFactoryRuntimeArgumentMessages: [
+    'pvl.object({',
+    '  tags: pvl.set(pvl.string(), OPTIONS).optional(),',
+    '  list: pvl.map(pvl.string(), pvl.number(), { message: getMessage() }).nullable(),',
+    '  at: pvl.date(OPTIONS).min(EARLIEST).optional(),',
+    '  on: pvl.function({ message: getMessage() }).max(LIMIT - 3).optional(),',
+    '  id: pvl.symbol(OPTIONS).optional(),',
+    '  code: pvl.regexp({ message: getMessage() }).nullable(),',
+    '  kind: messagedError.optional(),',
+    '  role: pvl.never(OPTIONS).optional(),',
+    '})',
+  ].join('\n'),
+  otherFactoryEmptyMessages: [
+    'pvl.object({',
+    "  tags: pvl.set(pvl.string(), { message: '' }).optional(),",
+    '  list: pvl.map(pvl.string(), pvl.number(), { message: emptyMessage() }).nullable(),',
+    '  at: pvl.date({ message: emptyMessage() }).optional(),',
+    "  on: pvl.function({ message: '' }).optional(),",
+    '  id: pvl.symbol({ message: emptyMessage() }).optional(),',
+    "  code: pvl.regexp({ message: '' }).nullable(),",
+    '  kind: pvl.instance(Error, { message: emptyMessage() }).optional(),',
+    "  role: pvl.never({ message: '' }).optional(),",
+    '})',
+  ].join('\n'),
+  rootDateMessage: 'pvl.date({ message: getMessage() }).coerce().optional()',
   // An object's or array's `{ message }` replaces only its own type check's:
   // its fields', elements' and `.strict()`'s keep theirs, at every level.
   compositeLiteralMessages: [
@@ -429,6 +468,7 @@ const DIFFERENTIAL_FILE = schemaFile(
     'const OPTIONS = { message: getMessage() };',
     'const hoistedBase = pvl.string().max(LIMIT + 1);',
     'const hoistedError = pvl.instance(TypeError);',
+    'const messagedError = pvl.instance(TypeError, OPTIONS);',
     "const isNotUser = (value: string): boolean => value !== 'user';",
     "const isAhoj = (value: string) => value === 'ahoj';",
     'const EARLIEST = new Date(0);',

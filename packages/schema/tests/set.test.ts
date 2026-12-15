@@ -5,6 +5,26 @@ import { pvl } from '../src/index.js';
 import { assertSuccess, issueCodes } from './helpers.js';
 
 describe('pvl.set()', () => {
+  describe('{ message }', () => {
+    it("replaces the type check's message and keeps its code", () => {
+      expect(pvl.set(pvl.string(), { message: 'custom' }).validate('x').issues).toMatchObject([
+        { code: 'INVALID_TYPE', message: 'custom' },
+      ]);
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.set(pvl.string(), { message: '' }).validate('x').issues?.[0]?.message).toBe(
+        'Invalid type',
+      );
+    });
+
+    it("leaves an item's message alone", () => {
+      expect(
+        pvl.set(pvl.string(), { message: 'custom' }).validate(new Set([1])).issues,
+      ).toMatchObject([{ path: [0], message: 'Expected string' }]);
+    });
+  });
+
   it('accepts a Set whose every item matches the item schema', () => {
     const result = pvl.set(pvl.string()).validate(new Set(['a', 'b']));
     assertSuccess(result);

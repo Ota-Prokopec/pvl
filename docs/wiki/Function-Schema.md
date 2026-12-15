@@ -48,7 +48,7 @@ flowchart LR
 
 `FunctionInterpretedSchema` runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own part:
 
-- **`_checkType`**: `typeof value !== 'function'` reports `INVALID_TYPE`, `"Expected function"`. A function comes out as itself.
+- **`_checkType`**: `typeof value !== 'function'` reports `INVALID_TYPE`, `"Expected function"`; a `{ message }` passed to the factory replaces that message and keeps the code ([ADR-0059](../adr/0059-a-factory-takes-a-trailing-message-for-its-own-check.md)), and a Constraint keeps its own. A function comes out as itself.
 - **`.min()`, `.max()`, `.length()`**, post-modifiers, compare `value.length` with their count, inclusively for the bounds, each reporting its own Issue, in chain order.
 
 It has no `.coerce()`: nothing converts to a function.

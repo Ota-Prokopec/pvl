@@ -41,7 +41,7 @@ flowchart LR
 
 `InstanceInterpretedSchema` runs the [interpreted pipeline](./Interpreted-Pipeline.md). Its own part:
 
-- **`_checkType`**: `!(value instanceof Class)` reports `INVALID_TYPE`, `"Expected an instance of the expected class"`. An instance comes out as itself.
+- **`_checkType`**: `!(value instanceof Class)` reports `INVALID_TYPE`, `"Expected an instance of the expected class"`; a `{ message }` passed to the factory after the class replaces that message and keeps the code ([ADR-0059](../adr/0059-a-factory-takes-a-trailing-message-for-its-own-check.md)). An instance comes out as itself.
 
 It has no Constraint and no `.coerce()`.
 
