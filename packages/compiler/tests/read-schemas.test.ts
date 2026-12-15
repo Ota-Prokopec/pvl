@@ -197,6 +197,75 @@ describe('ArraySchema', () => {
   });
 });
 
+describe('SetSchema', () => {
+  it('reads its element, through a const', async () => {
+    expect(
+      await compileClassHeads(
+        'const element = pvl.set(pvl.boolean());\nexport const a = pvl.compile(pvl.set(element));',
+      ),
+    ).toEqual([
+      'class PvlCompiledSchema0 implements PvlSchema<Set<Set<boolean>>, Set<Set<boolean>>> {',
+    ]);
+  });
+
+  it('rejects an element that is no Schema, and a missing one', async () => {
+    await expectCompileFailure(
+      "export const a = pvl.compile(pvl.set('a'));\nexport const b = pvl.compile(pvl.set());",
+      [
+        DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
+        DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
+      ],
+    );
+  });
+});
+
+describe('InstanceSchema', () => {
+  it('reads its class, any expression, as a Runtime Argument numbered before the methods chained onto it', async () => {
+    expect(
+      await compileClassHeads(
+        "export const a = pvl.compile(pvl.instance(globalThis.Error).refine((value) => value.message !== ''));",
+      ),
+    ).toEqual(['class PvlCompiledSchema0 implements PvlSchema<TArg0Instance, TArg1Refined> {']);
+  });
+
+  it('rejects a missing class, and a spread one', async () => {
+    await expectCompileFailure(
+      'export const a = pvl.compile(pvl.instance());\nexport const b = (...classes: [ErrorConstructor]) => pvl.compile(pvl.instance(...classes));',
+      [
+        DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
+        DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
+      ],
+    );
+  });
+});
+
+describe('MapSchema', () => {
+  it('reads its key and its value, through a const', async () => {
+    expect(
+      await compileClassHeads(
+        'const value = pvl.set(pvl.boolean());\nexport const a = pvl.compile(pvl.map(pvl.string(), value));',
+      ),
+    ).toEqual([
+      'class PvlCompiledSchema0 implements PvlSchema<Map<string, Set<boolean>>, Map<string, Set<boolean>>> {',
+    ]);
+  });
+
+  it('rejects a key or value that is no Schema, and a missing one', async () => {
+    await expectCompileFailure(
+      [
+        "export const a = pvl.compile(pvl.map('a', pvl.number()));",
+        "export const b = pvl.compile(pvl.map(pvl.string(), 'b'));",
+        'export const c = pvl.compile(pvl.map(pvl.string()));',
+      ].join('\n'),
+      [
+        DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
+        DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
+        DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
+      ],
+    );
+  });
+});
+
 describe('UnionSchema', () => {
   it('reads its members and { message }, yet reports UNSUPPORTED_SCHEMA wrapped and nested alike', async () => {
     await expectCompileFailure(

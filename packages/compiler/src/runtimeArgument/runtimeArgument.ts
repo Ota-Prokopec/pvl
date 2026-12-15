@@ -122,12 +122,14 @@ export class RuntimeArgument {
    * The type of the parameter a Compiled Schema's constructor takes
    * `chainedArgument` as: its factory's `{ message }` is Check Options
    * (ADR-0056); a method's is spelled by its owner's emitter
-   * (`parameterTypes`). Throws for a method's argument with no type, which
-   * is a bug in an emitter, never a user error.
+   * (`parameterTypes`), as another factory argument is
+   * (`_spellFactoryParameterTypes`). Throws for an argument with no type,
+   * which is a bug in an emitter, never a user error.
    *
    * ```ts
    * RuntimeArgument.spellParameterType({ argument: <options>, owner: <pvl.string(options)> })                         // '{ message?: string } | undefined'
    * RuntimeArgument.spellParameterType({ argument: <max>, owner: <pvl.string().max(max)>, call: <.max(max)>, position: 0 }) // 'number'
+   * RuntimeArgument.spellParameterType({ argument: <User>, owner: <pvl.instance(User)>, call: undefined, position: 0 })    // { text: 'abstract new (...args: never) => TArg0Instance', typeParameter: 'TArg0Instance = unknown' }
    * ```
    */
   private static spellParameterType(chainedArgument: ChainedRuntimeArgument): SpelledParameterType {
@@ -136,10 +138,14 @@ export class RuntimeArgument {
     }
     const { owner, call, position } = chainedArgument;
     const { emitter } = owner;
-    const type = emitter._spellParameterTypes({ schema: owner, call })?.[position];
+    const type = (
+      call === undefined
+        ? emitter._spellFactoryParameterTypes?.({ schema: owner })
+        : emitter._spellParameterTypes({ schema: owner, call })
+    )?.[position];
     if (type === undefined) {
       throw new Error(
-        `${emitter.name} has no type for argument ${String(position)} of .${call.name}().`,
+        `${emitter.name} has no type for argument ${String(position)} of ${call === undefined ? `pvl.${owner.factory}` : `.${call.name}`}().`,
       );
     }
     return type;

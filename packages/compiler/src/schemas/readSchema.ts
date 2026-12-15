@@ -266,10 +266,12 @@ const readExpression = (
     throw new UnresolvedNodeException(factory.call);
   }
 
-  const schemaClass: SchemaClass = SCHEMA_CLASS_BY_FACTORY[factory.methodName];
+  const factoryName = factory.methodName;
+  const schemaClass: SchemaClass = SCHEMA_CLASS_BY_FACTORY[factoryName];
   const buildSchema = schemaClass.readFactoryArgument(factory, {
     readNested: (nestedExpression, nestedFollowed) =>
       readExpression({ ...args, expression: nestedExpression }, nestedExpression, nestedFollowed),
+    readRuntimeArgument: (argument) => readFactoryRuntimeArgument(argument, factoryName, args),
   });
   const factoryOptions = readFactoryOptions(factory, schemaClass.factoryOptionsPosition, args);
   // Read once the factory's argument is, as they are written after it.
@@ -408,6 +410,32 @@ const readArgument = (
     }
     return addRuntimeArgument(argument, runtimeArguments);
   }
+};
+
+/**
+ * `argument`, a factory's argument that is always a Runtime Argument, as
+ * `pvl.instance(Class)`'s class is, read as one (see `addRuntimeArgument`).
+ * Throws an UnresolvedNodeException at a spread one, which has no fixed
+ * position, and a RuntimeArgumentInImportedSchemaException at one written
+ * in another file than `args.module` (ADR-0043).
+ *
+ * ```ts
+ * readFactoryRuntimeArgument(<User>, 'instance', args)                  // <Runtime Argument User>
+ * readFactoryRuntimeArgument(<User>, 'instance', args), in another file // throws RuntimeArgumentInImportedSchemaException(<User>, 'pvl.instance()')
+ * ```
+ */
+const readFactoryRuntimeArgument = (
+  argument: Node,
+  factoryName: PvlFactoryName,
+  { module, runtimeArguments }: ReadingArgs,
+): RuntimeArgument => {
+  if (GenericAst.isSpread(argument)) {
+    throw new UnresolvedNodeException(argument);
+  }
+  if (!module.contains(argument)) {
+    throw new RuntimeArgumentInImportedSchemaException(argument, `pvl.${factoryName}()`);
+  }
+  return addRuntimeArgument(argument, runtimeArguments);
 };
 
 /** `argument` as a Runtime Argument, numbered on from the ones `runtimeArguments` holds, which it is added to. */

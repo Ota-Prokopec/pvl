@@ -3,6 +3,7 @@ import type { PvlFactoryName } from '@pcvl/schema';
 import type { Node } from 'ts-morph';
 import type { FollowedConsts } from '../../ast/genericAst.js';
 import type { PvlFactoryCall } from '../../ast/types.js';
+import type { RuntimeArgument } from '../../runtimeArgument/runtimeArgument.js';
 import type { Schema } from '../schema.js';
 import type { SchemaOptions } from './schemaOptions.js';
 
@@ -10,6 +11,11 @@ import type { SchemaOptions } from './schemaOptions.js';
 export type ReadFactoryArgs = {
   /** Reads a Schema nested in this one: a field, an element or a member. */
   readNested: (expression: Node, followed: FollowedConsts) => Schema;
+  /**
+   * Reads a factory's argument that is always a Runtime Argument
+   * (`pvl.instance(Class)`'s class), numbered in the order it is written.
+   */
+  readRuntimeArgument: (argument: Node) => RuntimeArgument;
 };
 
 /** A Schema subclass, as `readSchema` picks one by the factory it reads. */

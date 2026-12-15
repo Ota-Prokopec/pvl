@@ -1,5 +1,6 @@
 // The per-primitive `.coerce()` conversions, shared by the primitive schemas
-// and by `LiteralInterpretedSchema` (whose literal pins it to exactly one of them). Each
+// and by `LiteralInterpretedSchema` (whose literal pins it to exactly one of
+// them), and `pvl.date()`'s. Each
 // except `coerceToString` returns the input unchanged when it cannot convert,
 // so the schema's own check is what ultimately rejects it — a coercion never
 // produces an `Issue` of its own.
@@ -91,3 +92,21 @@ export const coerceToBigint = (value: unknown): unknown => {
   }
   return value;
 };
+
+/**
+ * The conversion `pvl.date().coerce()` applies before its own check: a
+ * `string` or a `number` becomes `new Date(value)`, and anything else, a
+ * Date included, is handed through untouched. An unparseable string becomes
+ * an invalid Date, which the date check rejects.
+ *
+ * @example
+ * ```ts
+ * import { coerceToDate } from '@pcvl/schema';
+ *
+ * coerceToDate('1970-01-01T00:00:00.000Z'); // 1970-01-01T00:00:00.000Z
+ * coerceToDate(0); // 1970-01-01T00:00:00.000Z
+ * coerceToDate('abc'); // Invalid Date — rejected by the date check
+ * ```
+ */
+export const coerceToDate = (value: unknown): unknown =>
+  typeof value === 'string' || typeof value === 'number' ? new Date(value) : value;

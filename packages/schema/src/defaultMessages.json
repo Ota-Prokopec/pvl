@@ -38,6 +38,37 @@
   "unionSchema": {
     "type": "Value matches no union member"
   },
+  "symbolSchema": {
+    "type": "Expected symbol"
+  },
+  "neverSchema": {
+    "type": "Expected never"
+  },
+  "functionSchema": {
+    "type": "Expected function",
+    "min": "Function declares too few parameters",
+    "max": "Function declares too many parameters",
+    "length": "Function declares the wrong number of parameters"
+  },
+  "regexpSchema": {
+    "type": "Expected regexp"
+  },
+  "dateSchema": {
+    "type": "Expected date",
+    "invalidDate": "Invalid date",
+    "min": "Date is too early",
+    "max": "Date is too late",
+    "exact": "Date is not the expected date"
+  },
+  "instanceSchema": {
+    "type": "Expected an instance of the expected class"
+  },
+  "setSchema": {
+    "type": "Expected set"
+  },
+  "mapSchema": {
+    "type": "Expected map"
+  },
   "common": {
     "refine": "Invalid type",
     "empty": "Invalid type"

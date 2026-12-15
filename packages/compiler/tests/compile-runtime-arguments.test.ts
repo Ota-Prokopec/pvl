@@ -115,6 +115,55 @@ type DefaultsModule = {
   addTag: () => void;
 };
 
+// A scanned file whose date bounds are Dates an export moves after the
+// Schema is built.
+const DATE_BOUNDS_FILE = schemaFile(
+  [
+    'const EARLIEST = new Date(1000);',
+    'const LATEST = new Date(2000);',
+    'export const window = pvl.compile(pvl.date().min(EARLIEST).max(LATEST).exact(LATEST));',
+    'export const moveBounds = (): void => {',
+    '  EARLIEST.setTime(3000);',
+    '  LATEST.setTime(4000);',
+    '};',
+  ].join('\n'),
+);
+
+type DateBoundsModule = {
+  window: Pick<Schema<unknown>, 'validate'>;
+  moveBounds: () => void;
+};
+
+/** What the compiled and the interpreted `window` both make of `value`, asserted alike. */
+const describeBothWindows = (
+  compiled: DateBoundsModule,
+  interpreted: DateBoundsModule,
+  value: unknown,
+): unknown => {
+  const result = describeResult(compiled.window.validate(value));
+  expect(result).toStrictEqual(describeResult(interpreted.window.validate(value)));
+  return result;
+};
+
+// A scanned file whose pvl.instance() class is a call, counted.
+const INSTANCE_CLASS_FILE = schemaFile(
+  [
+    'export class Point {}',
+    'export let classReads = 0;',
+    'const readClass = (): typeof Point => {',
+    '  classReads++;',
+    '  return Point;',
+    '};',
+    'export const point = pvl.compile(pvl.instance(readClass()));',
+  ].join('\n'),
+);
+
+type InstanceClassModule = {
+  Point: new () => object;
+  classReads: number;
+  point: Pick<Schema<unknown>, 'validate'>;
+};
+
 describe('runCompilation(): Runtime Arguments', () => {
   it('evaluates each one once, where it is written, and binds each name in its own scope, as the interpreted path does', async () => {
     const root = await createFixture({
@@ -225,5 +274,62 @@ describe('runCompilation(): Runtime Arguments', () => {
       describeResult(interpreted.tags.validate(undefined)),
     );
     expect(compiled.tags.validate(undefined)).toStrictEqual({ value: ['a', 'b'] });
+  });
+
+  it("reads a date Constraint's bound each time it validates, as the interpreted path does", async () => {
+    const root = await createFixture({
+      'pvlconfig.json': configJson({}),
+      'src/schemas/dates.ts': DATE_BOUNDS_FILE,
+    });
+    await linkSchemaPackage(root);
+    const payload = await compileProject({ cwd: root });
+    const interpreted = (await import(path.join(root, 'src/schemas/dates.ts'))) as DateBoundsModule;
+    const compiled = (await import(path.join(root, '.pvl/schemas/dates.ts'))) as DateBoundsModule;
+
+    expect(payload.diagnostics).toEqual([]);
+    expect(describeBothWindows(compiled, interpreted, new Date(2000))).toMatchObject({
+      value: new Date(2000),
+    });
+    expect(describeBothWindows(compiled, interpreted, new Date(999))).toMatchObject({
+      issues: [
+        { code: 'TOO_SMALL', message: 'Date is too early' },
+        { code: 'INVALID_VALUE', message: 'Date is not the expected date' },
+      ],
+    });
+    interpreted.moveBounds();
+    compiled.moveBounds();
+    expect(describeBothWindows(compiled, interpreted, new Date(4000))).toMatchObject({
+      value: new Date(4000),
+    });
+    expect(describeBothWindows(compiled, interpreted, new Date(4001))).toMatchObject({
+      issues: [
+        { code: 'TOO_BIG', message: 'Date is too late' },
+        { code: 'INVALID_VALUE', message: 'Date is not the expected date' },
+      ],
+    });
+  });
+
+  it("evaluates pvl.instance()'s class once, where it is written, as the interpreted path does", async () => {
+    const root = await createFixture({
+      'pvlconfig.json': configJson({}),
+      'src/schemas/point.ts': INSTANCE_CLASS_FILE,
+    });
+    await linkSchemaPackage(root);
+    const payload = await compileProject({ cwd: root });
+    const interpreted = (await import(
+      path.join(root, 'src/schemas/point.ts')
+    )) as InstanceClassModule;
+    const compiled = (await import(
+      path.join(root, '.pvl/schemas/point.ts')
+    )) as InstanceClassModule;
+
+    expect(payload.diagnostics).toEqual([]);
+    expect(compiled.classReads).toBe(1);
+    const instance = new compiled.Point();
+    expect(compiled.point.validate(instance)).toStrictEqual({ value: instance });
+    expect(compiled.classReads).toBe(1);
+    expect(describeResult(compiled.point.validate({}))).toStrictEqual(
+      describeResult(interpreted.point.validate({})),
+    );
   });
 });

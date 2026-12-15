@@ -638,6 +638,56 @@ describe('runCompilation(): diagnostics', () => {
     ]);
   });
 
+  it("RUNTIME_ARGUMENT_IN_IMPORTED_SCHEMA: an Imported Schema's date bound, a Runtime Argument as a Date is never a literal", async () => {
+    const schemaFilePath = 'src/schemas/compiled.ts';
+    const root = await createFixture({
+      'pvlconfig.json': configJson({}),
+      'src/shared/event.ts': [
+        "import { pvl } from '@pcvl/schema';",
+        '',
+        'export const event = pvl.object({ at: pvl.date().min(new Date(0)) });',
+        '',
+      ].join('\n'),
+      [schemaFilePath]: schemaFile(
+        "import { event } from '../shared/event.js';\nexport const calendar = pvl.compile(pvl.object({ event }));",
+      ),
+    });
+
+    const payload = await compileProject({ cwd: root });
+
+    expectFailure(payload, [
+      {
+        code: DIAGNOSTIC_CODE.RUNTIME_ARGUMENT_IN_IMPORTED_SCHEMA,
+        file: path.join(root, schemaFilePath),
+      },
+    ]);
+  });
+
+  it("RUNTIME_ARGUMENT_IN_IMPORTED_SCHEMA: an Imported Schema's pvl.instance() class, a Runtime Argument passed to a factory", async () => {
+    const schemaFilePath = 'src/schemas/compiled.ts';
+    const root = await createFixture({
+      'pvlconfig.json': configJson({}),
+      'src/shared/failure.ts': [
+        "import { pvl } from '@pcvl/schema';",
+        '',
+        'export const failure = pvl.object({ error: pvl.instance(Error) });',
+        '',
+      ].join('\n'),
+      [schemaFilePath]: schemaFile(
+        "import { failure } from '../shared/failure.js';\nexport const report = pvl.compile(pvl.object({ failure }));",
+      ),
+    });
+
+    const payload = await compileProject({ cwd: root });
+
+    expectFailure(payload, [
+      {
+        code: DIAGNOSTIC_CODE.RUNTIME_ARGUMENT_IN_IMPORTED_SCHEMA,
+        file: path.join(root, schemaFilePath),
+      },
+    ]);
+  });
+
   it('COMPILE_ARGUMENT_UNRESOLVABLE: a factory argument naming what shadows a top-level const', async () => {
     const schemaFilePath = 'src/schemas/compiled.ts';
     const root = await createFixture({
@@ -727,7 +777,7 @@ describe('runCompilation(): diagnostics', () => {
     }
   });
 
-  it('COMPILE_RESULT_MODIFIED: a Modifier chained onto the result, but not validate(), standalone(), shape or element', async () => {
+  it('COMPILE_RESULT_MODIFIED: a Modifier chained onto the result, but not validate(), standalone(), shape, element, key or value', async () => {
     const schemaFilePath = 'src/schemas/compiled.ts';
     const root = await createFixture({
       'pvlconfig.json': configJson({}),
@@ -740,6 +790,8 @@ describe('runCompilation(): diagnostics', () => {
         'export const marked = pvl.compile(pvl.string()).standalone();',
         'export const shape = pvl.compile(pvl.object({ name: pvl.string().standalone() })).shape;',
         'export const element = pvl.compile(pvl.array(pvl.string().standalone())).element;',
+        'export const key = pvl.compile(pvl.map(pvl.string().standalone(), pvl.number())).key;',
+        'export const value = pvl.compile(pvl.map(pvl.string(), pvl.number().standalone())).value;',
         '',
       ].join('\n'),
     });

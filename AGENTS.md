@@ -7,7 +7,7 @@ Each section below says when it applies and which file to read. Read only the se
 `PVL` (Precompiled Validation Library) is a validation library that can compile schemas into optimized code (e.g. `if`/`for`) for fast runtime validation. It's a pnpm + Turborepo TypeScript monorepo, and two packages define the project:
 
 - **[`packages/schema`](./packages/schema/AGENTS.md)** (npm `@pcvl/schema`): a Zod-style schema-validation library. Implemented.
-- **[`packages/compiler`](./packages/compiler/AGENTS.md)** (npm `@pcvl/compiler`): the ahead-of-time compiler that turns `pvl.compile(...)`-marked schemas into `Compiled Schema`s. In progress: its config, `pvl compile` CLI and the mirrored Destination Directory exist, and it compiles primitive, literal, enum, object and array Schemas, nested and imported ones and every Modifier included, exposing their Standalone Keys.
+- **[`packages/compiler`](./packages/compiler/AGENTS.md)** (npm `@pcvl/compiler`): the ahead-of-time compiler that turns `pvl.compile(...)`-marked schemas into `Compiled Schema`s. In progress: its config, `pvl compile` CLI and the mirrored Destination Directory exist, and it compiles primitive, literal, enum, never, any, function, instance, object, array, Set and Map Schemas, nested and imported ones and every Modifier included, exposing their Standalone Keys.
 
 A third published package, **[`packages/react-hook-form-adapter`](./packages/react-hook-form-adapter/AGENTS.md)** (npm `@pcvl/react-hook-form-adapter`), validates React Hook Form forms with those Schemas.
 

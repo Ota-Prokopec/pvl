@@ -75,8 +75,8 @@ export type SchemaCompositeParts = {
  * ```
  */
 export type SchemaParts = {
-  /** Its type check, whose `else` everything but its pre-modifiers' parts and its transform runs in. */
-  baseCheck: EmittedCheck;
+  /** Its type check, whose `else` everything but its pre-modifiers' parts and its transform runs in; `undefined` for a Schema accepting every value (`pvl.any()`), whose checks then run on their own. */
+  baseCheck: EmittedCheck | undefined;
   /** Its pre-modifiers' parts, in chain order: a condition skips every check after it, and a conversion replaces the value. */
   preModifierSteps: EmittedPreModifierStep[];
   /** Its post-modifiers' checks, which run once its base check has passed, and every child has. */

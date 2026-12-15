@@ -14,6 +14,7 @@ import type { CompositeLocalVariableNames } from './emitters/types/schemaParts.j
  * scope.nextField()           // 'field0'
  * scope.nextField()           // 'field1'
  * scope.nextCompositeLocals() // { input: 'input1', output: 'output1', …, path: 'path1' }: the first composite's, the root's when it is one
+ * scope.nextLocal('time')     // 'time0'
  * ```
  */
 export class Scope {
@@ -21,11 +22,28 @@ export class Scope {
 
   private compositeCount = 0;
 
+  private localCount = 0;
+
   /** The name of the next field's value: `field0`, `field1`, … */
   public nextField(): string {
     const name = `field${String(this.fieldCount)}`;
     this.fieldCount += 1;
     return name;
+  }
+
+  /**
+   * A fresh name for a local a base check reads its value into, `name`
+   * numbered across the whole class.
+   *
+   * ```ts
+   * scope.nextLocal('time')  // 'time0'
+   * scope.nextLocal('probe') // 'probe1'
+   * ```
+   */
+  public nextLocal(name: string): string {
+    const local = `${name}${String(this.localCount)}`;
+    this.localCount += 1;
+    return local;
   }
 
   /**

@@ -522,6 +522,17 @@ const ERROR_CASES: ReadonlyArray<{
     argv: ['--destination', 'out'],
   },
   {
+    // A factory's Runtime Argument: the class pvl.instance() is passed.
+    code: DIAGNOSTIC_CODE.RUNTIME_ARGUMENT_IN_IMPORTED_SCHEMA,
+    files: {
+      'src/shared/failure.ts': schemaFile('export const failure = pvl.instance(Error);'),
+      'src/schemas/user.ts': schemaFile(
+        "import { failure } from '../shared/failure.js';\nexport const user = pvl.compile(failure);",
+      ),
+    },
+    argv: ['--destination', 'out'],
+  },
+  {
     code: DIAGNOSTIC_CODE.COMPILE_ARGUMENT_CYCLE,
     files: {
       'src/schemas/user.ts': schemaFile(

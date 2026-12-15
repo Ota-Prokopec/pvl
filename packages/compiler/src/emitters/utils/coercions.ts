@@ -1,9 +1,9 @@
-// The code `.coerce()` compiles to on each primitive, as `@pcvl/schema`'s own
-// `coerceToString`, `coerceToNumber`, `coerceToBoolean` and `coerceToBigint`
-// convert: statements replacing the value before its type check, inlined
-// rather than imported, as the emitted code imports nothing at runtime. A
-// primitive's emitter and a literal's, which coerces as the primitive of its
-// value does, write them.
+// The code `.coerce()` compiles to on each primitive and on a date, as
+// `@pcvl/schema`'s own `coerceToString`, `coerceToNumber`, `coerceToBoolean`,
+// `coerceToBigint` and `coerceToDate` convert: statements replacing the value
+// before its type check, inlined rather than imported, as the emitted code
+// imports nothing at runtime. A primitive's emitter and a literal's, which
+// coerces as the primitive of its value does, and a date's write them.
 import type { EmittedCoercion } from '../types/emittedText.js';
 import { emitCoercion } from './emittedText.js';
 import { composeBlock, js } from './js.js';
@@ -72,5 +72,23 @@ export const emitCoerceToBigint = (value: string): EmittedCoercion =>
       } catch {
         // Not a bigint: the base check rejects the value as it is.
       }`,
+    }),
+  });
+
+/**
+ * `pvl.date().coerce()`'s conversion: a string or a number becomes
+ * `new Date()` of it, and any other value, a Date included, is left as it
+ * is.
+ *
+ * ```ts
+ * emitCoerceToDate('field0')
+ * // 'if (typeof field0 === "string" || typeof field0 === "number") {\n  field0 = new Date(field0);\n}'
+ * ```
+ */
+export const emitCoerceToDate = (value: string): EmittedCoercion =>
+  emitCoercion({
+    statement: composeBlock({
+      head: js`if (typeof ${value} === "string" || typeof ${value} === "number")`,
+      body: js`${value} = new Date(${value});`,
     }),
   });

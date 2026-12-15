@@ -1,6 +1,6 @@
 # Coerce
 
-`.coerce()` converts the raw input to the [Schema](./Concepts.md#schema)'s type **before** the [type check](./Concepts.md#type-check), so `'8080'` can pass a number Schema. It is a [Shared Modifier](./Concepts.md#shared-modifier-and-local-modifier), so every Schema has it, but only the primitives and `literal` have a conversion.
+`.coerce()` converts the raw input to the [Schema](./Concepts.md#schema)'s type **before** the [type check](./Concepts.md#type-check), so `'8080'` can pass a number Schema. It is a [Shared Modifier](./Concepts.md#shared-modifier-and-local-modifier), so every Schema has it, but only the primitives, `literal` and `date` have a conversion.
 
 ```ts
 const port = pvl.number().int().min(1).coerce();
@@ -22,14 +22,15 @@ flowchart LR
 
 ## The conversions
 
-| Schema                             | Conversion                                                            | Example                                        |
-| ---------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------- |
-| `string`                           | `String(value)`, for every input                                      | `42` → `'42'`, `undefined` → `'undefined'`     |
-| `number`                           | `Number(value)` for a `string` or `boolean`, else unchanged           | `'42'` → `42`, `'abc'` → `NaN` (rejected)      |
-| `boolean`                          | `Boolean(value)` for a `string`, `number` or `bigint`, else unchanged | `1` → `true`, `'false'` → `true`               |
-| `bigint`                           | `BigInt(value)` for a `string` or `number`, unchanged if it throws    | `'42'` → `42n`, `'12.5'` → `'12.5'` (rejected) |
-| `literal`                          | The conversion of its value's primitive                               | `pvl.literal(42)` converts as `number`         |
-| `enum`, `object`, `array`, `union` | None: there's no single target type                                   | the value is checked as it came                |
+| Schema                             | Conversion                                                            | Example                                                              |
+| ---------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `string`                           | `String(value)`, for every input                                      | `42` → `'42'`, `undefined` → `'undefined'`                           |
+| `number`                           | `Number(value)` for a `string` or `boolean`, else unchanged           | `'42'` → `42`, `'abc'` → `NaN` (rejected)                            |
+| `boolean`                          | `Boolean(value)` for a `string`, `number` or `bigint`, else unchanged | `1` → `true`, `'false'` → `true`                                     |
+| `bigint`                           | `BigInt(value)` for a `string` or `number`, unchanged if it throws    | `'42'` → `42n`, `'12.5'` → `'12.5'` (rejected)                       |
+| `literal`                          | The conversion of its value's primitive                               | `pvl.literal(42)` converts as `number`                               |
+| `date`                             | `new Date(value)` for a `string` or `number`, else unchanged          | `0` → `1970-01-01T00:00:00.000Z`, `'x'` → an invalid Date (rejected) |
+| `enum`, `object`, `array`, `union` | None: there's no single target type                                   | the value is checked as it came                                      |
 
 ## Interpreted
 
@@ -106,7 +107,7 @@ if (!((value === undefined))) {
 ## Source
 
 - [`chainableInterpretedSchema.ts`](../../packages/schema/src/schemas/chainableInterpretedSchema.ts): `coerce()`
-- [`coercions.ts`](../../packages/schema/src/coercions.ts): `coerceToString`, `coerceToNumber`, `coerceToBoolean`, `coerceToBigint`
+- [`coercions.ts`](../../packages/schema/src/coercions.ts): `coerceToString`, `coerceToNumber`, `coerceToBoolean`, `coerceToBigint`, `coerceToDate`
 - [`emitters/coercions.ts`](../../packages/compiler/src/emitters/coercions.ts): the same conversions, written as code
 - [`emitters/emitter.ts`](../../packages/compiler/src/emitters/emitter.ts): `_emitPreModifierSteps`
 

@@ -85,16 +85,16 @@ An array exposes its single `element` only when the element was marked `.standal
 - `.standalone()`, `.optional()`, `.nullable()` and `.refine()` keep the class, and with it `{ readonly shape: ... }`. Interpreted, each value of `shape` is typed as the field's own class, marked. At runtime nothing extra is needed: each of these returns the same `ObjectInterpretedSchema` instance or a clone of it.
 - `.transform()` returns a plain Schema without `shape`, as ADR-0016 decided, and neither `.standalone()` nor `pvl.compile()` brings it back. At runtime it is a clone, which still has the getter, untyped.
 
-### `element` (arrays)
+### `element` (arrays and Sets), `key` and `value` (Maps)
 
-- An `ArrayInterpretedSchema`'s `element` holds its item Schema only when the item carries the Standalone marker, at both the type level and runtime, interpreted and compiled, and is `undefined` otherwise ([ADR-0039](../adr/0039-an-arrays-element-is-opt-in-as-shapes-keys-are.md)). It survives the same calls as `shape`, through the same return-type mechanism, so a transformed array has none.
+- An `ArrayInterpretedSchema`'s `element` holds its item Schema only when the item carries the Standalone marker, at both the type level and runtime, interpreted and compiled, and is `undefined` otherwise ([ADR-0039](../adr/0039-an-arrays-element-is-opt-in-as-shapes-keys-are.md)). It survives the same calls as `shape`, through the same return-type mechanism, so a transformed array has none. A `SetInterpretedSchema`'s `element`, and a `MapInterpretedSchema`'s `key` and `value`, each holding the Map's key or value Schema, follow the same rule, interpreted and compiled.
 - An object element's `shape` follows the Standalone Key rule.
 - `.standalone()` on an element decides both whether `element` exists and whether the compiler emits a compiled `element`.
 
 ### `pvl.compile()`
 
 - It stays a runtime identity function and accepts any Schema.
-- Its return type is `Schema<InferInput<x>, InferOutput<x>>` plus the argument's `shape` or `element` and its Standalone marker, when present, and nothing else. No Modifier can be chained onto it, but `.standalone()` can, because it lives on `Schema`.
+- Its return type is `Schema<InferInput<x>, InferOutput<x>>` plus the argument's `shape`, `element`, `key` or `value` and its Standalone marker, when present, and nothing else. No Modifier can be chained onto it, but `.standalone()` can, because it lives on `Schema`.
 - Each Standalone Key in that `shape`, and a marked `element`, is typed as `pvl.compile()` types it in turn, a plain Schema, as the compiler emits a Compiled Schema for it. An unmarked `element` is `undefined`, which is no Schema, so the Compiled Schema's type has no `element` (ADR-0039).
 - `pvl.compile(x.standalone())` and `pvl.compile(x).standalone()` produce the same type and, as a field, the same `shape` entry.
 - This supersedes ADR-0020's "`pvl.compile(x)` returns a plain Schema with neither `shape` nor `element`", and its removal of `.standalone()` and the Standalone Key.

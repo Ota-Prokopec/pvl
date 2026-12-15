@@ -96,7 +96,7 @@ export class ChainableSchemaEmitter extends Emitter {
    * `| undefined` added to the Input alone for each `.default()`, and the
    * Input `unknown` once a `.coerce()` is. A `.refine()` makes
    * the Output its type parameter, keeping the `| undefined` and `| null`
-   * chained before it (ADR-0051). Over the whole chain, a `.transform()`
+   * chained before it (ADR-0051), or both on an `unknown` Output (ADR-0056). Over the whole chain, a `.transform()`
    * makes the Output its type parameter, which admits `undefined` only when
    * its function may return it.
    *
@@ -121,13 +121,20 @@ export class ChainableSchemaEmitter extends Emitter {
     const lastRefineCall = calls
       .filter((call) => call.name === PVL_SCHEMA_MODIFIER_METHOD_NAMES_ENUM.REFINE)
       .at(-1);
-    const refinedOutput: SpelledType =
+    const refinedTypeParameterName =
       lastRefineCall === undefined
+        ? undefined
+        : RuntimeArgument.assert(lastRefineCall.args?.[0]).refinedTypeParameterName;
+    // An `unknown` Output keeps the `| null | undefined` a short-circuit lets past, as `RefinedOutput` does (ADR-0056).
+    const refinedOutput: SpelledType =
+      refinedTypeParameterName === undefined
         ? output
-        : {
-            ...output,
-            text: RuntimeArgument.assert(lastRefineCall.args?.[0]).refinedTypeParameterName,
-          };
+        : output.text === UNKNOWN_SPELLED_TYPE.text
+          ? {
+              text: `${refinedTypeParameterName} | null | undefined`,
+              undefinedness: UNDEFINEDNESS.ALWAYS,
+            }
+          : { ...output, text: refinedTypeParameterName };
 
     return {
       input: calls.some((call) => call.name === PVL_SCHEMA_MODIFIER_METHOD_NAMES_ENUM.COERCE)

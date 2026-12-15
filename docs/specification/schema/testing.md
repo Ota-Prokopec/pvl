@@ -31,6 +31,10 @@ Every schema type ships with seam 1 coverage, and every composite (`object`, `ar
 | `pvl.number().refine(isEven, { message: 'must be even' }).int()` on `2.5`                             | `CUSTOM 'must be even'`, `NOT_INTEGER`, in chain order                             |
 | `pvl.string().coerce().optional()` on `undefined`                                                     | `{ value: 'undefined' }` (coerce runs first)                                       |
 | `pvl.string().optional().coerce()` on `undefined`                                                     | `{ value: undefined }` (optional short-circuits first)                             |
+| `pvl.date().coerce().optional()` on `undefined`                                                       | `{ value: undefined }` (date's coerce leaves `undefined` alone)                    |
+| `pvl.date().optional().coerce()` on `0`                                                               | `{ value: new Date(0) }` (a defined value is converted)                            |
+| `pvl.never().optional()` on `undefined`                                                               | `{ value: undefined }` (`.optional()` short-circuits the base check)               |
+| `pvl.never().nullable()` on `null`                                                                    | `{ value: null }` (`.nullable()` short-circuits the base check)                    |
 | `pvl.string().default('x')` on `undefined`                                                            | `{ value: 'x' }`                                                                   |
 | `pvl.string().min(5).default('')` on `undefined`                                                      | `TOO_SMALL` (the default is validated, by a post-modifier chained before it too)   |
 | `pvl.string().optional().default('x')` on `undefined`                                                 | `{ value: undefined }` (optional short-circuits first)                             |

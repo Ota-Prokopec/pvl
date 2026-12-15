@@ -152,7 +152,7 @@ export abstract class Emitter {
     const composite = this._emitSchemaCompositeParts?.(args);
 
     return {
-      baseCheck: this._emitBaseCheck({ schema, target }),
+      baseCheck: this._emitBaseCheck({ schema, target, scope: args.scope }),
       preModifierSteps: this.emitPreModifierSteps({ schema, target }),
       ...this.emitPostModifierSteps({
         schema,
@@ -200,11 +200,12 @@ export abstract class Emitter {
   protected static _emitShapeProperty?(args: EmitShapePropertyArgs): EmittedStandaloneProperty;
 
   /**
-   * What a compiled array exposes besides validating, its `element`: the
-   * element's own Compiled Schema, when it is marked `.standalone()`, and
-   * nothing otherwise, as an unmarked element is exposed nowhere
-   * (ADR-0039). Only the array Emitter has it, and `emitCompiledSchema`
-   * skips it for a transformed Schema, whose value needn't have one.
+   * What a compiled array or Set exposes besides validating, its `element`
+   * (a Map its `key` and `value`): the element's own Compiled Schema, when
+   * it is marked `.standalone()`, and nothing otherwise, as an unmarked
+   * element is exposed nowhere (ADR-0039). Only the array's, the Set's and
+   * the Map's Emitters have it, and `emitCompiledSchema` skips it for a
+   * transformed Schema, whose value needn't have one.
    *
    * ```ts
    * StringSchemaEmitter._emitElementProperty // undefined: nothing to expose
@@ -307,6 +308,20 @@ export abstract class Emitter {
   }
 
   /**
+   * The TypeScript type of each parameter of `schema`'s factory call that
+   * takes a Runtime Argument, as `_spellParameterTypes` spells a method's.
+   * Only an emitter whose factory takes one has it, as
+   * `pvl.instance(Class)`'s takes its class.
+   *
+   * ```ts
+   * StringSchemaEmitter._spellFactoryParameterTypes // undefined: its factory takes none
+   * ```
+   */
+  public static _spellFactoryParameterTypes?(
+    args: SpellTypesArgs,
+  ): ReadonlyArray<SpelledParameterType>;
+
+  /**
    * The `Input` and `Output` types of `schema`'s factory call, before any
    * Modifier widens them. Defaults to the factory's name, which is the type
    * of a primitive (`pvl.string()` types as `string`); the other emitters
@@ -362,7 +377,7 @@ export abstract class Emitter {
     const typeAnnotation = valueType === undefined ? '' : `: ${valueType}`;
     return [
       js`${declarationKeyword} ${value}${typeAnnotation} = ${read};`,
-      Frame.composeChecks({ target, parts }),
+      ...Frame.composeChecks({ target, parts }),
     ].join('\n');
   }
 

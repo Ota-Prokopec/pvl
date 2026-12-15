@@ -2,6 +2,7 @@
 // validating generated inputs as the interpreted path does and typing as
 // `pvl.compile()` does under strict TypeScript.
 import * as path from 'node:path';
+import * as vm from 'node:vm';
 import fc from 'fast-check';
 import { Project, ts } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
@@ -89,6 +90,63 @@ const DIFFERENTIAL_CASES: Readonly<Record<string, string>> = {
   rootNumber: "pvl.number().int({ message: 'whole' }).min(0).max(120)",
   rootBoolean: 'pvl.boolean()',
   rootBigint: 'pvl.bigint().min(1n).max(100n)',
+  rootSymbol: 'pvl.symbol()',
+  symbolModifiers: [
+    'pvl.object({',
+    '  tag: pvl.symbol().nullable(),',
+    '  list: pvl.array(pvl.symbol().optional()).max(2),',
+    "  id: pvl.symbol().refine((value) => value.description === 'id').transform((value) => value.description),",
+    '})',
+  ].join('\n'),
+  rootDate: 'pvl.date()',
+  dateConstraints: [
+    'pvl.object({',
+    '  at: pvl.date().min(EARLIEST).max(new Date(1000)).optional(),',
+    "  on: pvl.date().exact(new Date(1000), { message: 'not then' }).nullable(),",
+    '  list: pvl.array(pvl.date().optional().coerce().exact(EARLIEST, OPTIONS)).max(2),',
+    '  id: pvl.date().coerce().min(new Date(999)).refine((value) => value.getTime() % 2 === 0).transform((value) => value.getTime()),',
+    '})',
+  ].join('\n'),
+  // An invalid bound fails every Date, whose default message then throws, as the interpreted one does.
+  invalidDateBounds:
+    "pvl.object({ at: pvl.date().min(new Date('x')).optional(), on: pvl.date().max(new Date('x')).optional(), id: pvl.date().exact(new Date('x')).optional() })",
+  rootFunction: 'pvl.function()',
+  functionConstraints: [
+    'pvl.object({',
+    "  on: pvl.function().min(LIMIT - 3, { message: 'needs one' }).max(LIMIT - 2).optional(),",
+    '  list: pvl.array(pvl.function().length(LIMIT - 2, OPTIONS).nullable()).max(2),',
+    '  id: pvl.function().max(1).refine((value) => value.length === 0).transform((value) => value.name),',
+    '})',
+  ].join('\n'),
+  rootRegexp: 'pvl.regexp()',
+  regexpModifiers: [
+    'pvl.object({',
+    '  pattern: pvl.regexp().nullable(),',
+    '  list: pvl.array(pvl.regexp().optional()).max(2),',
+    "  global: pvl.regexp().refine((value) => value.global, { message: 'not global' }).transform((value) => value.source),",
+    '})',
+  ].join('\n'),
+  rootInstance: 'pvl.instance(Error)',
+  instanceModifiers: [
+    'pvl.object({',
+    '  at: pvl.instance(Date).optional(),',
+    '  on: hoistedError.nullable(),',
+    '  list: pvl.array(pvl.instance(Uint8Array).nullable()).max(2),',
+    "  id: pvl.instance(Error).refine((value) => value.message === 'e').transform((value) => value.message),",
+    '  kind: pvl.instance(ArrayBuffer).default(new ArrayBuffer(1)),',
+    '})',
+  ].join('\n'),
+  rootNever: 'pvl.never()',
+  neverModifiers: [
+    'pvl.object({',
+    '  absent: pvl.never().optional(),',
+    '  empty: pvl.never().nullable(),',
+    '  either: pvl.never().optional().nullable(),',
+    '  list: pvl.array(pvl.never().nullable()).max(2),',
+    '  named: pvl.never().nullable().refine((value) => value === null).transform((value) => String(value)),',
+    "  defaulted: pvl.never().default('x' as never).optional(),",
+    '})',
+  ].join('\n'),
   rootLiteral: "pvl.literal('user')",
   rootEnum: "pvl.enum({ A: 'a', B: 1 })",
   optionalString: "pvl.string().max(2, { message: 'long' }).optional()",
@@ -242,6 +300,43 @@ const DIFFERENTIAL_CASES: Readonly<Record<string, string>> = {
   defaultedNarrowedRoot: "pvl.string().refine(isAhoj).default('ahoj')",
   defaultedEnum: "pvl.enum(['A', 'B']).default('B')",
   defaultedLiteral: 'pvl.literal(1n).default(1n)',
+  // A Set is recognised by its [[SetData]] slot, its items pathed by iteration index.
+  setOfStrings: "pvl.set(pvl.string().min(1, { message: 'empty' }))",
+  setOfObjects:
+    'pvl.object({ tags: pvl.set(pvl.object({ name: pvl.string() }).strict()).optional(), list: pvl.array(pvl.set(pvl.number())) })',
+  setOfSets: 'pvl.set(pvl.set(pvl.boolean().nullable()))',
+  transformedSetItems:
+    'pvl.set(pvl.number().coerce().transform((value) => value * 2)).refine((value) => value.size !== 2)',
+  standaloneSetElement: 'pvl.set(pvl.string().min(1).standalone()).nullable()',
+  defaultedSet: "pvl.set(pvl.string()).default(new Set(['a'])).optional()",
+  transformedSet: 'pvl.set(pvl.string().standalone()).transform((value) => [...value].length)',
+  // A Map is recognised by its [[MapData]] slot, its keys and values pathed by iteration index.
+  mapOfStrings: "pvl.map(pvl.string().min(1, { message: 'empty' }), pvl.number().int())",
+  mapOfObjects:
+    'pvl.object({ scores: pvl.map(pvl.string(), pvl.object({ name: pvl.string() }).strict()).optional(), list: pvl.array(pvl.map(pvl.number(), pvl.boolean())) })',
+  mapOfMaps: 'pvl.map(pvl.map(pvl.string(), pvl.number()).nullable(), pvl.set(pvl.boolean()))',
+  transformedMapEntries:
+    'pvl.map(pvl.string().transform((key) => key.length), pvl.number().coerce().transform((value) => value * 2)).refine((value) => value.size !== 2)',
+  standaloneMapKeyAndValue:
+    'pvl.map(pvl.string().min(1).standalone(), pvl.number().standalone()).nullable()',
+  standaloneMapValue: "pvl.map(pvl.string(), pvl.enum(['A', 'B']).standalone())",
+  defaultedMap: "pvl.map(pvl.string(), pvl.number()).default(new Map([['a', 1]])).optional()",
+  transformedMap:
+    'pvl.map(pvl.string().standalone(), pvl.number()).transform((value) => value.size)',
+  // `pvl.any()` has no base check, so its Modifiers run on every value, typed `unknown`.
+  rootAny: 'pvl.any()',
+  anyModifiers: [
+    'pvl.object({',
+    '  data: pvl.any(),',
+    '  list: pvl.array(pvl.any().optional()).max(2),',
+    "  name: pvl.any().nullable().refine((value) => value !== 'user', { message: 'user' }).transform((value) => typeof value),",
+    "  kind: pvl.any().default('none'),",
+    '})',
+  ].join('\n'),
+  narrowedAny:
+    "pvl.any().refine((value): value is string => typeof value === 'string').refine((value) => value !== 'user').optional()",
+  narrowedOptionalAny:
+    "pvl.object({ data: pvl.any().optional().refine((value): value is string => typeof value === 'string') })",
   importedSchema:
     'pvl.object({ owner: sharedUser, list: pvl.array(sharedUser.nullable()).max(2) })',
   // A factory's `{ message }` replaces only its own check's message (ADR-0056).
@@ -333,8 +428,10 @@ const DIFFERENTIAL_FILE = schemaFile(
     "const emptyMessage = (): string => '';",
     'const OPTIONS = { message: getMessage() };',
     'const hoistedBase = pvl.string().max(LIMIT + 1);',
+    'const hoistedError = pvl.instance(TypeError);',
     "const isNotUser = (value: string): boolean => value !== 'user';",
     "const isAhoj = (value: string) => value === 'ahoj';",
+    'const EARLIEST = new Date(0);',
     ...Object.entries(DIFFERENTIAL_CASES).map(
       ([exportName, source]) => `export const ${exportName} = pvl.compile(${source});`,
     ),
@@ -366,6 +463,8 @@ const KEYS = [
   'negativeZero',
   'big',
   'yes',
+  'at',
+  'on',
   'extra',
 ];
 
@@ -391,6 +490,10 @@ const primitiveValue: fc.Arbitrary<unknown> = fc.oneof(
     -0,
     1n,
     true,
+    Symbol('id'),
+    Symbol.iterator,
+    1000,
+    '1970-01-01T00:00:01.000Z',
   ),
 );
 
@@ -405,9 +508,36 @@ const { fieldValue } = fc.letrec<{ fieldValue: unknown }>((tie) => {
       primitiveValue,
       record,
       fc.array(tie('fieldValue'), { maxLength: 3 }),
+      fc.array(tie('fieldValue'), { maxLength: 3 }).map((items) => new Set(items)),
+      fc
+        .array(fc.tuple(tie('fieldValue'), tie('fieldValue')), { maxLength: 3 })
+        .map((entries) => new Map(entries)),
       fc.constantFrom(
         new Date(0),
+        new Date(999),
+        new Date(1000),
+        new Date(Number.NaN),
+        new Proxy(new Date(0), {}),
+        /a/gu,
+        /\d/u,
+        RegExp.prototype,
+        new Proxy(/a/u, {}),
+        vm.runInNewContext('/a/g') as unknown,
+        { [Symbol.match]: true, source: 'a' },
+        Object.create(RegExp.prototype) as object,
+        vm.runInNewContext('new Date(1000)') as unknown,
+        (): void => {},
+        (a: unknown): unknown => a,
+        (a: unknown, b: unknown): unknown => [a, b],
+        (a: unknown, b: unknown, c: unknown): unknown => [a, b, c],
+        class Point {},
+        new Proxy((a: unknown): unknown => a, {}),
         new Map(),
+        new Error('e'),
+        new TypeError('x'),
+        vm.runInNewContext("new Error('e')") as unknown,
+        new Uint8Array(2),
+        new ArrayBuffer(2),
         new (class User {})(),
         Object.create({ name: 'ada' }) as object,
         // shortcut: no `Object.setPrototypeOf([], Object.prototype)`, on which the interpreted
@@ -422,6 +552,8 @@ const validatedValue: fc.Arbitrary<unknown> = fc.oneof(
   fc.dictionary(fc.constantFrom(...KEYS), fieldValue),
   fc.record(Object.fromEntries(KEYS.map((key) => [key, fieldValue])), { requiredKeys: [] }),
   fc.array(fieldValue, { maxLength: 4 }),
+  fc.array(fieldValue, { maxLength: 4 }).map((items) => new Set(items)),
+  fc.array(fc.tuple(fieldValue, fieldValue), { maxLength: 4 }).map((entries) => new Map(entries)),
   fc.anything({ withBigInt: true }),
 );
 
@@ -435,10 +567,12 @@ const parentValue: fc.Arbitrary<unknown> = fc.record(
   { requiredKeys: [] },
 );
 
-/** A Schema's `shape` and `element`, either of which it may lack, as may an absent Schema. */
+/** A Schema's `shape`, `element`, `key` and `value`, any of which it may lack, as may an absent Schema. */
 type SchemaStructure = {
   shape?: Readonly<Record<string, SchemasModule[string]>>;
   element?: SchemasModule[string];
+  key?: SchemasModule[string];
+  value?: SchemasModule[string];
 };
 
 /** The {@link SchemaStructure} `schema` holds at runtime, typed or not. */
@@ -446,8 +580,8 @@ const readStructure = (schema: SchemasModule[string] | undefined): SchemaStructu
   (schema ?? {}) as SchemaStructure;
 
 /**
- * Every Schema the compiled `compiled` exposes through `shape` and
- * `element`, at any depth, by the path it is read at
+ * Every Schema the compiled `compiled` exposes through `shape`,
+ * `element`, `key` and `value`, at any depth, by the path it is read at
  * (`shape.inner.shape.name`), itself at `''`, beside the one the
  * interpreted `interpreted` holds at that path, `undefined` where it holds
  * none: what both must expose, and validate alike. Walked from the compiled
@@ -461,7 +595,7 @@ const findExposedSchemas = (
   interpreted: SchemasModule[string] | undefined,
   at = '',
 ): Array<[string, SchemasModule[string], SchemasModule[string] | undefined]> => {
-  const { shape, element } = readStructure(compiled);
+  const { shape, element, key, value } = readStructure(compiled);
   const interpretedStructure = readStructure(interpreted);
   return [
     [at, compiled, interpreted],
@@ -487,6 +621,10 @@ const findExposedSchemas = (
     ...(element === undefined
       ? []
       : findExposedSchemas(element, interpretedStructure.element, `${at}.element`)),
+    ...(key === undefined ? [] : findExposedSchemas(key, interpretedStructure.key, `${at}.key`)),
+    ...(value === undefined
+      ? []
+      : findExposedSchemas(value, interpretedStructure.value, `${at}.value`)),
   ];
 };
 
@@ -562,6 +700,57 @@ describe('runCompilation(): Compiled Schemas validate as the interpreted path do
         );
       }
     }
+  });
+});
+
+// Values a slot check must tell apart, which the generated ones can't hold:
+// vitest's own comparison reads `.size` off a fake Set or Map a passthrough keeps.
+const SLOT_CHECK_VALUES: ReadonlyArray<unknown> = [
+  vm.runInNewContext('new Set(["a", 1])'),
+  new Proxy(new Set(['a']), {}),
+  Object.create(Set.prototype) as object,
+  new (class Tags extends Set<string> {})(['a']),
+  vm.runInNewContext('new Map([["a", 1], ["", 2.5]])'),
+  new Proxy(new Map([['a', 1]]), {}),
+  Object.create(Map.prototype) as object,
+  new (class Scores extends Map<string, number> {})([['a', 1]]),
+];
+
+describe('runCompilation(): Compiled Schemas recognise a value by its internal slot as the interpreted path does', () => {
+  it('accepts a Set or a Map from another realm or a subclass, and rejects a Proxy of one or a fake one', async () => {
+    const { root, payload } = await compileDifferentialFixture();
+    const interpreted = (await import(path.join(root, 'src/schemas/cases.ts'))) as SchemasModule;
+    const compiled = (await import(path.join(root, '.pvl/schemas/cases.ts'))) as SchemasModule;
+
+    expect(payload.diagnostics).toEqual([]);
+    for (const slotValue of SLOT_CHECK_VALUES) {
+      for (const [exportName, value] of [
+        ['setOfStrings', slotValue],
+        ['setOfSets', new Set([slotValue])],
+        ['standaloneSetElement', slotValue],
+        ['setOfObjects', { tags: slotValue, list: [slotValue] }],
+        ['mapOfStrings', slotValue],
+        ['mapOfMaps', new Map([[slotValue, new Set()]])],
+        ['standaloneMapKeyAndValue', slotValue],
+        ['mapOfObjects', { scores: slotValue, list: [slotValue] }],
+      ] as const) {
+        expect(describeValidation(compiled[exportName]!, value)).toStrictEqual(
+          describeValidation(interpreted[exportName]!, value),
+        );
+      }
+    }
+    expect(describeValidation(compiled.setOfStrings!, SLOT_CHECK_VALUES[1])).toStrictEqual({
+      issues: [{ code: 'INVALID_TYPE', message: 'Expected set', path: undefined }],
+    });
+    expect(describeValidation(compiled.mapOfStrings!, SLOT_CHECK_VALUES[5])).toStrictEqual({
+      issues: [{ code: 'INVALID_TYPE', message: 'Expected map', path: undefined }],
+    });
+    expect(describeValidation(compiled.mapOfStrings!, SLOT_CHECK_VALUES[4])).toStrictEqual({
+      issues: [
+        { code: 'TOO_SMALL', message: 'empty', path: [1, 'key'] },
+        { code: 'NOT_INTEGER', message: 'Number must be an integer', path: [1, 'value'] },
+      ],
+    });
   });
 });
 

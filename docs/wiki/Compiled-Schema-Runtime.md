@@ -119,6 +119,13 @@ classDiagram
     ChainableSchemaEmitter <|-- NumberSchemaEmitter
     ChainableSchemaEmitter <|-- BigintSchemaEmitter
     ChainableSchemaEmitter <|-- BooleanSchemaEmitter
+    ChainableSchemaEmitter <|-- SymbolSchemaEmitter
+    ChainableSchemaEmitter <|-- RegexpSchemaEmitter
+    ChainableSchemaEmitter <|-- DateSchemaEmitter
+    ChainableSchemaEmitter <|-- FunctionSchemaEmitter
+    ChainableSchemaEmitter <|-- InstanceSchemaEmitter
+    ChainableSchemaEmitter <|-- NeverSchemaEmitter
+    ChainableSchemaEmitter <|-- AnySchemaEmitter
     ChainableSchemaEmitter <|-- LiteralSchemaEmitter
     ChainableSchemaEmitter <|-- EnumSchemaEmitter
     ChainableSchemaEmitter <|-- ObjectSchemaEmitter
@@ -140,6 +147,7 @@ flowchart TD
     GRD --> BASE{"base check fails?<br/>if (typeof value !== 'string')"}
     BASE -- yes --> PUSH["issues.push(the type Issue)"]
     BASE -- "no: else { … }" --> KIND{"composite?"}
+    GRD -- "pvl.any(): no base check" --> POST
     KIND -- "no: string, number…" --> POST["each post-modifier check, in chain order:<br/>if (value.length < 3) issues.push(…)"]
     KIND -- "yes: object, array" --> COMP["the children's checks, inlined;<br/>build output1"]
     COMP --> GATE{"if (issues.length === issueCount1)<br/>every child passed?"}
@@ -163,6 +171,7 @@ What maps to what:
 | A `SHORT_CIRCUIT` pre-modifier returns `{ value }`                  | An `if (!(…))` around everything after it                                          |
 | `.coerce()` returns `{ value: converted }`                          | An assignment to `value`, so `value` is declared `let` when nested                 |
 | A failed `_checkType` returns at once                               | Its Issue is pushed and every later check sits in its `else`                       |
+| `pvl.any()`'s `_checkType` hands every value back                   | No base check: the post-modifiers' checks are written on their own                 |
 | A composite calls each child's `_validate`                          | Each child's checks are inlined where the parent reads the field or element        |
 | Post-modifiers run once `_checkType`, every child included, passed  | `if (issues.length === issueCount1)`, as every check pushes onto the same `issues` |
 | `REQUIRES_ALL_PASSED`, `RUNS_AFTER_SHORT_CIRCUIT` on `.transform()` | Counted before the short-circuit guard, run after it, only if no Issue was added   |
@@ -186,7 +195,7 @@ flowchart TD
 
 ## Runtime Arguments
 
-A method argument, or a factory's trailing `{ message }`, that isn't a literal written in place is a [Runtime Argument](./Concepts.md#runtime-argument). The class takes it through its constructor, so it is evaluated once, where the `pvl.compile(...)` call was, and the checks read the stored field. Its Constraint's default message names no value, so it is written in as text like any other.
+A method argument, a factory's trailing `{ message }` or the class passed to `pvl.instance()`, that isn't a literal written in place is a [Runtime Argument](./Concepts.md#runtime-argument). The class takes it through its constructor, so it is evaluated once, where the `pvl.compile(...)` call was, and the checks read the stored field. Its Constraint's default message names no value, so it is written in as text like any other.
 
 <!-- prettier-ignore -->
 ```ts
