@@ -147,7 +147,7 @@ export class BigintInterpretedSchema<
           new Issue(
             ISSUE_CODE.INVALID_TYPE,
             path,
-            this._factoryOptions?.message ?? DEFAULT_MESSAGES.bigintSchema.type,
+            this._pickBaseCheckMessage(DEFAULT_MESSAGES.bigintSchema.type),
           ),
         ],
       };

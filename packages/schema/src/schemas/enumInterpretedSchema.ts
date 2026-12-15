@@ -93,7 +93,7 @@ export class EnumInterpretedSchema<
           new Issue(
             ISSUE_CODE.INVALID_VALUE,
             path,
-            this._factoryOptions?.message ?? DEFAULT_MESSAGES.enumSchema.type,
+            this._pickBaseCheckMessage(DEFAULT_MESSAGES.enumSchema.type),
           ),
         ],
       };

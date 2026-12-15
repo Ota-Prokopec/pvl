@@ -161,7 +161,7 @@ export class ArraySchemaEmitter extends ChainableSchemaEmitter {
   }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`!Array.isArray(${value})`,
-      options: schema.factoryOptions,
+      schema,
       defaultMessage: DEFAULT_MESSAGES.arraySchema.type,
       issuePath,
     });

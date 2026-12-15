@@ -157,6 +157,12 @@ _Avoid_: Root, base directory, project directory.
 One problem a compiler run reports: a stable public code, a severity (`ERROR` stops anything being written; `WARNING` doesn't, unless the run is strict), a message and, where there is one, the file. Distinct from an Issue, which is a validation failure at runtime. See [configuration-and-cli.md](./docs/specification/compiler/configuration-and-cli.md#diagnostics).
 _Avoid_: Compiler error (a warning is a Diagnostic too).
 
+### React Hook Form adapter
+
+**Pvl Resolver**:
+The React Hook Form resolver `@pcvl/react-hook-form-adapter` exports, `pvlResolver(schema, options?)`: it validates a form synchronously with a Schema, Interpreted or Compiled, and maps each Issue onto a field error, its `IssueCode` as the error's `type` and an Issue about no single field onto `errors.root` ([ADR-0055](./docs/adr/0055-the-react-hook-form-adapter-has-its-own-synchronous-resolver-mapping-each-issue-to-a-field-error.md)).
+_Avoid_: Standard Schema resolver (`@hookform/resolvers`' generic one, which is asynchronous and drops the `code`), validator, adapter (for the resolver itself).
+
 ### Imports
 
 The three parts of an import the compiler reads, named after the fields of an ECMAScript [ImportEntry Record](https://tc39.es/ecma262/#importentry-record) (`[[ModuleRequest]]`, `[[ImportName]]`, `[[LocalName]]`). In `import { pvl as p } from '@pcvl/schema';`, `'@pcvl/schema'` is the Module Specifier, `pvl` the Import Name and `p` the Local Name.

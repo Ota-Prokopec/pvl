@@ -31,7 +31,7 @@ export class BooleanSchemaEmitter extends ChainableSchemaEmitter {
   }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "boolean"`,
-      options: schema.factoryOptions,
+      schema,
       defaultMessage: DEFAULT_MESSAGES.booleanSchema.type,
       issuePath,
     });

@@ -18,8 +18,6 @@ export class StringSchema extends Schema {
 
   public static override readonly emitter = StringSchemaEmitter;
 
-  public static override readonly factoryOptionsPosition = 0;
-
   /** Reads no argument of `pvl.string()`, and returns how its StringSchema is built from what every Schema holds. */
   public static readFactoryArgument(): (options: SchemaOptions) => StringSchema {
     return (options: SchemaOptions): StringSchema => new StringSchema(options);

@@ -109,7 +109,7 @@ export class LiteralInterpretedSchema<
           new Issue(
             ISSUE_CODE.INVALID_VALUE,
             path,
-            this._factoryOptions?.message ?? DEFAULT_MESSAGES.literalSchema.type,
+            this._pickBaseCheckMessage(DEFAULT_MESSAGES.literalSchema.type),
           ),
         ],
       };

@@ -106,7 +106,7 @@ export class StringSchemaEmitter extends ChainableSchemaEmitter {
   }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "string"`,
-      options: schema.factoryOptions,
+      schema,
       defaultMessage: DEFAULT_MESSAGES.stringSchema.type,
       issuePath,
     });

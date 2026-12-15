@@ -6,13 +6,14 @@ import type { Schema } from '../schemas/schema.js';
 import type { SchemaModifierCall } from '../schemas/types/modifierCall.js';
 import type { RuntimeArgument } from './runtimeArgument.js';
 
-/** A Runtime Argument with where it is chained: the Schema (`owner`) and the call it is passed to, `undefined` for its factory's `{ message }`, and its position among the call's arguments. */
-export type ChainedRuntimeArgument = {
-  argument: RuntimeArgument;
-  owner: Schema;
-  call: SchemaModifierCall | undefined;
-  position: number;
-};
+/**
+ * A Runtime Argument with where it is chained: the Schema (`owner`) and,
+ * passed to a method, the call and its position among the call's arguments;
+ * passed to the Schema's factory as its `{ message }` (ADR-0056), neither.
+ */
+export type ChainedRuntimeArgument =
+  | { argument: RuntimeArgument; owner: Schema }
+  | { argument: RuntimeArgument; owner: Schema; call: SchemaModifierCall; position: number };
 
 /** A Runtime Argument as its Compiled Schema's constructor takes it. */
 export type RuntimeArgumentParameter = {

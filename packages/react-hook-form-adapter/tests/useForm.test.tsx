@@ -4,8 +4,9 @@
 // A real `useForm` form built with `pvlResolver`, rendered and submitted the
 // way a user would, against the Interpreted Schema and its Compiled Schema:
 // the translated factory and Modifier messages it shows after an invalid
-// submit, and the data `handleSubmit` receives after a valid one.
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+// submit, the data `handleSubmit` receives after a valid one, and a
+// field-level validation reporting only the fields it validates.
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import type { InferOutput } from '@pcvl/schema';
 import type { ReactElement } from 'react';
 import { useForm } from 'react-hook-form';
@@ -78,6 +79,30 @@ describe.each([
 
     await vi.waitFor(() => {
       expect(onValid).toHaveBeenCalledWith({ name: 'Ada', role: 'ADMIN' }, expect.anything());
+    });
+  });
+
+  it("reports only the validated fields' errors when React Hook Form validates a subset of fields", async () => {
+    const { result } = renderHook(() =>
+      useForm({
+        resolver: pvlResolver(forms.profile),
+        defaultValues: { name: 'Al' },
+      }),
+    );
+
+    await act(() => result.current.trigger('name'));
+
+    expect(result.current.getFieldState('name').error).toMatchObject({
+      type: 'TOO_SMALL',
+      message: 'Jméno je příliš krátké',
+    });
+    expect(result.current.getFieldState('role').error).toBeUndefined();
+
+    await act(() => result.current.trigger());
+
+    expect(result.current.getFieldState('role').error).toMatchObject({
+      type: 'INVALID_VALUE',
+      message: 'Vyberte roli',
     });
   });
 });

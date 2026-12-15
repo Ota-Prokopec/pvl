@@ -3,7 +3,8 @@
 // (ADR-0055).
 import { toNestErrors, validateFieldsNatively } from '@hookform/resolvers';
 import { ISSUE_CODE, type Issue, type Schema } from '@pcvl/schema';
-import type { FieldError, FieldValues, Resolver } from 'react-hook-form';
+import type { FieldError, FieldValues, Resolver, ValidateResult } from 'react-hook-form';
+import { ROOT_FIELD_NAME } from './consts.js';
 import type { PvlResolverOptions } from './types.js';
 
 /**
@@ -18,15 +19,41 @@ import type { PvlResolverOptions } from './types.js';
  * ['nickname'] (UNRECOGNIZED_KEY) // 'root'
  * ```
  */
-const nameFieldOfIssue = (issue: Issue): string => {
+const spellFieldNameOfIssue = (issue: Issue): string => {
   if (issue.code === ISSUE_CODE.UNRECOGNIZED_KEY) {
-    return 'root';
+    return ROOT_FIELD_NAME;
   }
   const fieldName = (issue.path ?? [])
     .filter((segment) => typeof segment !== 'symbol')
     .map(String)
     .join('.');
-  return fieldName || 'root';
+  return fieldName || ROOT_FIELD_NAME;
+};
+
+/**
+ * `message` added to the messages a field error's `types` already holds for
+ * its code: `message` alone for the first, else the list of all of them.
+ *
+ * ```ts
+ * addReportedMessage(undefined, 'b')  // 'b'
+ * addReportedMessage('a', 'b')        // ['a', 'b']
+ * addReportedMessage(['a', 'b'], 'c') // ['a', 'b', 'c']
+ * ```
+ */
+const addReportedMessage = (reportedMessages: ValidateResult, message: string): ValidateResult => {
+  if (Array.isArray(reportedMessages)) {
+    return [...reportedMessages, message];
+  }
+  if (typeof reportedMessages === 'string') {
+    return [reportedMessages, message];
+  }
+  return message;
+};
+
+/** What {@link mapIssuesToFieldErrors} maps: the Issues, and whether each field error collects every one of its Issues (`criteriaMode: 'all'`). */
+type MapIssuesToFieldErrorsArgs = {
+  issues: ReadonlyArray<Issue>;
+  collectsEveryIssue: boolean;
 };
 
 /**
@@ -44,25 +71,19 @@ const nameFieldOfIssue = (issue: Issue): string => {
  * { name: { type: 'TOO_SMALL', message: 'a', types: { TOO_SMALL: 'a', CUSTOM: ['b', 'c'] } } }
  * ```
  */
-const mapIssuesToFieldErrors = (
-  issues: ReadonlyArray<Issue>,
-  collectsEveryIssue: boolean,
-): Record<string, FieldError> => {
+const mapIssuesToFieldErrors = ({
+  issues,
+  collectsEveryIssue,
+}: MapIssuesToFieldErrorsArgs): Record<string, FieldError> => {
   const fieldErrorByName: Record<string, FieldError> = {};
   for (const issue of issues) {
-    const fieldError = (fieldErrorByName[nameFieldOfIssue(issue)] ??= {
+    const fieldError = (fieldErrorByName[spellFieldNameOfIssue(issue)] ??= {
       type: issue.code,
       message: issue.message,
     });
     if (collectsEveryIssue) {
       const messagesByCode = (fieldError.types ??= {});
-      const reportedMessages = messagesByCode[issue.code];
-      messagesByCode[issue.code] =
-        typeof reportedMessages === 'string'
-          ? [reportedMessages, issue.message]
-          : Array.isArray(reportedMessages)
-            ? [...reportedMessages, issue.message]
-            : issue.message;
+      messagesByCode[issue.code] = addReportedMessage(messagesByCode[issue.code], issue.message);
     }
   }
   return fieldErrorByName;
@@ -107,7 +128,7 @@ export const pvlResolver = <
       return {
         values: {},
         errors: toNestErrors(
-          mapIssuesToFieldErrors(result.issues, collectsEveryIssue),
+          mapIssuesToFieldErrors({ issues: result.issues, collectsEveryIssue }),
           resolverOptions,
         ),
       };

@@ -60,10 +60,10 @@ export abstract class Schema {
   /**
    * Which of its factory's arguments is the trailing `{ message }` replacing
    * its base check's default, after the static ones (ADR-0056): `0` for
-   * `pvl.string(options)`, `1` for `pvl.literal(value, options)`;
-   * `undefined` for a factory that takes none.
+   * `pvl.string(options)`, which takes none; a subclass whose factory takes
+   * one overrides it, `1` for `pvl.literal(value, options)`.
    */
-  public static readonly factoryOptionsPosition: number | undefined = undefined;
+  public static readonly factoryOptionsPosition: number = 0;
 
   /** The `pvl.*` factory that built it. */
   public readonly factory: PvlFactoryName;
@@ -265,13 +265,14 @@ export abstract class Schema {
   /**
    * The Runtime Arguments of its factory's `{ message }` and of the methods
    * chained onto it, and those of every Schema nested in it, at any depth,
-   * its own first, each with the Schema (`owner`) and the call it is passed
-   * to and its position among the call's arguments, the factory's having no
-   * call.
+   * its own first, each with the Schema (`owner`) and, for a method's, the
+   * call it is passed to and its position among the call's arguments.
+   * The factory's is passed to no call, so it has neither.
    *
    * ```ts
    * <pvl.object({ name: pvl.string().max(max) }).strict(options)>.findChainedRuntimeArguments()
    * // [{ argument: <options>, owner: <pvl.object(…)>, call: <.strict(options)>, position: 0 }, { argument: <max>, owner: <pvl.string().max(max)>, call: <.max(max)>, position: 0 }]
+   * <pvl.string(options)>.findChainedRuntimeArguments() // [{ argument: <options>, owner: <pvl.string(options)> }]
    * <pvl.string().max(3)>.findChainedRuntimeArguments() // []
    * ```
    */
@@ -279,7 +280,7 @@ export abstract class Schema {
     const { factoryOptions } = this;
     return [
       ...(factoryOptions instanceof RuntimeArgument
-        ? [{ argument: factoryOptions, owner: this, call: undefined, position: 0 }]
+        ? [{ argument: factoryOptions, owner: this }]
         : []),
       ...this.calls.flatMap((call) =>
         (call.args ?? []).flatMap((argument, position) =>

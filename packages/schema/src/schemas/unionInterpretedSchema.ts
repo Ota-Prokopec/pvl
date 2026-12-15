@@ -105,7 +105,7 @@ export class UnionInterpretedSchema<
         new Issue(
           ISSUE_CODE.INVALID_UNION,
           path,
-          this._factoryOptions?.message ?? DEFAULT_MESSAGES.unionSchema.type,
+          this._pickBaseCheckMessage(DEFAULT_MESSAGES.unionSchema.type),
         ),
         ...rejections,
       ],

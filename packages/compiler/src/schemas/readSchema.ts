@@ -341,26 +341,28 @@ const readMethodCall = (
 /**
  * The `{ message }` `factory` passes at `position`, after its static
  * arguments (ADR-0056), read as a method's Issue options are
- * (`readArgument`); `undefined` when none is passed, or `position` is
- * `undefined`, as for a factory that takes none. The compiler checks syntax,
- * not types (ADR-0024), so it trusts one written in place is `CheckOptions`.
- * Throws an UnresolvedNodeException for a spread one, which has no fixed
- * position, and a RuntimeArgumentInImportedSchemaException for a Runtime
- * Argument written in another file than `args.module` (ADR-0043).
+ * (`readArgument`); `undefined` when none is passed. The compiler checks
+ * syntax, not types (ADR-0024), so it checks only that one written in place
+ * is an object, as Check Options are, and reads a literal that isn't, a type
+ * error, as none, which is what the interpreted path makes of it. Throws an
+ * UnresolvedNodeException for a spread one, which has no fixed position, and
+ * a RuntimeArgumentInImportedSchemaException for a Runtime Argument written
+ * in another file than `args.module` (ADR-0043).
  *
  * ```ts
  * readFactoryOptions(<pvl.string({ message: 'no' })>, 0, args)   // { message: 'no' }
  * readFactoryOptions(<pvl.literal('a', options)>, 1, args)        // <Runtime Argument options>
  * readFactoryOptions(<pvl.string()>, 0, args)                     // undefined
+ * readFactoryOptions(<pvl.string('no')>, 0, args)                 // undefined
  * readFactoryOptions(<pvl.string(...options)>, 0, args)           // throws UnresolvedNodeException
  * ```
  */
 const readFactoryOptions = (
   { call, methodName }: PvlFactoryCall,
-  position: number | undefined,
+  position: number,
   { module, runtimeArguments }: ReadingArgs,
 ): CheckOptions | RuntimeArgument | undefined => {
-  const argument = position === undefined ? undefined : call.getArguments()[position];
+  const argument = call.getArguments()[position];
   if (argument === undefined) {
     return undefined;
   }
@@ -371,8 +373,23 @@ const readFactoryOptions = (
   if (options instanceof RuntimeArgument && !module.contains(call)) {
     throw new RuntimeArgumentInImportedSchemaException(argument, `pvl.${methodName}()`);
   }
-  return options as CheckOptions | RuntimeArgument;
+  return isCheckOptionsShaped(options) ? options : undefined;
 };
+
+/**
+ * Whether a factory's `{ message }` as read is a Runtime Argument or has the
+ * shape of Check Options: an object, not an array. Only the shape is
+ * checked, not its `message`'s type (ADR-0024).
+ *
+ * ```ts
+ * isCheckOptionsShaped({ message: 'no' })          // true
+ * isCheckOptionsShaped(<Runtime Argument options>) // true
+ * isCheckOptionsShaped('no')                       // false
+ * isCheckOptionsShaped(['no'])                     // false
+ * ```
+ */
+const isCheckOptionsShaped = (options: unknown): options is CheckOptions | RuntimeArgument =>
+  typeof options === 'object' && options !== null && !Array.isArray(options);
 
 /**
  * `argument` as the literal it is written as (`GenericAst.readLiteral`), or

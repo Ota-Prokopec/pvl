@@ -50,7 +50,7 @@
     "test:run": "vitest run"
   },
   "peerDependencies": {
-    "@pcvl/schema": "workspace:*",
+    "@pcvl/schema": "workspace:^",
     "react-hook-form": "^7.55.0"
   },
   "dependencies": {

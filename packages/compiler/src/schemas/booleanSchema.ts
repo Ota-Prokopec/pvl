@@ -18,8 +18,6 @@ export class BooleanSchema extends Schema {
 
   public static override readonly emitter = BooleanSchemaEmitter;
 
-  public static override readonly factoryOptionsPosition = 0;
-
   /** Reads no argument of `pvl.boolean()`, and returns how its BooleanSchema is built from what every Schema holds. */
   public static readFactoryArgument(): (options: SchemaOptions) => BooleanSchema {
     return (options: SchemaOptions): BooleanSchema => new BooleanSchema(options);

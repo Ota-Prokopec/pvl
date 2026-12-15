@@ -83,7 +83,7 @@ export class BigintSchemaEmitter extends ChainableSchemaEmitter {
   }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "bigint"`,
-      options: schema.factoryOptions,
+      schema,
       defaultMessage: DEFAULT_MESSAGES.bigintSchema.type,
       issuePath,
     });

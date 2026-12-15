@@ -18,8 +18,6 @@ export class BigintSchema extends Schema {
 
   public static override readonly emitter = BigintSchemaEmitter;
 
-  public static override readonly factoryOptionsPosition = 0;
-
   /** Reads no argument of `pvl.bigint()`, and returns how its BigintSchema is built from what every Schema holds. */
   public static readFactoryArgument(): (options: SchemaOptions) => BigintSchema {
     return (options: SchemaOptions): BigintSchema => new BigintSchema(options);

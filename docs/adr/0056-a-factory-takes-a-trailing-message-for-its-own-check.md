@@ -14,7 +14,7 @@ The reason is a form shown in the user's language ([#186](https://github.com/Ota
 - Anything else is a Runtime Argument, evaluated once where it is written and passed to the constructor, as a method's is. The check reads it when it fails: `(this.arg0?.message ?? "Expected string") || "Invalid type"`.
 - Every argument before it (a literal's value, an enum's source, an object's shape, an array's element and a union's members) is still read statically, as it decides the Compiled Schema's structure and types.
 
-A factory's Runtime Argument is numbered where it is written: after the Schemas nested in the factory's own arguments, before the methods chained onto it. Each Schema subclass names the position of its `{ message }` among its factory's arguments (`factoryOptionsPosition`). A spread one has no fixed position and can't be read (COMPILE_ARGUMENT_UNRESOLVABLE), and one written in an Imported Schema's file is RUNTIME_ARGUMENT_IN_IMPORTED_SCHEMA ([ADR-0043](./0043-the-compiler-follows-a-const-into-another-file-and-a-runtime-argument-there-is-an-error.md)).
+A factory's Runtime Argument is numbered where it is written: after the Schemas nested in the factory's own arguments, before the methods chained onto it. Each Schema subclass names the position of its `{ message }` among its factory's arguments (`factoryOptionsPosition`), `0` unless its factory takes an argument before it. A spread one has no fixed position and can't be read (COMPILE_ARGUMENT_UNRESOLVABLE), and one written in an Imported Schema's file is RUNTIME_ARGUMENT_IN_IMPORTED_SCHEMA ([ADR-0043](./0043-the-compiler-follows-a-const-into-another-file-and-a-runtime-argument-there-is-an-error.md)).
 
 ## Consequences
 

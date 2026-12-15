@@ -101,7 +101,7 @@ export class NumberSchemaEmitter extends ChainableSchemaEmitter {
   }: EmitBaseCheckArgs): EmittedCheck {
     return emitTypeCheck({
       failsWhen: js`typeof ${value} !== "number" || Number.isNaN(${value})`,
-      options: schema.factoryOptions,
+      schema,
       defaultMessage: DEFAULT_MESSAGES.numberSchema.type,
       issuePath,
     });

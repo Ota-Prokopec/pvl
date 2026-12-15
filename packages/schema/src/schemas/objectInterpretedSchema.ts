@@ -331,7 +331,7 @@ export class ObjectInterpretedSchema<
           new Issue(
             ISSUE_CODE.INVALID_TYPE,
             path,
-            this._factoryOptions?.message ?? DEFAULT_MESSAGES.objectSchema.type,
+            this._pickBaseCheckMessage(DEFAULT_MESSAGES.objectSchema.type),
           ),
         ],
       };
