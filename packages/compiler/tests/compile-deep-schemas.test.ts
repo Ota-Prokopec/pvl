@@ -8,7 +8,6 @@ import {
   createFixture,
   describeResult,
   type CompiledFixture,
-  linkSchemaPackage,
   readFixtureFile,
   schemaFile,
   type SchemasModule,
@@ -83,7 +82,6 @@ describe('runCompilation(): deeply nested Schemas', () => {
   it('reports a failure at every depth at the path the interpreted Schema does', async () => {
     const depth = 12;
     const { root, payload } = await compileDeepFixture(depth);
-    await linkSchemaPackage(root);
     const interpreted = (await import(path.join(root, 'src/schemas/deep.ts'))) as SchemasModule;
     const compiled = (await import(path.join(root, '.pvl/schemas/deep.ts'))) as SchemasModule;
 

@@ -14,7 +14,7 @@ import type {
 
 /**
  * `call`'s arguments, as the emitter method of its name takes them. The
- * compiler reads syntax, not types (ADR-0024), so it trusts them to be what
+ * compiler's type check holds them (ADR-0061), so it trusts them to be what
  * that method's parameters declare, as the application's own type check
  * holds them to be: the table it is dispatched through takes any
  * (`EmitterMethodTable`). The one place a call's arguments are handed to an emitter method. Only called on a

@@ -51,6 +51,11 @@ export const runCli = async (argv: ReadonlyArray<string>, options: CliOptions): 
               type: 'string',
               description: 'The Destination Directory to write (default: .pvl)',
             },
+            tsconfig: {
+              type: 'string',
+              description:
+                'The tsconfig the schema files are read and type-checked under (default: tsconfig.json)',
+            },
             // No `default` on `strict`, `json` and `tty`, so an unset flag leaves them to the config file.
             strict: {
               type: 'boolean',

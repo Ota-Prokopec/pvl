@@ -42,7 +42,7 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
-    "compile": "node node_modules/@pcvl/compiler/dist/bin.js compile --tty false",
+    "compile": "pvl compile --tty false",
     "lint": "eslint . --max-warnings 0",
     "check-types": "run-s compile check-types:tsc",
     "check-types:tsc": "tsc --noEmit",

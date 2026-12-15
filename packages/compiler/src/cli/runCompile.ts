@@ -34,6 +34,7 @@ export const runCompile = async (flags: CompileFlags, options: CliOptions): Prom
     include: flags.include,
     rootDir: flags.rootDir,
     destination: flags.destination,
+    tsconfig: flags.tsconfig,
     emit: flags.emit,
     tty: flags.tty,
     strict: flags.strict,

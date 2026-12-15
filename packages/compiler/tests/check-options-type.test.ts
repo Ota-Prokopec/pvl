@@ -6,7 +6,7 @@ import * as path from 'node:path';
 import { Project, ts } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
 import { CHECK_OPTIONS_TYPE_STRING } from '../src/emitters/consts/checkOptions.js';
-import { createFixture, linkSchemaPackage } from './helpers.js';
+import { createFixture } from './helpers.js';
 
 // Exact equality: mutual assignability would miss an added optional key, and
 // the mapped type flattens an intersection, which the check would otherwise
@@ -21,7 +21,6 @@ const TYPE_CHECK_FILE = [
 describe('CHECK_OPTIONS_TYPE_STRING', () => {
   it('spells `CheckOptions | undefined` exactly', async () => {
     const root = await createFixture({});
-    await linkSchemaPackage(root);
     const project = new Project({
       compilerOptions: {
         strict: true,

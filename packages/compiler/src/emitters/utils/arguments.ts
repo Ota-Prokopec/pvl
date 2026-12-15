@@ -30,7 +30,7 @@ export const emitArgument = (argument: PossibleLiteralValue | RuntimeArgument): 
  * interpreted Schema does at that point of its chain, but `value` may be
  * typed otherwise where it is read (a literal's check doesn't narrow it, a
  * composite's output is a record), so it is passed as `never`: the
- * compiler checks syntax, not types (ADR-0024).
+ * application's type check already holds it to its type (ADR-0061).
  *
  * ```ts
  * emitFunctionCall(<the 1st Runtime Argument>, 'field0') // 'this.arg0.call(undefined, field0 as never)'

@@ -8,7 +8,6 @@ import {
   configJson,
   createFixture,
   describeResult,
-  linkSchemaPackage,
   schemaFile,
 } from './helpers.js';
 
@@ -87,7 +86,11 @@ type ConstOptionsModule = {
 // A scanned file whose call names a const declared after it, so loading it
 // reads the const before it is initialized.
 const CONST_DECLARED_LATER_FILE = schemaFile(
-  ['export const early = pvl.compile(pvl.string().max(MAX));', 'const MAX = 3;'].join('\n'),
+  [
+    '// @ts-expect-error: `MAX` is read before it is declared',
+    'export const early = pvl.compile(pvl.string().max(MAX));',
+    'const MAX = 3;',
+  ].join('\n'),
 );
 
 // A scanned file whose call names a const that reads itself, so loading it
@@ -95,6 +98,7 @@ const CONST_DECLARED_LATER_FILE = schemaFile(
 // follows the const.
 const SELF_REFERENCING_CONST_FILE = schemaFile(
   [
+    '// @ts-expect-error: `options` reads itself',
     'const options = { message: options };',
     'export const limited = pvl.compile(pvl.string().max(3, options));',
   ].join('\n'),
@@ -196,7 +200,6 @@ describe('runCompilation(): Runtime Arguments', () => {
       'pvlconfig.json': configJson({}),
       'src/schemas/runtime.ts': RUNTIME_ARGUMENTS_FILE,
     });
-    await linkSchemaPackage(root);
     const payload = await compileProject({ cwd: root });
     const interpreted = (await import(
       path.join(root, 'src/schemas/runtime.ts')
@@ -266,7 +269,6 @@ describe('runCompilation(): Runtime Arguments', () => {
       'src/schemas/late.ts': CONST_DECLARED_LATER_FILE,
       'src/schemas/cycle.ts': SELF_REFERENCING_CONST_FILE,
     });
-    await linkSchemaPackage(root);
     const payload = await compileProject({ cwd: root });
 
     expect(payload.diagnostics).toEqual([]);
@@ -295,7 +297,6 @@ describe('runCompilation(): Runtime Arguments', () => {
       'pvlconfig.json': configJson({}),
       'src/schemas/defaults.ts': DEFAULTS_FILE,
     });
-    await linkSchemaPackage(root);
     const payload = await compileProject({ cwd: root });
     const interpreted = (await import(
       path.join(root, 'src/schemas/defaults.ts')
@@ -322,7 +323,6 @@ describe('runCompilation(): Runtime Arguments', () => {
       'pvlconfig.json': configJson({}),
       'src/schemas/dates.ts': DATE_BOUNDS_FILE,
     });
-    await linkSchemaPackage(root);
     const payload = await compileProject({ cwd: root });
     const interpreted = (await import(path.join(root, 'src/schemas/dates.ts'))) as DateBoundsModule;
     const compiled = (await import(path.join(root, '.pvl/schemas/dates.ts'))) as DateBoundsModule;
@@ -355,7 +355,6 @@ describe('runCompilation(): Runtime Arguments', () => {
       'pvlconfig.json': configJson({}),
       'src/schemas/user.ts': SHAPE_METHOD_FILE,
     });
-    await linkSchemaPackage(root);
     const payload = await compileProject({ cwd: root });
     const interpreted = (await import(path.join(root, 'src/schemas/user.ts'))) as ShapeMethodModule;
     const compiled = (await import(path.join(root, '.pvl/schemas/user.ts'))) as ShapeMethodModule;
@@ -376,7 +375,6 @@ describe('runCompilation(): Runtime Arguments', () => {
       'pvlconfig.json': configJson({}),
       'src/schemas/point.ts': INSTANCE_CLASS_FILE,
     });
-    await linkSchemaPackage(root);
     const payload = await compileProject({ cwd: root });
     const interpreted = (await import(
       path.join(root, 'src/schemas/point.ts')

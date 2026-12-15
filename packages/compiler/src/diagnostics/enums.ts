@@ -31,10 +31,12 @@ export const DIAGNOSTIC_CODE = {
   DESTINATION_NOT_EMPTY: 'DESTINATION_NOT_EMPTY',
   /** `include` would match the Destination Directory, so the compiler would read its own output. */
   DESTINATION_INSIDE_INCLUDE: 'DESTINATION_INSIDE_INCLUDE',
-  /** `<baseDirectory>/tsconfig.json` can't be read or parsed, or names a file it extends that can't be, so alias imports can't be resolved. */
+  /** The tsconfig `tsconfig` names is missing, can't be read or parsed, names a file it extends that can't be, sets an unknown option, or is solution-style (`"files": []` with `references`), so no scanned file can be read or type-checked under it. */
   TSCONFIG_UNREADABLE: 'TSCONFIG_UNREADABLE',
   /** A scanned file isn't valid syntax, so it can't be mirrored. */
   PARSE_FAILED: 'PARSE_FAILED',
+  /** TypeScript reports an error in a scanned file under the application's tsconfig, one per error; or a program-wide one (an invalid option combination, a missing global type), naming no file. */
+  TYPE_CHECK_FAILED: 'TYPE_CHECK_FAILED',
   /** A scanned file isn't under `rootDir`, so it has no place in the mirror. */
   FILE_OUTSIDE_ROOT_DIR: 'FILE_OUTSIDE_ROOT_DIR',
   /** A scanned file has a default export (`export default`, `export =`, `export { x as default }`), whatever it exports, which is mirrored as written: export it under a name instead (a warning, one per statement). */

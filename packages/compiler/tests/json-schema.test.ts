@@ -10,6 +10,7 @@ const CONFIG_KEYS = {
   include: true,
   rootDir: true,
   destination: true,
+  tsconfig: true,
   emit: true,
   tty: true,
   strict: true,
@@ -61,6 +62,11 @@ describe('json-schema.json', () => {
             "default": false,
             "description": "Treats every warning as an error, as --strict does.",
             "type": "boolean",
+          },
+          "tsconfig": {
+            "default": "tsconfig.json",
+            "description": "The application's tsconfig, relative to this file. The scanned files are read and type-checked under its compiler options, and any type error stops the Destination Directory being written.",
+            "type": "string",
           },
           "tty": {
             "default": true,

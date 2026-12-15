@@ -3,7 +3,7 @@
 // resolve from.
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SCHEMA_FILE } from './consts.js';
+import { DEFAULT_FIXTURE_TSCONFIG, SCHEMA_FILE } from './consts.js';
 import {
   compileProject,
   configJson,
@@ -25,6 +25,7 @@ describe('runCompilation(): settings', () => {
       include: ['src/schemas/**/*.ts'],
       rootDir: 'src',
       destination: undefined,
+      tsconfig: 'tsconfig.json',
       emit: true,
       tty: true,
       strict: false,
@@ -39,16 +40,20 @@ describe('runCompilation(): settings', () => {
         include: ['schemas/*.ts'],
         rootDir: 'schemas',
         destination: 'out',
+        tsconfig: 'config/tsconfig.app.json',
       }),
+      'config/tsconfig.app.json': DEFAULT_FIXTURE_TSCONFIG,
       'schemas/user.ts': SCHEMA_FILE,
     });
 
     const payload = await compileProject({ cwd: root });
 
+    expect(payload.diagnostics).toEqual([]);
     expect(payload.settings).toEqual({
       include: ['schemas/*.ts'],
       rootDir: 'schemas',
       destination: 'out',
+      tsconfig: 'config/tsconfig.app.json',
       emit: true,
       tty: true,
       strict: false,
@@ -62,19 +67,26 @@ describe('runCompilation(): settings', () => {
         include: ['schemas/*.ts'],
         rootDir: '.',
         destination: 'from-config',
+        tsconfig: 'tsconfig.missing.json',
       }),
+      'tsconfig.override.json': DEFAULT_FIXTURE_TSCONFIG,
       'schemas/user.ts': SCHEMA_FILE,
     });
 
     const payload = await compileProject({
       cwd: root,
-      overrides: { rootDir: 'schemas', destination: 'from-override' },
+      overrides: {
+        rootDir: 'schemas',
+        destination: 'from-override',
+        tsconfig: 'tsconfig.override.json',
+      },
     });
 
     expect(payload.settings).toEqual({
       include: ['schemas/*.ts'],
       rootDir: 'schemas',
       destination: 'from-override',
+      tsconfig: 'tsconfig.override.json',
       emit: true,
       tty: true,
       strict: false,
@@ -97,6 +109,7 @@ describe('runCompilation(): settings', () => {
   it("resolves relative paths from the config file's directory, wherever it is run from", async () => {
     const files = {
       'apps/web/pvlconfig.json': configJson({ include: ['src/schemas/*.ts'] }),
+      'apps/web/tsconfig.json': DEFAULT_FIXTURE_TSCONFIG,
       'apps/web/src/schemas/user.ts': SCHEMA_FILE,
     };
     const fromRepoRoot = await createFixture(files);

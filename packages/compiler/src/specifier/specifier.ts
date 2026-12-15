@@ -4,7 +4,7 @@
 // spelled from its mirrored module's location.
 import * as path from 'node:path';
 import { ts } from 'ts-morph';
-import { MODULE_SPECIFIER_EXTENSIONS } from './consts.js';
+import { MODULE_SPECIFIER_EXTENSIONS, OUTPUT_EXTENSION_BY_SOURCE_EXTENSION } from './consts.js';
 import { SPECIFIER_TARGET_KIND } from './enums.js';
 import type { SpecifierTarget } from './types.js';
 import type { AbsolutePath } from '../path/types.js';
@@ -22,6 +22,8 @@ export type ToRelativeSpecifierArgs = {
   targetPath: AbsolutePath;
   /** The directory it is spelled from. */
   outputDirectory: AbsolutePath;
+  /** Whether the application's module resolution requires a relative module specifier to spell its extension. */
+  requiresExtension: boolean;
 };
 
 export type ResolveApplicationFileArgs = {
@@ -34,6 +36,8 @@ export type ResolveApplicationFileArgs = {
 export type RewriteSpecifierArgs = RebaseSpecifierArgs & {
   /** What the module specifier reaches from `importerPath`, where it is written. */
   target: SpecifierTarget;
+  /** Whether the application's module resolution requires a relative module specifier to spell its extension. */
+  requiresExtension: boolean;
 };
 
 /**
@@ -194,28 +198,46 @@ export class Specifier {
   /**
    * A relative module specifier for the file `targetPath`, read from
    * `outputDirectory`, spelling the extension the way this module specifier
-   * did: its own extension when it had one, none otherwise. A `.d.<ext>.ts`
-   * target always gets the `<ext>` of the file it declares, the only spelling
-   * TypeScript resolves it from.
+   * did: its own extension when it had one, none otherwise. When
+   * `requiresExtension` (under `node16` or `nodenext` module resolution), a
+   * relative module specifier must spell it though an alias needn't, so one
+   * without gets the extension `targetPath` is imported by: its build
+   * output's.
+   * A `.d.<ext>.ts` target always gets the `<ext>` of the file it declares,
+   * the only spelling TypeScript resolves it from.
    *
    * With `outputDirectory` `/repo/.pvl/schemas`:
    *
    * ```ts
    * new Specifier('@/schemas/user.js').toRelative({ targetPath: '/repo/.pvl/schemas/user.ts', … }).moduleSpecifierAsString // './user.js'
    * new Specifier('@/lib/helpers').toRelative({ targetPath: '/repo/src/lib/helpers.ts', … }).moduleSpecifierAsString      // '../../src/lib/helpers'
+   * new Specifier('@/lib/helpers').toRelative({ …, requiresExtension: true }).moduleSpecifierAsString                     // '../../src/lib/helpers.js'
+   * new Specifier('limits').toRelative({ targetPath: '/repo/src/lib/limits.mts', …, requiresExtension: true }).moduleSpecifierAsString // '../../src/lib/limits.mjs'
    * new Specifier('@/data.json').toRelative({ targetPath: '/repo/src/data.json', … }).moduleSpecifierAsString             // '../../src/data.json'
    * new Specifier('@/styles.css').toRelative({ targetPath: '/repo/src/styles.d.css.ts', … }).moduleSpecifierAsString      // '../../src/styles.css'
    * ```
    */
-  private toRelative({ targetPath, outputDirectory }: ToRelativeSpecifierArgs): Specifier {
-    const { extensionlessPath: extensionlessTargetPath, declaredExtension } = splitFileExtension(
-      targetPath.absolutePath,
-    );
+  private toRelative({
+    targetPath,
+    outputDirectory,
+    requiresExtension,
+  }: ToRelativeSpecifierArgs): Specifier {
+    const {
+      extensionlessPath: extensionlessTargetPath,
+      extension: targetExtension,
+      declaredExtension,
+    } = splitFileExtension(targetPath.absolutePath);
 
     const originalExtension = path.extname(this.moduleSpecifierAsString);
-    const spelledExtension =
-      declaredExtension ??
-      (MODULE_SPECIFIER_EXTENSIONS.has(originalExtension) ? originalExtension : '');
+    let spelledExtension = '';
+    if (declaredExtension !== undefined) {
+      spelledExtension = declaredExtension;
+    } else if (MODULE_SPECIFIER_EXTENSIONS.has(originalExtension)) {
+      spelledExtension = originalExtension;
+    } else if (requiresExtension) {
+      spelledExtension =
+        OUTPUT_EXTENSION_BY_SOURCE_EXTENSION.get(targetExtension) ?? targetExtension;
+    }
 
     return Specifier.fromRelativePath(
       `${path.relative(outputDirectory.absolutePath, extensionlessTargetPath)}${spelledExtension}`,
@@ -236,13 +258,19 @@ export class Specifier {
    * '../lib/helpers.js'         // REPOSITORY → '../../src/lib/helpers.js': back to the original
    * '@/schemas/user.js'         // MIRRORED  → './user.js': the alias reaches a scanned file
    * '@/lib/helpers'             // REPOSITORY → '../../src/lib/helpers': the alias reaches an unscanned file
+   *                             //   ('../../src/lib/helpers.js' when `requiresExtension`)
    * '/repo/src/schemas/user.js' // MIRRORED  → './user.js': an absolute path to a scanned file
    * '/repo/src/lib/helpers.js'  // REPOSITORY → '../../src/lib/helpers.js': an absolute path to an unscanned file
    * '@pcvl/schema'               // UNRESOLVED → '@pcvl/schema': a package, kept
    * '@/lib/missing'             // UNRESOLVED → '@/lib/missing': resolves to nothing, kept
    * ```
    */
-  public rewrite({ target, importerPath, outputDirectory }: RewriteSpecifierArgs): Specifier {
+  public rewrite({
+    target,
+    importerPath,
+    outputDirectory,
+    requiresExtension,
+  }: RewriteSpecifierArgs): Specifier {
     switch (target.kind) {
       // A relative path already reaches the mirrored module: the mirror
       // reproduces the Root Directory's layout, so both ends moved together.
@@ -252,7 +280,7 @@ export class Specifier {
       case SPECIFIER_TARGET_KIND.MIRRORED:
         return this.isRelative()
           ? this
-          : this.toRelative({ targetPath: target.path, outputDirectory });
+          : this.toRelative({ targetPath: target.path, outputDirectory, requiresExtension });
 
       // A path points back to the original file. It is rewritten from the
       // path as written rather than from the resolved file, so it keeps its
@@ -261,7 +289,7 @@ export class Specifier {
       case SPECIFIER_TARGET_KIND.REPOSITORY:
         return this.isPath()
           ? this.rebase({ importerPath, outputDirectory })
-          : this.toRelative({ targetPath: target.path, outputDirectory });
+          : this.toRelative({ targetPath: target.path, outputDirectory, requiresExtension });
 
       // A path that resolves to nothing is rebased all the same, so it still
       // points where it did. A package, or an alias that resolves to nothing,

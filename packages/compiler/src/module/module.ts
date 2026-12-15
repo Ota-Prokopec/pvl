@@ -3,7 +3,7 @@
 // place, module specifiers rewritten to reach the right files from there.
 // `Precheck` checks it before that.
 import * as path from 'node:path';
-import type { Node, Project, SourceFile } from 'ts-morph';
+import type { Node, Project, SourceFile, ts } from 'ts-morph';
 import { GenericAst } from '../ast/genericAst.js';
 import type { Destination } from '../destination/destination.js';
 import { STANDALONE_BRAND_NAME } from '../frame/consts.js';
@@ -16,6 +16,7 @@ import type { Schema } from '../schemas/schema.js';
 import { SPECIFIER_TARGET_KIND } from '../specifier/enums.js';
 import { Specifier } from '../specifier/specifier.js';
 import type { SpecifierTarget } from '../specifier/types.js';
+import { requiresSpelledExtension } from '../specifier/utils.js';
 import {
   COMPILED_SCHEMA_CLASS_NAME_PREFIX,
   COMPILED_SCHEMA_IMPORT,
@@ -288,7 +289,7 @@ export class Module {
    * ```ts
    * import { pvl } from '@pcvl/schema';             // kept: a package
    * import { user } from './user.js';              // kept: the mirror has the same layout
-   * import { user as u } from '@/schemas/user';    // → './user'
+   * import { user as u } from '@/schemas/user';    // → './user' ('./user.js' under `moduleResolution` `nodenext`)
    * import { trim } from '../lib/helpers.js';      // → '../../src/lib/helpers.js'
    * const heavy = () => import('../lib/heavy.js'); // → '../../src/lib/heavy.js'
    * ```
@@ -297,13 +298,16 @@ export class Module {
     mirroredPathByScannedPath: ReadonlyMap<ScannedPath, MirroredPath>,
   ): void {
     const outputDirectory: AbsolutePath = { absolutePath: path.dirname(this.mirroredPath) };
+    const compilerOptions = this.moduleFile.getProject().getCompilerOptions();
+    const requiresExtension = requiresSpelledExtension(compilerOptions);
 
     for (const literal of GenericAst.findModuleSpecifierLiterals(this.moduleFile)) {
       const specifier = new Specifier(literal.getLiteralValue());
       const rewritten = specifier.rewrite({
-        target: this.resolveSpecifierTarget(specifier, mirroredPathByScannedPath),
+        target: this.resolveSpecifierTarget(specifier, compilerOptions, mirroredPathByScannedPath),
         importerPath: this.path,
         outputDirectory,
+        requiresExtension,
       });
 
       if (rewritten.moduleSpecifierAsString !== specifier.moduleSpecifierAsString) {
@@ -320,12 +324,13 @@ export class Module {
    */
   private resolveSpecifierTarget(
     specifier: Specifier,
+    compilerOptions: ts.CompilerOptions,
     // Keyed by `string`, so the resolved file's plain path is looked up as it is.
     mirroredPathByScannedPath: ReadonlyMap<string, MirroredPath>,
   ): SpecifierTarget {
     const applicationFile = specifier.resolveApplicationFile({
       importerPath: this.path,
-      compilerOptions: this.moduleFile.getProject().getCompilerOptions(),
+      compilerOptions,
     });
     if (applicationFile === undefined) {
       return { kind: SPECIFIER_TARGET_KIND.UNRESOLVED };

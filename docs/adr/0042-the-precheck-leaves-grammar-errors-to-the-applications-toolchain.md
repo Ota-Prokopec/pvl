@@ -1,5 +1,7 @@
 # The precheck leaves grammar errors to the application's toolchain
 
+> Superseded by [ADR-0061](./0061-the-compiler-type-checks-the-scanned-files-under-the-applications-tsconfig.md): the compiler type-checks every scanned file under the application's own tsconfig. The decision below records the earlier one.
+
 **`PARSE_FAILED` reports only what TypeScript's parser rejects. A grammar error TypeScript's checker reports is left to the application's toolchain, as type errors are ([ADR-0024](./0024-the-compiler-checks-syntax-not-types.md)).**
 
 - `PARSE_FAILED` reads `getSyntacticDiagnostics` and names the file's first error only.

@@ -8,12 +8,14 @@ import * as url from 'node:url';
 import type { Issue, Result, Schema } from '@pcvl/schema';
 import { afterEach, expect } from 'vitest';
 import {
+  DIAGNOSTIC_CODE,
   resolveConfig,
   runCompilation,
   SEVERITY,
   type CompilationOutput,
   type DiagnosticCode,
 } from '../src/index.js';
+import { DEFAULT_FIXTURE_TSCONFIG } from './consts.js';
 
 /** A fixture project's files, keyed by path relative to its root: each one's text, or where a symlink there points. */
 export type FixtureFiles = Readonly<Record<string, string | { symlinkTo: string }>>;
@@ -27,7 +29,9 @@ afterEach(async () => {
 });
 
 /**
- * Writes `files` into a fresh temporary directory and returns its real path;
+ * Writes `files` into a fresh temporary directory, next to
+ * {@link DEFAULT_FIXTURE_TSCONFIG} unless `files` holds a `tsconfig.json`,
+ * links the workspace's `@pcvl/schema` into it, and returns its real path;
  * every fixture is removed after the test that created it.
  */
 export const createFixture = async (files: FixtureFiles): Promise<string> => {
@@ -37,7 +41,9 @@ export const createFixture = async (files: FixtureFiles): Promise<string> => {
     await fsPromises.mkdtemp(path.join(os.tmpdir(), 'pvl-compiler-')),
   );
   fixtures.push(root);
-  for (const [filePath, content] of Object.entries(files)) {
+  await linkSchemaPackage(root);
+  const filesWithTsConfig: FixtureFiles = { 'tsconfig.json': DEFAULT_FIXTURE_TSCONFIG, ...files };
+  for (const [filePath, content] of Object.entries(filesWithTsConfig)) {
     const absolutePath = path.join(root, filePath);
     await fsPromises.mkdir(path.dirname(absolutePath), { recursive: true });
     await (typeof content === 'string'
@@ -49,20 +55,12 @@ export const createFixture = async (files: FixtureFiles): Promise<string> => {
 
 /**
  * Symlinks the workspace's built `@pcvl/schema` into the fixture at `root`
- * as `node_modules/@pcvl/schema`, so both a mirrored module and the
- * source it mirrors can be imported and run, to compare their behaviour.
- *
- * ```ts
- * const root = await createFixture({ 'src/schemas/order.ts': ORDER_SOURCE, … });
- * await linkSchemaPackage(root);
- * await runCompilation({ cwd: root });
- * const mirrored = await import(path.join(root, '.pvl/schemas/order.ts'));
- * const source = await import(path.join(root, 'src/schemas/order.ts'));
- * ```
+ * as `node_modules/@pcvl/schema`, so the type check resolves `pvl`, and both
+ * a mirrored module and the source it mirrors can be imported and run.
  *
  * Needs `@pcvl/schema` built first; `pnpm test` builds it through Turborepo.
  */
-export const linkSchemaPackage = async (root: string): Promise<void> => {
+const linkSchemaPackage = async (root: string): Promise<void> => {
   await fsPromises.mkdir(path.join(root, 'node_modules/@pcvl'), { recursive: true });
   await fsPromises.symlink(
     url.fileURLToPath(new URL('../../schema', import.meta.url)),
@@ -176,6 +174,13 @@ export type ExpectedError = {
   /** The absolute path it is about; omitted means it names no file. */
   file?: string;
 };
+
+/**
+ * `count` TYPE_CHECK_FAILED errors on `file`, which a fixture written not to
+ * type-check expects before its other diagnostics.
+ */
+export const typeCheckFailures = (count: number, file: string): ExpectedError[] =>
+  Array.from({ length: count }, () => ({ code: DIAGNOSTIC_CODE.TYPE_CHECK_FAILED, file }));
 
 /**
  * Asserts a run reported exactly `expected`, each as an error with its

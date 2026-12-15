@@ -159,8 +159,8 @@ export class GenericAst {
    * The first error TypeScript's parser reports in `sourceFile`, or
    * `undefined` when it parses. The later ones are usually its knock-on
    * effects. A grammar error TypeScript's checker reports, such as a
-   * top-level `return`, isn't one, and neither is a type error
-   * ([ADR-0042](../../../../docs/adr/0042-the-precheck-leaves-grammar-errors-to-the-applications-toolchain.md)).
+   * top-level `return`, isn't one, and neither is a type error: the type
+   * check reports those ([ADR-0061](../../../../docs/adr/0061-the-compiler-type-checks-the-scanned-files-under-the-applications-tsconfig.md)).
    *
    * ```ts
    * GenericAst.findFirstParseError(<export const user = pvl.object({ name: pvl.string() ;>)
@@ -306,8 +306,8 @@ export class GenericAst {
    * The declaration `identifier` names when it is a top-level `const`, of
    * `identifier`'s own file or imported from another (`findBoundDeclaration`);
    * `undefined` for any other binding, a parameter or a local that shadows
-   * the `const` included. Names are bound only, and no type is checked
-   * ([ADR-0024](../../../../docs/adr/0024-the-compiler-checks-syntax-not-types.md)).
+   * the `const` included. Names are bound only; types are the type check's
+   * ([ADR-0061](../../../../docs/adr/0061-the-compiler-type-checks-the-scanned-files-under-the-applications-tsconfig.md)).
    *
    * ```ts
    * // const MIN = 3;
@@ -747,8 +747,9 @@ export class GenericAst {
    * `nameNode`. A plain name is its own text, never followed as a `const`; a
    * string or numeric literal is its value; a computed name, `[expression]`,
    * is read with `readStaticValue` and must be a string or a number, as
-   * TypeScript requires, else it throws UnresolvedNodeException
-   * ([ADR-0024](../../../../docs/adr/0024-the-compiler-checks-syntax-not-types.md)).
+   * TypeScript requires, else it throws UnresolvedNodeException, as reading
+   * still ends in a diagnostic on code that doesn't type-check
+   * ([ADR-0061](../../../../docs/adr/0061-the-compiler-type-checks-the-scanned-files-under-the-applications-tsconfig.md)).
    *
    * ```ts
    * GenericAst.readPropertyKey(<name>)       // 'name'

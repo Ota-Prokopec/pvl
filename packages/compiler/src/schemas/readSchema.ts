@@ -414,8 +414,8 @@ const readMethodCall = (
  * The `{ message }` `factory` passes at `position`, after its static
  * arguments (ADR-0060), read as a method's Issue options are
  * (`readArgument`); `undefined` when none is passed, or `position` is
- * `undefined`, for a factory taking none. The compiler checks
- * syntax, not types (ADR-0024), so it checks only that one written in place
+ * `undefined`, for a factory taking none. Types are the type check's
+ * (ADR-0061), so it checks only that one written in place
  * is an object, as Check Options are, and reads a literal that isn't, a type
  * error, as none, which is what the interpreted path makes of it. Throws an
  * UnresolvedNodeException for a spread one, which has no fixed position, and
@@ -454,7 +454,7 @@ const readFactoryOptions = (
 /**
  * Whether a factory's `{ message }` as read is a Runtime Argument or has the
  * shape of Check Options: an object, not an array. Only the shape is
- * checked, not its `message`'s type (ADR-0024).
+ * checked; its `message`'s type is the type check's (ADR-0061).
  *
  * ```ts
  * isCheckOptionsShaped({ message: 'no' })          // true

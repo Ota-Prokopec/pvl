@@ -10,7 +10,7 @@ import {
   type CompilationOutput,
   type DiagnosticCode,
 } from '../src/index.js';
-import { SCHEMA_FILE } from './consts.js';
+import { DEFAULT_FIXTURE_TSCONFIG, SCHEMA_FILE, UNRESOLVABLE_SCHEMA_FILE } from './consts.js';
 import {
   configJson,
   createFixture,
@@ -99,7 +99,9 @@ describe('pvl compile: settings from flags', () => {
         include: ['config/*.ts'],
         rootDir: 'config',
         destination: 'config',
+        tsconfig: 'tsconfig.config.json',
       }),
+      'tsconfig.flag.json': DEFAULT_FIXTURE_TSCONFIG,
       'schemas/a.ts': SCHEMA_FILE,
       'more/b.ts': SCHEMA_FILE,
     });
@@ -113,12 +115,16 @@ describe('pvl compile: settings from flags', () => {
       '.',
       '--destination',
       'flag',
+      '--tsconfig',
+      'tsconfig.flag.json',
     ]);
 
+    expect(payload.diagnostics).toEqual([]);
     expect(payload.settings).toEqual({
       include: ['schemas/*.ts', 'more/*.ts'],
       rootDir: '.',
       destination: 'flag',
+      tsconfig: 'tsconfig.flag.json',
       emit: true,
       tty: true,
       strict: false,
@@ -138,6 +144,7 @@ describe('pvl compile: settings from flags', () => {
       include: ['src/schemas/**/*.ts'],
       rootDir: 'src',
       destination: 'out',
+      tsconfig: 'tsconfig.json',
       emit: true,
       tty: true,
       strict: false,
@@ -148,6 +155,7 @@ describe('pvl compile: settings from flags', () => {
   it('reads the config named by --config, resolving paths from its own directory', async () => {
     const root = await createFixture({
       'apps/web/pvlconfig.json': configJson({ include: ['src/schemas/*.ts'] }),
+      'apps/web/tsconfig.json': DEFAULT_FIXTURE_TSCONFIG,
       'apps/web/src/schemas/user.ts': SCHEMA_FILE,
     });
 
@@ -192,8 +200,10 @@ describe('pvl compile: the progress UI', () => {
 
   it('lists every error on stderr, closes with the counts, and writes nothing', async () => {
     const root = await createFixture({
-      'src/schemas/user.ts': schemaFile('export const user = pvl.compile(makeUser());'),
-      'src/schemas/order.ts': schemaFile('export const order = pvl.compile(makeOrder());'),
+      'src/schemas/user.ts': UNRESOLVABLE_SCHEMA_FILE,
+      'src/schemas/order.ts': schemaFile(
+        'const makeOrder = () => pvl.object({});\nexport const order = pvl.compile(makeOrder());',
+      ),
     });
 
     const { exitCode, stdout, stderr } = await runUi(root, ['compile', '--destination', 'out']);
@@ -502,13 +512,20 @@ const ERROR_CASES: ReadonlyArray<{
     argv: ['--destination', 'out'],
   },
   {
+    code: DIAGNOSTIC_CODE.TYPE_CHECK_FAILED,
+    files: { 'src/schemas/user.ts': schemaFile("export const count: number = 'one';") },
+    argv: ['--destination', 'out'],
+  },
+  {
     code: DIAGNOSTIC_CODE.FILE_OUTSIDE_ROOT_DIR,
     files: { 'src/schemas/user.ts': SCHEMA_FILE },
     argv: ['--destination', 'out', '--root-dir', 'lib'],
   },
   {
     code: DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
-    files: { 'src/schemas/user.ts': schemaFile('export const user = pvl.compile(makeUser());') },
+    files: {
+      'src/schemas/user.ts': UNRESOLVABLE_SCHEMA_FILE,
+    },
     argv: ['--destination', 'out'],
   },
   {
@@ -536,7 +553,7 @@ const ERROR_CASES: ReadonlyArray<{
     code: DIAGNOSTIC_CODE.COMPILE_ARGUMENT_CYCLE,
     files: {
       'src/schemas/user.ts': schemaFile(
-        'const user = pvl.object({ friend: user });\nexport const compiled = pvl.compile(user);',
+        '// @ts-expect-error: `user` reads itself\nconst user = pvl.object({ friend: user });\nexport const compiled = pvl.compile(user);',
       ),
     },
     argv: ['--destination', 'out'],
@@ -545,7 +562,7 @@ const ERROR_CASES: ReadonlyArray<{
     code: DIAGNOSTIC_CODE.COMPILE_RESULT_MODIFIED,
     files: {
       'src/schemas/user.ts': schemaFile(
-        'export const user = pvl.compile(pvl.object({})).optional();',
+        '// @ts-expect-error: a Compiled Schema has no .optional()\nexport const user = pvl.compile(pvl.object({})).optional();',
       ),
     },
     argv: ['--destination', 'out'],
@@ -554,7 +571,7 @@ const ERROR_CASES: ReadonlyArray<{
     code: DIAGNOSTIC_CODE.SHAPE_METHOD_UNKNOWN_KEY,
     files: {
       'src/schemas/user.ts': schemaFile(
-        'export const user = pvl.compile(pvl.object({ id: pvl.string() }).omit({ ID: true }));',
+        '// @ts-expect-error: the shape has no `ID`\nexport const user = pvl.compile(pvl.object({ id: pvl.string() }).omit({ ID: true }));',
       ),
     },
     argv: ['--destination', 'out'],
@@ -585,6 +602,20 @@ describe('pvl compile: errors exit non-zero and write nothing', () => {
     expect(exitCode).toBe(1);
     expect(diagnosticCodes(payload)).toEqual([code]);
     expect(payload.written).toBe(false);
+  });
+
+  it('prints a type error with its place and TS code', async () => {
+    const root = await createFixture({
+      'src/schemas/user.ts': schemaFile("export const count: number = 'one';"),
+    });
+
+    const { exitCode, stderr } = await run(root, ['compile', '--destination', 'out', '--no-tty']);
+
+    expect(exitCode).toBe(1);
+    expect(stderr).toMatch(
+      /^error TYPE_CHECK_FAILED: .*user\.ts:3:14 TS2322: Type 'string' is not assignable to type 'number'\./m,
+    );
+    expect(await listFixtureFiles(root, 'out')).toBe(undefined);
   });
 });
 
@@ -694,7 +725,7 @@ describe('pvl compile --no-emit', () => {
 
   it('prints an error on stderr and exits non-zero', async () => {
     const root = await createFixture({
-      'src/schemas/user.ts': schemaFile('export const user = pvl.compile(makeUser());'),
+      'src/schemas/user.ts': UNRESOLVABLE_SCHEMA_FILE,
     });
 
     const { exitCode, stdout, stderr } = await run(root, [

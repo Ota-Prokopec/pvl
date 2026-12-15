@@ -1,6 +1,7 @@
 // The checks `Precheck` runs on each scanned module, each the diagnostics
-// one kind of problem raises, read from the module alone.
-import type { Statement } from 'ts-morph';
+// one kind of problem raises, read from the module alone, and the type
+// check's program-wide errors, which belong to no module.
+import { ts, type Project, type Statement } from 'ts-morph';
 import { GenericAst } from '../ast/genericAst.js';
 import { Diagnostic } from '../diagnostics/diagnostic.js';
 import { DIAGNOSTIC_CODE, type DiagnosticCode } from '../diagnostics/enums.js';
@@ -31,6 +32,83 @@ export const findParseFailureDiagnostics = ({
           file: absolutePath,
         }),
       ];
+};
+
+/**
+ * `tsDiagnostic`'s code and message as TypeScript prints them.
+ *
+ * ```ts
+ * spellTsDiagnostic(<TS2322>) // "TS2322: Type 'string' is not assignable to type 'number'."
+ * ```
+ */
+const spellTsDiagnostic = ({ code, messageText }: ts.Diagnostic): string =>
+  `TS${String(code)}: ${ts.flattenDiagnosticMessageText(messageText, ' ')}`;
+
+/**
+ * A TYPE_CHECK_FAILED error per error TypeScript's checker reports in the
+ * module under the application's tsconfig: its type errors, and the
+ * grammar errors only the checker reports. Warnings and suggestions are
+ * left out, and so is an error inside a file it imports: only its effect on
+ * this module is reported.
+ *
+ * ```ts
+ * // src/schemas/user.ts
+ * export const count: number = 'one';
+ * // → TYPE_CHECK_FAILED: /repo/src/schemas/user.ts:1:14 TS2322: Type 'string' is not assignable to type 'number'.
+ * return;
+ * // → TYPE_CHECK_FAILED: /repo/src/schemas/user.ts:2:1 TS1108: A 'return' statement can only be used within a function body.
+ * ```
+ */
+export const findTypeCheckDiagnostics = ({
+  path: { absolutePath },
+  moduleFile,
+}: Module): Diagnostic[] => {
+  return moduleFile
+    .getProject()
+    .getProgram()
+    .getSemanticDiagnostics(moduleFile)
+    .filter((tsDiagnostic) => tsDiagnostic.getCategory() === ts.DiagnosticCategory.Error)
+    .map((tsDiagnostic) => {
+      const start = tsDiagnostic.getStart();
+      // A semantic diagnostic of a file has a start; without one, no place is made up.
+      const position = start === undefined ? undefined : moduleFile.getLineAndColumnAtPos(start);
+      const place =
+        position === undefined
+          ? absolutePath
+          : `${absolutePath}:${String(position.line)}:${String(position.column)}`;
+      return new Diagnostic({
+        code: DIAGNOSTIC_CODE.TYPE_CHECK_FAILED,
+        message: `${place} ${spellTsDiagnostic(tsDiagnostic.compilerObject)}`,
+        file: absolutePath,
+      });
+    });
+};
+
+/**
+ * A TYPE_CHECK_FAILED error, naming no file, per error that belongs to the
+ * whole program rather than to a module: an invalid combination of compiler
+ * options, or a global type a broken `lib` leaves out.
+ *
+ * ```ts
+ * // tsconfig.json: { "compilerOptions": { "module": "ESNext", "moduleResolution": "NodeNext" } }
+ * // → TYPE_CHECK_FAILED: TS5110: Option 'module' must be set to 'NodeNext' when option 'moduleResolution' is set to 'NodeNext'.
+ * ```
+ */
+export const findProgramTypeCheckDiagnostics = (tsMorphProject: Project): Diagnostic[] => {
+  const program = tsMorphProject.getProgram();
+  return [
+    ...program.getGlobalDiagnostics().map((tsDiagnostic) => tsDiagnostic.compilerObject),
+    // ts-morph's `Program` has no getter for these, so they are read through TypeScript's own.
+    ...program.compilerObject.getOptionsDiagnostics(),
+  ]
+    .filter(({ category }) => category === ts.DiagnosticCategory.Error)
+    .map(
+      (tsDiagnostic) =>
+        new Diagnostic({
+          code: DIAGNOSTIC_CODE.TYPE_CHECK_FAILED,
+          message: spellTsDiagnostic(tsDiagnostic),
+        }),
+    );
 };
 
 /**
