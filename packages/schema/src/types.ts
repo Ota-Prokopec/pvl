@@ -6,6 +6,8 @@ import type { StandardSchemaV1 } from '@standard-schema/spec';
 import type { Issue, IssueEditableProps } from './issue/issue.js';
 import type { ChainableInterpretedSchema } from './schemas/chainableInterpretedSchema.js';
 import type { InterpretedSchema } from './schemas/interpretedSchema.js';
+import type { ObjectInterpretedSchema } from './schemas/objectInterpretedSchema.js';
+import type { ShapeableInterpretedObjectSchema } from './schemas/shapeableInterpretedObjectSchema.js';
 import type { Schema, StandaloneMarkerOf } from './schemas/schema.js';
 import type { pvl } from './pvl.js';
 
@@ -174,12 +176,27 @@ export type PvlSchemaMethodName = Exclude<
 >;
 
 /**
- * Every {@link PvlSchemaMethodName} chained onto a schema (`'min'`, `'optional'`,
- * `'strict'`, …), leaving out the ones every {@link Schema} has (`'validate'`, `'standalone'`).
+ * The name of every Shape Method (`'extend'`, `'omit'`, `'pick'`): the methods
+ * `pvl.object()`'s schema has until anything else is chained.
  *
  * @internal
  */
-export type PvlSchemaModifierMethodName = Exclude<PvlSchemaMethodName, keyof Schema>;
+export type PvlSchemaShapeMethodName = Exclude<
+  keyof ShapeableInterpretedObjectSchema,
+  keyof ObjectInterpretedSchema
+>;
+
+/**
+ * Every {@link PvlSchemaMethodName} chained onto a schema (`'min'`, `'optional'`,
+ * `'strict'`, …), leaving out the ones every {@link Schema} has (`'validate'`, `'standalone'`)
+ * and the Shape Methods, which are no Modifiers.
+ *
+ * @internal
+ */
+export type PvlSchemaModifierMethodName = Exclude<
+  PvlSchemaMethodName,
+  keyof Schema | PvlSchemaShapeMethodName
+>;
 
 /**
  * The name of every method on `pvl`: each {@link PvlFactoryName} and `'compile'`.

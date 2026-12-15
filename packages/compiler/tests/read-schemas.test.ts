@@ -159,6 +159,34 @@ describe('ObjectSchema', () => {
   });
 });
 
+describe('an ObjectSchema with Shape Methods', () => {
+  it('reads a shape and a mask held in a const, imported from another file too', async () => {
+    expect(
+      await compileClassHeads(
+        [
+          "import { extra, secrets } from '../shared/parts.js';",
+          'const kept = { id: true, age: true };',
+          'export const a = pvl.compile(pvl.object({ id: pvl.string(), password: pvl.string() }).extend(extra).omit(secrets).pick(kept));',
+        ].join('\n'),
+        {
+          'src/shared/parts.ts': schemaFile(
+            'export const extra = { age: pvl.number() };\nexport const secrets = { password: true } as const;',
+          ),
+        },
+      ),
+    ).toEqual([
+      'class PvlCompiledSchema0 implements PvlSchema<{ id: string; age: number }, { id: string; age: number }> {',
+    ]);
+  });
+
+  it('rejects a const that reaches itself through an .extend() field', async () => {
+    await expectCompileFailure(
+      'const user = pvl.object({}).extend({ friend: user });\nexport const a = pvl.compile(user);',
+      [DIAGNOSTIC_CODE.COMPILE_ARGUMENT_CYCLE],
+    );
+  });
+});
+
 describe('ArraySchema', () => {
   it('reads its element, through a const', async () => {
     expect(

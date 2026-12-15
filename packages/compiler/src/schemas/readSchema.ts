@@ -8,17 +8,20 @@
 import type { Node } from 'ts-morph';
 import { GenericAst, type FollowedConsts } from '../ast/genericAst.js';
 import { PvlAst } from '../ast/pvlAst.js';
-import type { SchemaCall } from '../ast/types.js';
+import type { SchemaCall, ShapeMethodCall } from '../ast/types.js';
 import {
   BaseException,
   RuntimeArgumentInImportedSchemaException,
   type RuntimeArgumentCall,
+  ShapeMethodAfterCallException,
   UnresolvedNodeException,
 } from '../exceptions/index.js';
 import { Diagnostic } from '../diagnostics/diagnostic.js';
 import {
+  PVL_FACTORY_NAMES_ENUM,
   PVL_OBJECT_PROPERTY_NAMES_ENUM,
   PVL_SCHEMA_METHOD_NAME_ENUM,
+  PVL_SCHEMA_SHAPE_METHOD_NAMES,
   type PvlFactoryName,
   type PvlSchemaMethodName,
 } from '@pcvl/schema';
@@ -228,10 +231,14 @@ type ReadingArgs = ReadSchemaArgs & {
  * its own methods, the ones chained onto the call (`outerMethods`, in chain
  * order). It reads in the order the Schema is written, which is the order
  * its Runtime Arguments are numbered in: the factory's argument, with every
- * Schema nested in it, then the methods chained onto the call. Throws an
+ * Schema nested in it, then the Shape Methods chained first onto an object,
+ * folded into its shape (ADR-0057), then the other methods chained onto the
+ * call. Throws an
  * UnresolvedNodeException at the first node that can't be read, a
  * ConstCycleException at a `const` that reaches itself, an
  * UnknownPvlMethodException at the first method `@pcvl/schema` doesn't have,
+ * a ShapeMethodAfterCallException at a Shape Method chained after another
+ * call, a ShapeMethodUnknownKeyException at a mask naming an undeclared key,
  * or a RuntimeArgumentInImportedSchemaException at a Runtime Argument written
  * in another file than its Module (ADR-0043).
  *
@@ -266,16 +273,23 @@ const readExpression = (
 
   const factoryName = factory.methodName;
   const schemaClass: SchemaClass = SCHEMA_CLASS_BY_FACTORY[factoryName];
+  // Only an object has Shape Methods: on any other Schema, one is a method
+  // its Emitter lacks, reported once the Schema is read.
+  const { shapeMethods, otherMethods } =
+    factoryName === PVL_FACTORY_NAMES_ENUM.OBJECT
+      ? splitShapeMethods(chainedMethods)
+      : { shapeMethods: [], otherMethods: chainedMethods };
   const buildSchema = schemaClass.readFactoryArgument(factory, {
     readNested: (nestedExpression, nestedFollowed) =>
       readExpression({ ...args, expression: nestedExpression }, nestedExpression, nestedFollowed),
     readRuntimeArgument: (argument) => readFactoryRuntimeArgument(argument, factoryName, args),
+    shapeMethods,
   });
-  // Read once the factory's argument is, as they are written after it.
-  // `.standalone()` is a marker, not a Modifier, so it takes no place in the
-  // chain, wherever it is written: `pvl.compile(x.standalone())` and
-  // `pvl.compile(x).standalone()` read the same.
-  const calls = chainedMethods
+  // Read once the factory's argument and the Shape Methods folded into it
+  // are, as they are written after them. `.standalone()` is a marker, not a
+  // Modifier, so it takes no place in the chain, wherever it is written:
+  // `pvl.compile(x.standalone())` and `pvl.compile(x).standalone()` read the same.
+  const calls = otherMethods
     .filter((method) => method.methodName !== PVL_SCHEMA_METHOD_NAME_ENUM.STANDALONE)
     .map((method) => readMethodCall(method, args));
   return buildSchema({
@@ -287,6 +301,40 @@ const readExpression = (
       (method) => method.methodName === PVL_SCHEMA_METHOD_NAME_ENUM.STANDALONE,
     ),
   });
+};
+
+/** Whether `method` is a Shape Method, `.extend()`, `.omit()` or `.pick()`. */
+const isShapeMethod = (method: SchemaCall): method is ShapeMethodCall =>
+  PVL_SCHEMA_SHAPE_METHOD_NAMES.has(method.methodName);
+
+/**
+ * `methods`, chained onto an object's factory call, split into the Shape
+ * Methods chained first, which `pvl.object()`'s Schema has until anything
+ * else is chained, and the rest. Throws a ShapeMethodAfterCallException at a
+ * Shape Method in the rest, where `@pcvl/schema` no longer has it (ADR-0057).
+ *
+ * ```ts
+ * splitShapeMethods([<.extend(a)>, <.omit(b)>, <.strict()>]) // { shapeMethods: [<.extend(a)>, <.omit(b)>], otherMethods: [<.strict()>] }
+ * splitShapeMethods([<.strict()>, <.extend(a)>])             // throws ShapeMethodAfterCallException(<.extend(a)>, <.strict()>)
+ * ```
+ */
+const splitShapeMethods = (
+  methods: ReadonlyArray<SchemaCall>,
+): { shapeMethods: ReadonlyArray<ShapeMethodCall>; otherMethods: ReadonlyArray<SchemaCall> } => {
+  const firstOtherIndex = methods.findIndex((method) => !isShapeMethod(method));
+  const shapeMethods = (
+    firstOtherIndex === -1 ? methods : methods.slice(0, firstOtherIndex)
+  ).filter(isShapeMethod);
+
+  const otherMethods = methods.slice(shapeMethods.length);
+  const [firstOther] = otherMethods;
+
+  const lateShapeMethod = otherMethods.find(isShapeMethod);
+  if (firstOther !== undefined && lateShapeMethod !== undefined) {
+    throw new ShapeMethodAfterCallException(lateShapeMethod, firstOther);
+  }
+
+  return { shapeMethods, otherMethods };
 };
 
 /**

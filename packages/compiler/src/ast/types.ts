@@ -1,4 +1,8 @@
-import type { PvlObjectPropertyName, PvlSchemaMethodName } from '@pcvl/schema';
+import type {
+  PvlObjectPropertyName,
+  PvlSchemaMethodName,
+  PvlSchemaShapeMethodName,
+} from '@pcvl/schema';
 import type { FollowedConsts, PropertyAccessCall } from './genericAst.js';
 
 /** A call chain's factory call, `pvl.string()` or `pvl.compile(…)`, named as `@pcvl/schema` names `pvl`'s methods, with the `const`s followed to reach it, which reading the factory's arguments carries on. */
@@ -7,9 +11,15 @@ export type PvlFactoryCall = Omit<PropertyAccessCall, 'receiver' | 'methodName'>
   followed: FollowedConsts;
 };
 
-/** A method chained in a call chain, `.min(3)` or `.validate(input)`, named as `@pcvl/schema` names a Schema's methods. Its arguments never follow a `const` (ADR-0030), so it carries none of the ones followed to reach it. */
+/** A method chained in a call chain, `.min(3)` or `.validate(input)`, named as `@pcvl/schema` names a Schema's methods, with the `const`s followed to reach it. A Modifier's arguments never follow a `const` (ADR-0030); a Shape Method's argument does, as a factory's does, carrying them on (ADR-0057). */
 export type SchemaCall = Omit<PropertyAccessCall, 'receiver' | 'methodName'> & {
   methodName: PvlSchemaMethodName;
+  followed: FollowedConsts;
+};
+
+/** A Shape Method chained onto `pvl.object()`: `.extend(extra)`, `.omit(mask)` or `.pick(mask)` (ADR-0057). */
+export type ShapeMethodCall = SchemaCall & {
+  methodName: PvlSchemaShapeMethodName;
 };
 
 /** A property read off a namespace import: `schemas.user`, with `import * as schemas from './schemas.js'`. */

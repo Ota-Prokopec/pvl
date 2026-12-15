@@ -2,11 +2,14 @@
 // own read from the shape, compiled by ObjectSchemaEmitter.
 import { GenericAst } from '../ast/genericAst.js';
 import { PvlAst } from '../ast/pvlAst.js';
-import type { PvlFactoryCall } from '../ast/types.js';
+import type { PvlFactoryCall, ShapeMethodCall } from '../ast/types.js';
+import { ShapeMethodUnknownKeyException, UnresolvedNodeException } from '../exceptions/index.js';
 import { ObjectSchemaEmitter } from '../emitters/objectSchemaEmitter.js';
 import {
+  maskShape,
   PVL_FACTORY_NAMES_ENUM,
   PVL_SCHEMA_MODIFIER_METHOD_NAMES_ENUM,
+  PVL_SCHEMA_SHAPE_METHOD_NAMES_ENUM,
   PVL_SCHEMA_UNKNOWN_KEYS_METHOD_NAMES,
 } from '@pcvl/schema';
 import { UNKNOWN_KEYS_MODE, type UnknownKeysMode } from './enums.js';
@@ -40,21 +43,68 @@ export class ObjectSchema extends Schema {
 
   /**
    * Reads the shape of the `pvl.object(shape)` `link` calls, each field
-   * through `readNested`, and returns how its ObjectSchema is built from it
-   * and what every Schema holds. Throws an UnresolvedNodeException when its
-   * shape is missing or isn't an object literal, or a field can't be read.
+   * through `readNested`, folds `shapeMethods` into it in chain order, and
+   * returns how its ObjectSchema is built from the final shape and what
+   * every Schema holds, as `pvl.object(finalShape)` would be (ADR-0057).
+   * Throws an UnresolvedNodeException when its shape or a Shape Method's
+   * argument is missing or isn't an object literal, or a field can't be
+   * read, and a ShapeMethodUnknownKeyException at a mask naming a key the
+   * shape doesn't declare.
+   *
+   * ```ts
+   * ObjectSchema.readFactoryArgument(<pvl.object({ id: pvl.string(), password: pvl.string() })>, { shapeMethods: [<.omit({ password: true })>], … })(options)
+   * // <ObjectSchema whose shape is [{ key: 'id', schema: <StringSchema> }]>
+   * ```
    */
   public static readFactoryArgument(
     link: PvlFactoryCall,
-    { readNested }: ReadFactoryArgs,
+    { readNested, shapeMethods }: ReadFactoryArgs,
   ): (options: SchemaOptions) => ObjectSchema {
-    const fieldSchemaByKey = GenericAst.readObject(
-      PvlAst.readArgument(link),
-      readNested,
-      link.followed,
+    const fieldSchemaByKey = shapeMethods.reduce(
+      (fields, shapeMethod) => ObjectSchema.foldShapeMethod(fields, shapeMethod, readNested),
+      GenericAst.readObject(PvlAst.readArgument(link), readNested, link.followed),
     );
     const shape = Object.entries(fieldSchemaByKey).map(([key, schema]) => ({ key, schema }));
     return (options: SchemaOptions): ObjectSchema => new ObjectSchema({ ...options, shape });
+  }
+
+  /**
+   * `fields`, a shape read so far, with `shapeMethod` applied, its argument
+   * read as a factory's is, following `const`s: `.extend()`'s fields
+   * through `readNested`, added or replacing one in its place, and
+   * `.omit()`'s or `.pick()`'s mask for its keys only.
+   *
+   * ```ts
+   * ObjectSchema.foldShapeMethod({ id: <StringSchema> }, <.extend({ id: pvl.number(), age: pvl.number() })>, readNested)
+   * // { id: <NumberSchema>, age: <NumberSchema> }
+   * ObjectSchema.foldShapeMethod({ id: <StringSchema>, age: <NumberSchema> }, <.pick({ age: true })>, readNested)
+   * // { age: <NumberSchema> }
+   * ObjectSchema.foldShapeMethod({ id: <StringSchema> }, <.omit({ ID: true })>, readNested) // throws ShapeMethodUnknownKeyException
+   * ```
+   */
+  private static foldShapeMethod(
+    fields: Record<string, Schema>,
+    shapeMethod: ShapeMethodCall,
+    readNested: ReadFactoryArgs['readNested'],
+  ): Record<string, Schema> {
+    const { call, methodName, followed } = shapeMethod;
+    const [argument] = call.getArguments();
+    if (argument === undefined) {
+      throw new UnresolvedNodeException(call);
+    }
+    if (methodName === PVL_SCHEMA_SHAPE_METHOD_NAMES_ENUM.EXTEND) {
+      // A spread defines each key, `__proto__` included, keeping a replaced one in its place.
+      return { ...fields, ...GenericAst.readObject(argument, readNested, followed) };
+    }
+    const masked = maskShape(
+      fields,
+      Object.keys(GenericAst.readObject(argument, () => true, followed)),
+      methodName,
+    );
+    if ('unknownKey' in masked) {
+      throw new ShapeMethodUnknownKeyException(call, methodName, masked.unknownKey);
+    }
+    return masked.shape;
   }
 
   /**

@@ -49,9 +49,11 @@ export const DIAGNOSTIC_CODE = {
   COMPILE_ARGUMENT_CYCLE: 'COMPILE_ARGUMENT_CYCLE',
   /** A Schema `pvl.compile(...)` reads from another file passes a Runtime Argument written there, which can't be evaluated in this one. */
   RUNTIME_ARGUMENT_IN_IMPORTED_SCHEMA: 'RUNTIME_ARGUMENT_IN_IMPORTED_SCHEMA',
+  /** An `.omit()` or `.pick()` mask in a `pvl.compile(...)` argument names a key the object's shape doesn't declare, which throws a `TypeError` when the Schema is built. */
+  SHAPE_METHOD_UNKNOWN_KEY: 'SHAPE_METHOD_UNKNOWN_KEY',
   /** Something is chained onto the result of `pvl.compile(...)`, which takes no Modifier: chain it inside the call. */
   COMPILE_RESULT_MODIFIED: 'COMPILE_RESULT_MODIFIED',
-  /** A `pvl.compile(...)` argument uses something the compiler can't compile yet, such as a union, or calls a method `@pcvl/schema` doesn't have, which ends the reading, so only the first is reported. */
+  /** A `pvl.compile(...)` argument uses something the compiler can't compile yet, such as a union, calls a method `@pcvl/schema` doesn't have, or chains a Shape Method after another call; either of the last two ends the reading, so only the first is reported. */
   UNSUPPORTED_SCHEMA: 'UNSUPPORTED_SCHEMA',
   /** The CLI was given an unknown flag, a flag value of the wrong type, or no command. */
   INVALID_ARGUMENTS: 'INVALID_ARGUMENTS',

@@ -6,6 +6,7 @@ import type {
   PvlSchemaMethodName,
   PvlSchemaModifierMethodName,
   PvlSchemaPropertyName,
+  PvlSchemaShapeMethodName,
 } from './types.js';
 
 /**
@@ -73,6 +74,9 @@ export const PVL_SCHEMA_PROPERTY_NAMES_ENUM = {
   PASSTHROUGH: 'passthrough',
   REFINE: 'refine',
   TRANSFORM: 'transform',
+  EXTEND: 'extend',
+  OMIT: 'omit',
+  PICK: 'pick',
   ELEMENT: 'element',
   SHAPE: 'shape',
   KEY: 'key',
@@ -94,6 +98,21 @@ export const PVL_SCHEMA_METHOD_NAME_ENUM = omit(
   'VALUE',
 ) satisfies {
   readonly [Name in PvlSchemaMethodName as Uppercase<Name>]: Name;
+};
+
+/**
+ * Every Shape Method, which builds a new object schema from a changed shape
+ * and is no Modifier, valued by its name on the Schema.
+ *
+ * @internal
+ */
+export const PVL_SCHEMA_SHAPE_METHOD_NAMES_ENUM = pick(
+  PVL_SCHEMA_METHOD_NAME_ENUM,
+  'EXTEND',
+  'OMIT',
+  'PICK',
+) satisfies {
+  readonly [Name in PvlSchemaShapeMethodName as Uppercase<Name>]: Name;
 };
 
 // A method whose body calls `_withPreModifier` goes in the pre-modifiers'

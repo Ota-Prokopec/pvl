@@ -2,6 +2,7 @@ import {
   PVL_OBJECT_PROPERTY_NAMES_ENUM,
   PVL_SCHEMA_METHOD_NAME_ENUM,
   PVL_SCHEMA_PRE_MODIFIER_METHOD_NAMES_ENUM,
+  PVL_SCHEMA_SHAPE_METHOD_NAMES_ENUM,
   PVL_SCHEMA_UNKNOWN_KEYS_METHOD_NAMES_ENUM,
 } from './enums.js';
 
@@ -83,4 +84,13 @@ export const PVL_SCHEMA_PRE_MODIFIER_METHOD_NAMES: ReadonlySet<string> = new Set
 // ADR-0007.
 export const PVL_SCHEMA_UNKNOWN_KEYS_METHOD_NAMES: ReadonlySet<string> = new Set(
   Object.values(PVL_SCHEMA_UNKNOWN_KEYS_METHOD_NAMES_ENUM),
+);
+
+/**
+ * The Shape Methods, which build a new object schema from a changed shape.
+ *
+ * @internal
+ */
+export const PVL_SCHEMA_SHAPE_METHOD_NAMES: ReadonlySet<string> = new Set(
+  Object.values(PVL_SCHEMA_SHAPE_METHOD_NAMES_ENUM),
 );

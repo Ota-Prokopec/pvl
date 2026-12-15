@@ -2,7 +2,13 @@ import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Modifier } from '../modifiers/modifiers.js';
 import type { Result } from '../result.js';
-import type { CheckOptions, InferInput, InferOutput, InterpretedSchemaKind } from '../types.js';
+import type {
+  CheckOptions,
+  InferInput,
+  InferOutput,
+  InterpretedSchemaKind,
+  RetypedSchema,
+} from '../types.js';
 import { assignObjectProperty, unknownKeysOfObject } from '../utils.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 import type { Schema, StandaloneMarker } from './schema.js';
@@ -192,7 +198,8 @@ export class ObjectInterpretedSchema<
   // Derived from the shape once at construction rather than per `.validate()`
   private readonly _shapeKeys: ReadonlySet<string>;
 
-  private readonly _shape: Shape;
+  /** @internal */
+  protected readonly _shape: Shape;
 
   // The Standalone Keys only, read off each field's flag once, at
   // construction, as a field is never replaced.
@@ -280,10 +287,12 @@ export class ObjectInterpretedSchema<
    * // { issues: [{ code: 'UNRECOGNIZED_KEY', path: ['prot'], ... }] }
    * ```
    */
-  strict(options?: CheckOptions): this {
+  // Retyped rather than `this`, so it never claims the Shape Methods a
+  // ShapeableInterpretedObjectSchema loses once anything else is chained.
+  strict(options?: CheckOptions): RetypedSchema<this, Input, Output> {
     return this._withKeptUnknownKeys()._withPostModifier(
       unknownKeysStrictModifier(this._shapeKeys, options),
-    );
+    ) as unknown as RetypedSchema<this, Input, Output>;
   }
 
   /**

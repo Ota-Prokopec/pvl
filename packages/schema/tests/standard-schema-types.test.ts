@@ -3,7 +3,12 @@ import type { StandardSchemaV1 } from '@standard-schema/spec';
 import type { ValueOfEnum } from '@repo/types';
 import {
   pvl,
+  type DateInterpretedSchema,
+  type ExtendedShape,
   type NumberInterpretedSchema,
+  type ObjectInterpretedSchema,
+  type ObjectShape,
+  type ShapeableInterpretedObjectSchema,
   type Schema,
   type StandaloneMarker,
   type StringInterpretedSchema,
@@ -18,6 +23,15 @@ const HTTP_STATUS = {
   OK_200: 200,
   NOT_FOUND_404: 404,
 } as const;
+
+const userShape = { id: pvl.string(), name: pvl.string(), password: pvl.string() };
+const user = pvl.object(userShape);
+
+// A helper taking an object schema it can still extend.
+const withTimestamps = <Shape extends ObjectShape>(
+  base: ShapeableInterpretedObjectSchema<Shape>,
+): ShapeableInterpretedObjectSchema<ExtendedShape<Shape, { createdAt: DateInterpretedSchema }>> =>
+  base.extend({ createdAt: pvl.date() });
 
 // Annotated, as the return-type lint requires of a named function; the
 // inline cases cover the predicates TypeScript infers.
@@ -767,5 +781,60 @@ describe('type inference', () => {
     expectTypeOf(pvl.number().coerce().min(1)).toEqualTypeOf<
       NumberInterpretedSchema<unknown, number>
     >();
+  });
+});
+
+describe('Shape Method types', () => {
+  it('infer the input and output of the derived shape, optional fields included', () => {
+    const schema = user
+      .omit({ password: true })
+      .extend({ nickname: pvl.string().optional(), age: pvl.string().transform(Number) });
+
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<{
+      id: string;
+      name: string;
+      age: string;
+      nickname?: string | undefined;
+    }>();
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<{
+      id: string;
+      name: string;
+      age: number;
+      nickname?: string | undefined;
+    }>();
+  });
+
+  it('type a field `.extend()` replaces by its new schema', () => {
+    const schema = user.extend({ id: pvl.number() });
+
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<{
+      id: number;
+      name: string;
+      password: string;
+    }>();
+  });
+
+  it('hand back an object schema that has them until anything else is chained', () => {
+    expectTypeOf(user.pick({ id: true })).toEqualTypeOf<
+      ShapeableInterpretedObjectSchema<{ id: StringInterpretedSchema }>
+    >();
+    expectTypeOf(user.strict()).toEqualTypeOf<ObjectInterpretedSchema<typeof userShape>>();
+    expectTypeOf(user.optional()).not.toHaveProperty('extend');
+  });
+
+  // A known gap (ADR-0057): `.standalone()` keeps the type it is called on,
+  // so a marked schema still fits a ShapeableInterpretedObjectSchema parameter, though
+  // its Shape Methods are gone and calling one directly is a type error.
+  it('still type a marked object schema as one that can be extended', () => {
+    expectTypeOf(user.standalone()).toExtend<ShapeableInterpretedObjectSchema<typeof userShape>>();
+  });
+
+  it('let a parameter take an object schema that can still be extended', () => {
+    const schema = withTimestamps(pvl.object({ name: pvl.string() }));
+
+    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<{
+      name: string;
+      createdAt: Date;
+    }>();
   });
 });

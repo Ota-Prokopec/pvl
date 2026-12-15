@@ -777,7 +777,7 @@ describe('runCompilation(): diagnostics', () => {
     }
   });
 
-  it('COMPILE_RESULT_MODIFIED: a Modifier chained onto the result, but not validate(), standalone(), shape, element, key or value', async () => {
+  it('COMPILE_RESULT_MODIFIED: a Modifier or a Shape Method chained onto the result, but not validate(), standalone(), shape, element, key or value', async () => {
     const schemaFilePath = 'src/schemas/compiled.ts';
     const root = await createFixture({
       'pvlconfig.json': configJson({}),
@@ -792,6 +792,7 @@ describe('runCompilation(): diagnostics', () => {
         'export const element = pvl.compile(pvl.array(pvl.string().standalone())).element;',
         'export const key = pvl.compile(pvl.map(pvl.string().standalone(), pvl.number())).key;',
         'export const value = pvl.compile(pvl.map(pvl.string(), pvl.number().standalone())).value;',
+        'export const extended = pvl.compile(pvl.object({})).extend({ name: pvl.string() });',
         '',
       ].join('\n'),
     });
@@ -800,8 +801,79 @@ describe('runCompilation(): diagnostics', () => {
 
     expectFailure(
       payload,
-      Array.from({ length: 2 }, () => ({
+      Array.from({ length: 3 }, () => ({
         code: DIAGNOSTIC_CODE.COMPILE_RESULT_MODIFIED,
+        file: path.join(root, schemaFilePath),
+      })),
+    );
+  });
+
+  it("SHAPE_METHOD_UNKNOWN_KEY: an .omit() or .pick() mask naming a key the shape doesn't declare", async () => {
+    const schemaFilePath = 'src/schemas/compiled.ts';
+    const root = await createFixture({
+      'pvlconfig.json': configJson({}),
+      [schemaFilePath]: [
+        "import { pvl } from '@pcvl/schema';",
+        '',
+        'const user = pvl.object({ id: pvl.string(), password: pvl.string() });',
+        'export const omitted = pvl.compile(user.omit({ pasword: true }));',
+        'export const picked = pvl.compile(user.extend({ name: pvl.string() }).pick({ id: true, email: true }));',
+        '',
+      ].join('\n'),
+    });
+
+    const payload = await compileProject({ cwd: root });
+
+    expectFailure(payload, [
+      { code: DIAGNOSTIC_CODE.SHAPE_METHOD_UNKNOWN_KEY, file: path.join(root, schemaFilePath) },
+      { code: DIAGNOSTIC_CODE.SHAPE_METHOD_UNKNOWN_KEY, file: path.join(root, schemaFilePath) },
+    ]);
+  });
+
+  it('UNSUPPORTED_SCHEMA: a Shape Method chained after another call, .standalone() included', async () => {
+    const schemaFilePath = 'src/schemas/compiled.ts';
+    const root = await createFixture({
+      'pvlconfig.json': configJson({}),
+      [schemaFilePath]: [
+        "import { pvl } from '@pcvl/schema';",
+        '',
+        'const base = pvl.object({ id: pvl.string() });',
+        'export const strict = pvl.compile(base.strict().extend({ name: pvl.string() }));',
+        'export const marked = pvl.compile(base.standalone().omit({ id: true }));',
+        '',
+      ].join('\n'),
+    });
+
+    const payload = await compileProject({ cwd: root });
+
+    expectFailure(payload, [
+      { code: DIAGNOSTIC_CODE.UNSUPPORTED_SCHEMA, file: path.join(root, schemaFilePath) },
+      { code: DIAGNOSTIC_CODE.UNSUPPORTED_SCHEMA, file: path.join(root, schemaFilePath) },
+    ]);
+  });
+
+  it("COMPILE_ARGUMENT_UNRESOLVABLE: a Shape Method's argument that can't be read statically", async () => {
+    const schemaFilePath = 'src/schemas/compiled.ts';
+    const root = await createFixture({
+      'pvlconfig.json': configJson({}),
+      [schemaFilePath]: [
+        "import { pvl } from '@pcvl/schema';",
+        '',
+        'const makeShape = () => ({ name: pvl.string() });',
+        'const base = pvl.object({ id: pvl.string() });',
+        'export const extended = pvl.compile(base.extend(makeShape()));',
+        'export const omitted = pvl.compile(base.omit({ ...{ id: true } }));',
+        'export const missing = pvl.compile(base.pick());',
+        '',
+      ].join('\n'),
+    });
+
+    const payload = await compileProject({ cwd: root });
+
+    expectFailure(
+      payload,
+      Array.from({ length: 3 }, () => ({
+        code: DIAGNOSTIC_CODE.COMPILE_ARGUMENT_UNRESOLVABLE,
         file: path.join(root, schemaFilePath),
       })),
     );
