@@ -77,7 +77,7 @@ Nested structures compose their paths, so a bad element inside an array inside a
 
 ### Custom messages
 
-The modifiers that report an issue of their own — the constraints (`.min()`, `.max()`, `.length()`, `.int()`), `.refine()` and `object`'s `.strict()` — take an optional trailing options object, and so do `pvl.string()`, `pvl.number()`, `pvl.boolean()`, `pvl.bigint()`, `pvl.literal(value, …)` and `pvl.enum(source, …)` for their own type check. Its `message` replaces the default message for that one check — it is the only way to customise a message, and the issue keeps its `code`.
+The modifiers that report an issue of their own — the constraints (`.min()`, `.max()`, `.length()`, `.int()`), `.refine()` and `object`'s `.strict()` — take an optional trailing options object, and so do `pvl.string()`, `pvl.number()`, `pvl.boolean()`, `pvl.bigint()`, `pvl.literal(value, …)`, `pvl.enum(source, …)`, `pvl.object(shape, …)`, `pvl.array(element, …)` and `pvl.union(members, …)` for their own type check. A composite's message never reaches its fields, elements or members, and a union still lists every member's rejection after its `INVALID_UNION` issue. Its `message` replaces the default message for that one check — it is the only way to customise a message, and the issue keeps its `code`.
 
 ```ts
 pvl.string().min(3, { message: 'must be at least 3 characters' });

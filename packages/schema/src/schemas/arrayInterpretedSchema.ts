@@ -72,8 +72,8 @@ export class ArrayInterpretedSchema<
   private readonly itemSchema: ItemSchema;
 
   /** @internal */
-  constructor(itemSchema: ItemSchema) {
-    super();
+  constructor(itemSchema: ItemSchema, options?: CheckOptions) {
+    super(options);
     this.itemSchema = itemSchema;
   }
 
@@ -209,7 +209,13 @@ export class ArrayInterpretedSchema<
   _checkType(array: unknown, path: ReadonlyArray<PropertyKey>): Result<Output> {
     if (!Array.isArray(array)) {
       return {
-        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, DEFAULT_MESSAGES.arraySchema.type)],
+        issues: [
+          new Issue(
+            ISSUE_CODE.INVALID_TYPE,
+            path,
+            this._factoryOptions?.message ?? DEFAULT_MESSAGES.arraySchema.type,
+          ),
+        ],
       };
     }
 

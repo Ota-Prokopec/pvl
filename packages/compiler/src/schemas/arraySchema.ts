@@ -20,6 +20,8 @@ export class ArraySchema extends Schema {
 
   public static override readonly emitter = ArraySchemaEmitter;
 
+  public static override readonly factoryOptionsPosition = 1;
+
   /** The Schema every element matches. */
   public readonly element: Schema;
 

@@ -54,7 +54,7 @@ Stripping, `.strict()` and `.passthrough()` each remove the other's step, found 
 
 ### Running it
 
-`_checkType` checks that the value is a plain object, reading its prototype once, then calls every field's own `_validate` with the field's key added to the path. Each field runs its whole [pipeline](./Interpreted-Pipeline.md) there: its pre-modifiers, its type check, its post-modifiers.
+`_checkType` checks that the value is a plain object, reading its prototype once, reporting `INVALID_TYPE`, `"Expected object"`, or the `{ message }` passed to `pvl.object(shape, { message })` ([ADR-0056](../adr/0056-a-factory-takes-a-trailing-message-for-its-own-check.md)), which no field's or `.strict()`'s Issue reads. Then it calls every field's own `_validate` with the field's key added to the path. Each field runs its whole [pipeline](./Interpreted-Pipeline.md) there: its pre-modifiers, its type check, its post-modifiers.
 
 ```mermaid
 flowchart TD

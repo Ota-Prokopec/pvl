@@ -29,6 +29,8 @@ export class ObjectSchema extends Schema {
 
   public static override readonly emitter = ObjectSchemaEmitter;
 
+  public static override readonly factoryOptionsPosition = 1;
+
   /** Its fields, in shape order. */
   public readonly shape: ReadonlyArray<ObjectField>;
 

@@ -16,7 +16,7 @@ import {
 // names a top-level const of the same name is shadowed by, or read `this`.
 const RUNTIME_ARGUMENTS_FILE = schemaFile(
   [
-    'export const counts = { getMax: 0, getMin: 0, getLabel: 0, getKind: 0 };',
+    'export const counts = { getMax: 0, getMin: 0, getLabel: 0, getKind: 0, getList: 0 };',
     'const getMax = (): number => { counts.getMax++; return 3; };',
     'const getMin = (): number => { counts.getMin++; return 1; };',
     "const getLabel = (): string => { counts.getLabel++; return 'translated'; };",
@@ -24,6 +24,9 @@ const RUNTIME_ARGUMENTS_FILE = schemaFile(
     'export const makeLabel = () => pvl.compile(pvl.string({ message: getLabel() }).min(2));',
     "const kind = pvl.literal('a', { message: getKind() });",
     'export const getKindSchema = () => pvl.compile(kind.optional());',
+    "const getList = (): string => { counts.getList++; return 'not a list'; };",
+    'const tags = pvl.array(pvl.string(), { message: getList() });',
+    'export const makeTags = () => pvl.compile(pvl.object({ tags }, { message: getList() }));',
     'const base = pvl.string().max(getMax());',
     'export const user = pvl.compile(base);',
     'export const getUser = () => pvl.compile(base.min(getMin()));',
@@ -55,6 +58,7 @@ type RuntimeArgumentsModule = {
   makeCapped: (max: number) => Pick<Schema<unknown>, 'validate'>;
   makeLabel: () => Pick<Schema<unknown>, 'validate'>;
   getKindSchema: () => Pick<Schema<unknown>, 'validate'>;
+  makeTags: () => Pick<Schema<unknown>, 'validate'>;
   Limits: new () => { schema: Pick<Schema<unknown>, 'validate'> };
 };
 
@@ -134,10 +138,18 @@ describe('runCompilation(): Runtime Arguments', () => {
       module.makeLabel();
       module.getKindSchema();
       module.getKindSchema();
+      module.makeTags();
+      module.makeTags();
     }
     expect(compiled.counts).toStrictEqual(interpreted.counts);
-    expect(compiled.counts).toStrictEqual({ getMax: 1, getMin: 2, getLabel: 2, getKind: 1 });
-    for (const value of ['', 'a', 'ab', 'abc', 'abcd', 'abcde', 'abcdef', 1]) {
+    expect(compiled.counts).toStrictEqual({
+      getMax: 1,
+      getMin: 2,
+      getLabel: 2,
+      getKind: 1,
+      getList: 3,
+    });
+    for (const value of ['', 'a', 'ab', 'abc', 'abcd', 'abcde', 'abcdef', 1, { tags: 1 }]) {
       for (const [interpretedSchema, compiledSchema] of [
         [interpreted.user, compiled.user],
         [interpreted.getUser(), compiled.getUser()],
@@ -148,6 +160,7 @@ describe('runCompilation(): Runtime Arguments', () => {
         [new interpreted.Limits().schema, new compiled.Limits().schema],
         [interpreted.makeLabel(), compiled.makeLabel()],
         [interpreted.getKindSchema(), compiled.getKindSchema()],
+        [interpreted.makeTags(), compiled.makeTags()],
       ] as const) {
         expect(describeResult(compiledSchema.validate(value))).toStrictEqual(
           describeResult(interpretedSchema.validate(value)),

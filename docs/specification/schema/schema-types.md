@@ -17,7 +17,7 @@ Primitives (`string`, `number`, `boolean`, `bigint`), `object`, `array` (includi
 
   There is no `.coerce()`: a source may mix string and number members, so there is no single target type.
 
-Each factory's own check reports its Default Message unless the factory is passed a trailing `{ message }` after its static arguments: `pvl.string({ message })`, `pvl.literal(value, { message })`, `pvl.enum(source, { message })` ([ADR-0056](../../adr/0056-a-factory-takes-a-trailing-message-for-its-own-check.md)). It replaces only that check's message (`INVALID_TYPE` for a primitive, `INVALID_VALUE` for a literal or an enum) and the Issue keeps its code. `pvl.object()`, `pvl.array()` and `pvl.union()` take none yet.
+Each factory's own check reports its Default Message unless the factory is passed a trailing `{ message }` after its static arguments: `pvl.string({ message })`, `pvl.literal(value, { message })`, `pvl.enum(source, { message })`, `pvl.object(shape, { message })`, `pvl.array(element, { message })`, `pvl.union(members, { message })` ([ADR-0056](../../adr/0056-a-factory-takes-a-trailing-message-for-its-own-check.md)). It replaces only that check's message (`INVALID_TYPE` for a primitive, an object or an array, `INVALID_VALUE` for a literal or an enum, `INVALID_UNION` for a union) and the Issue keeps its code. A field's, an element's and `.strict()`'s Issues keep their own messages, and a union still reports every member's rejection after its `INVALID_UNION` Issue.
 
 ## Cheap structural constraints only
 

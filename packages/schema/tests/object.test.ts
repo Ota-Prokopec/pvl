@@ -4,6 +4,28 @@ import { ObjectInterpretedSchema, pvl, type Schema, type StandaloneMarker } from
 import { assertSuccess, issueCodes } from './helpers.js';
 
 describe('pvl.object()', () => {
+  describe('{ message }', () => {
+    it("replaces the type check's message and keeps its code", () => {
+      expect(pvl.object({}, { message: 'not a form' }).validate('x').issues).toMatchObject([
+        { code: 'INVALID_TYPE', message: 'not a form' },
+      ]);
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.object({}, { message: '' }).validate('x').issues?.[0]?.message).toBe(
+        'Invalid type',
+      );
+    });
+
+    it("leaves a field's and .strict()'s messages alone", () => {
+      const schema = pvl.object({ name: pvl.string() }, { message: 'not a form' }).strict();
+      expect(schema.validate({ name: 1 }).issues?.[0]?.message).toBe('Expected string');
+      expect(schema.validate({ name: 'Ada', extra: 1 }).issues?.[0]?.message).toBe(
+        'Unrecognized key',
+      );
+    });
+  });
+
   it('accepts an object whose every field matches its schema', () => {
     const schema = pvl.object({ name: pvl.string(), age: pvl.number() });
     const result = schema.validate({ name: 'ada', age: 36 });

@@ -149,7 +149,9 @@ export const pvl = {
    * A schema validating each declared key against its own field schema.
    * Unknown keys are stripped by default — chain `.strict()` to reject them
    * or `.passthrough()` to keep them. Every field is checked, so one `Result`
-   * reports every failing field at once.
+   * reports every failing field at once. A `{ message }` after the shape
+   * replaces the message of its own `INVALID_TYPE` check only: a field's
+   * Issues and `.strict()`'s keep their own.
    *
    * @example
    * ```ts
@@ -159,15 +161,20 @@ export const pvl = {
    *
    * user.validate({ name: 'Ada', age: 36, extra: true });
    * // { value: { name: 'Ada', age: 36 } }
+   * pvl.object({ name: pvl.string() }, { message: 'not a user' }).validate('Ada'); // message: 'not a user'
    * ```
    */
-  object: <Shape extends ObjectShape>(shape: Shape): ObjectInterpretedSchema<Shape> =>
-    new ObjectInterpretedSchema(shape),
+  object: <Shape extends ObjectShape>(
+    shape: Shape,
+    options?: CheckOptions,
+  ): ObjectInterpretedSchema<Shape> => new ObjectInterpretedSchema(shape, options),
 
   /**
    * A schema validating every element against one shared item schema, with
    * optional `.min()`, `.max()` and `.length()` constraints on the array
    * itself. Every element is checked, each failure pathed with its index.
+   * A `{ message }` after the item schema replaces the message of its own
+   * `INVALID_TYPE` check only: an element's Issues keep their own.
    *
    * @example
    * ```ts
@@ -176,10 +183,13 @@ export const pvl = {
    * const tags = pvl.array(pvl.string()).min(1);
    *
    * tags.validate(['a', 2]); // { issues: [{ path: [1], code: 'INVALID_TYPE', ... }] }
+   * pvl.array(pvl.string(), { message: 'not a list' }).validate('a'); // message: 'not a list'
    * ```
    */
-  array: <Item extends Schema<unknown, unknown>>(item: Item): ArrayInterpretedSchema<Item> =>
-    new ArrayInterpretedSchema(item),
+  array: <Item extends Schema<unknown, unknown>>(
+    item: Item,
+    options?: CheckOptions,
+  ): ArrayInterpretedSchema<Item> => new ArrayInterpretedSchema(item, options),
 
   /**
    * A schema accepting one of a fixed set of values, from either an `as
@@ -207,7 +217,9 @@ export const pvl = {
   /**
    * A schema trying each member in the order given and succeeding on the
    * first that accepts the value. A total failure reports one
-   * `INVALID_UNION` issue followed by every member's own rejection.
+   * `INVALID_UNION` issue followed by every member's own rejection. A
+   * `{ message }` after the members replaces the `INVALID_UNION` Issue's
+   * message only; the members' rejections still follow it.
    *
    * @example
    * ```ts
@@ -217,12 +229,16 @@ export const pvl = {
    *
    * id.validate(7); // { value: 7 }
    * id.validate(true); // { issues: [...] } — INVALID_UNION, then each member's rejection
+   * pvl.union([pvl.string(), pvl.number()], { message: 'text or a number' }).validate(true);
+   * // { issues: [{ code: 'INVALID_UNION', message: 'text or a number' }, ...each member's rejection] }
    * ```
    */
   // `const Members` so a bare `pvl.union([...])` call site infers the
   // readonly tuple of member schemas rather than widening to their union.
-  union: <const Members extends UnionMembers>(members: Members): UnionInterpretedSchema<Members> =>
-    new UnionInterpretedSchema(members),
+  union: <const Members extends UnionMembers>(
+    members: Members,
+    options?: CheckOptions,
+  ): UnionInterpretedSchema<Members> => new UnionInterpretedSchema(members, options),
 
   /**
    * Marks a schema — any schema, primitive or composite, transformed or not —

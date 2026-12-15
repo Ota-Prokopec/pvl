@@ -193,8 +193,8 @@ export class ObjectInterpretedSchema<
   private _keepsUnknownKeys = false;
 
   /** @internal */
-  constructor(shape: Shape) {
-    super();
+  constructor(shape: Shape, options?: CheckOptions) {
+    super(options);
     const shapeKeys = new Set(Object.keys(shape));
     // Spreading a generic widens to its constraint, which is what the
     // assertion restores; the copy is per-construction, not per-`.validate()`.
@@ -327,7 +327,13 @@ export class ObjectInterpretedSchema<
         : undefined;
     if (prototype !== Object.prototype && prototype !== null) {
       return {
-        issues: [new Issue(ISSUE_CODE.INVALID_TYPE, path, DEFAULT_MESSAGES.objectSchema.type)],
+        issues: [
+          new Issue(
+            ISSUE_CODE.INVALID_TYPE,
+            path,
+            this._factoryOptions?.message ?? DEFAULT_MESSAGES.objectSchema.type,
+          ),
+        ],
       };
     }
 

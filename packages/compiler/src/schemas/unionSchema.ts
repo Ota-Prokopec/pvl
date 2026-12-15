@@ -23,6 +23,8 @@ export class UnionSchema extends Schema {
   /** `undefined`: a union can't be compiled yet, which reports UNSUPPORTED_SCHEMA. */
   public static override readonly emitter = undefined;
 
+  public static override readonly factoryOptionsPosition = 1;
+
   /** The Schemas a value may match, in the order written. */
   public readonly members: ReadonlyArray<Schema>;
 

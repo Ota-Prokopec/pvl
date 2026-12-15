@@ -276,6 +276,31 @@ const DIFFERENTIAL_CASES: Readonly<Record<string, string>> = {
     '})',
   ].join('\n'),
   rootFactoryMessage: 'pvl.literal(1n, { message: getMessage() }).coerce().optional()',
+  // An object's or array's `{ message }` replaces only its own type check's:
+  // its fields', elements' and `.strict()`'s keep theirs, at every level.
+  compositeLiteralMessages: [
+    'pvl.object({',
+    "  inner: pvl.object({ name: pvl.string({ message: 'not text' }) }, { message: 'no inner' }).strict(),",
+    "  list: pvl.array(pvl.array(pvl.number(), { message: 'no row' }), { message: 'no list' }).min(1).optional(),",
+    "  tags: pvl.array(pvl.object({ code: pvl.string() }, { message: 'no tag' })).nullable(),",
+    "}, { message: 'no form' }).strict({ message: 'unknown' })",
+  ].join('\n'),
+  compositeRuntimeArgumentMessages: [
+    'pvl.object({',
+    '  inner: pvl.object({ name: pvl.string().max(LIMIT) }, OPTIONS).strict(),',
+    '  list: pvl.array(pvl.array(pvl.number(), { message: getMessage() }), OPTIONS).optional(),',
+    '  tags: pvl.array(pvl.string(), { message: emptyMessage() }).nullable(),',
+    '}, { message: getMessage() })',
+  ].join('\n'),
+  compositeEmptyMessages:
+    "pvl.object({ list: pvl.array(pvl.boolean(), { message: '' }) }, { message: emptyMessage() })",
+  // Standalone Keys of a composite with a `{ message }` keep working (ADR-0036).
+  compositeStandaloneMessages: [
+    'pvl.object({',
+    "  inner: pvl.object({ name: pvl.string().standalone() }, { message: 'no inner' }).standalone(),",
+    '  list: pvl.array(pvl.number().standalone(), OPTIONS).standalone(),',
+    '})',
+  ].join('\n'),
 };
 
 // The file the Imported Schema case reads, outside `include`, importing `pvl`

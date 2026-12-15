@@ -2,7 +2,7 @@ import { DEFAULT_MESSAGES } from '../consts.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
-import type { InferInput, InferOutput, InterpretedSchemaKind } from '../types.js';
+import type { CheckOptions, InferInput, InferOutput, InterpretedSchemaKind } from '../types.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 import type { Schema } from './schema.js';
 
@@ -84,8 +84,8 @@ export class UnionInterpretedSchema<
   private readonly _members: Members;
 
   /** @internal */
-  constructor(members: Members) {
-    super();
+  constructor(members: Members, options?: CheckOptions) {
+    super(options);
     this._members = members;
   }
 
@@ -102,7 +102,11 @@ export class UnionInterpretedSchema<
     }
     return {
       issues: [
-        new Issue(ISSUE_CODE.INVALID_UNION, path, DEFAULT_MESSAGES.unionSchema.type),
+        new Issue(
+          ISSUE_CODE.INVALID_UNION,
+          path,
+          this._factoryOptions?.message ?? DEFAULT_MESSAGES.unionSchema.type,
+        ),
         ...rejections,
       ],
     };

@@ -198,11 +198,11 @@ describe('ArraySchema', () => {
 });
 
 describe('UnionSchema', () => {
-  it('reads its members, yet reports UNSUPPORTED_SCHEMA wrapped and nested alike', async () => {
+  it('reads its members and { message }, yet reports UNSUPPORTED_SCHEMA wrapped and nested alike', async () => {
     await expectCompileFailure(
       [
-        'export const a = pvl.compile(pvl.union([pvl.string(), pvl.number()]));',
-        'export const b = pvl.compile(pvl.object({ id: pvl.union([pvl.string()]) }));',
+        "export const a = pvl.compile(pvl.union([pvl.string(), pvl.number()], { message: 'no' }));",
+        'export const b = (message: string) => pvl.compile(pvl.object({ id: pvl.union([pvl.string()], { message }) }));',
       ].join('\n'),
       [DIAGNOSTIC_CODE.UNSUPPORTED_SCHEMA, DIAGNOSTIC_CODE.UNSUPPORTED_SCHEMA],
     );

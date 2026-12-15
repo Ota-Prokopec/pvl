@@ -4,6 +4,25 @@ import { pvl } from '../src/index.js';
 import { assertSuccess } from './helpers.js';
 
 describe('pvl.union()', () => {
+  describe('{ message }', () => {
+    it("replaces INVALID_UNION's message and still reports every member's rejection", () => {
+      const schema = pvl.union([pvl.string(), pvl.number({ message: 'not a number' })], {
+        message: 'text or a number',
+      });
+      expect(schema.validate(true).issues).toMatchObject([
+        { code: 'INVALID_UNION', message: 'text or a number' },
+        { code: 'INVALID_TYPE', message: 'Expected string' },
+        { code: 'INVALID_TYPE', message: 'not a number' },
+      ]);
+    });
+
+    it('falls back to "Invalid type" when empty', () => {
+      expect(pvl.union([pvl.string()], { message: '' }).validate(1).issues?.[0]?.message).toBe(
+        'Invalid type',
+      );
+    });
+  });
+
   it('accepts a value matching the first alternative', () => {
     const schema = pvl.union([pvl.string(), pvl.number(), pvl.boolean()]);
     const result = schema.validate('hello');
