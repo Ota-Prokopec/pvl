@@ -1,11 +1,29 @@
 // The `pvl.string()` cases of the case corpus: the type check, every
 // Constraint at its exact boundaries, every Modifier, and the wrong-values
-// checklist. Only `defaultMessageWording` spells a default message out; every
-// other row reads it from `DEFAULT_MESSAGES`.
+// checklist, plus the compiler's differential cases with a string root. Only
+// `defaultMessageWording` spells a default message out; every other row reads
+// it from `DEFAULT_MESSAGES`.
 import { DEFAULT_MESSAGES, pvl } from '@pcvl/schema';
 import fc from 'fast-check';
 import { ANY_INPUT, CYCLIC_OBJECT } from './consts.js';
 import type { Case, Row } from './types.js';
+
+// What the differential cases read: a call the compiler can't evaluate, so it
+// is emitted as a Runtime Argument, and the predicates they chain.
+const LIMIT = Number('4');
+const getMessage = (): string => 'from a call';
+const isNotUser = (value: string): boolean => value !== 'user';
+const isAhoj = (value: string): value is 'ahoj' => value === 'ahoj';
+const hoistedBase = pvl.string().max(LIMIT + 1);
+// Methods read `this`, so the case shows a predicate and a transform are called unbound.
+const unbound = {
+  isThisUndefined(this: unknown): boolean {
+    return this === undefined;
+  },
+  pairWithThis(this: unknown, value: string): [string, string] {
+    return [value, typeof this];
+  },
+};
 
 export const plain = {
   schema: pvl.compile(pvl.string()),
@@ -568,6 +586,306 @@ export const standalone = {
         issues: [
           { code: 'TOO_SMALL', message: DEFAULT_MESSAGES.stringSchema.min, path: undefined },
         ],
+      },
+    },
+  ],
+  arbitrary: ANY_INPUT,
+} satisfies Case;
+
+export const minMax = {
+  schema: pvl.compile(pvl.string().min(1).max(2)),
+  valid: ['a', 'ab'].map((input): Row => ({ input, expected: { value: input } })),
+  invalid: [
+    {
+      input: '',
+      expected: {
+        issues: [
+          { code: 'TOO_SMALL', message: DEFAULT_MESSAGES.stringSchema.min, path: undefined },
+        ],
+      },
+    },
+    {
+      input: 'abc',
+      expected: {
+        issues: [{ code: 'TOO_BIG', message: DEFAULT_MESSAGES.stringSchema.max, path: undefined }],
+      },
+    },
+  ],
+  arbitrary: ANY_INPUT,
+} satisfies Case;
+
+export const optionalWithMessage = {
+  schema: pvl.compile(pvl.string().max(2, { message: 'long' }).optional()),
+  valid: [
+    { input: undefined, expected: { value: undefined } },
+    { input: 'ab', expected: { value: 'ab' } },
+  ],
+  invalid: [
+    { input: 'abc', expected: { issues: [{ code: 'TOO_BIG', message: 'long', path: undefined }] } },
+  ],
+  arbitrary: ANY_INPUT,
+} satisfies Case;
+
+export const nullableOptionalMin = {
+  schema: pvl.compile(pvl.string().min(1).nullable().optional()),
+  valid: [
+    { input: null, expected: { value: null } },
+    { input: undefined, expected: { value: undefined } },
+  ],
+  invalid: [
+    {
+      input: '',
+      expected: {
+        issues: [
+          { code: 'TOO_SMALL', message: DEFAULT_MESSAGES.stringSchema.min, path: undefined },
+        ],
+      },
+    },
+  ],
+  arbitrary: ANY_INPUT,
+} satisfies Case;
+
+// A Constraint chained onto a Schema held in a const, with Runtime Arguments on both.
+export const hoistedRuntimeArgument = {
+  schema: pvl.compile(hoistedBase.min(LIMIT - 2)),
+  valid: ['ab', 'abcde'].map((input): Row => ({ input, expected: { value: input } })),
+  invalid: [
+    {
+      input: 'a',
+      expected: {
+        issues: [
+          { code: 'TOO_SMALL', message: DEFAULT_MESSAGES.stringSchema.min, path: undefined },
+        ],
+      },
+    },
+    {
+      input: 'abcdef',
+      expected: {
+        issues: [{ code: 'TOO_BIG', message: DEFAULT_MESSAGES.stringSchema.max, path: undefined }],
+      },
+    },
+  ],
+  arbitrary: ANY_INPUT,
+} satisfies Case;
+
+export const refinedString = {
+  schema: pvl.compile(
+    pvl
+      .string()
+      .refine((value) => value.length !== 1, { message: 'one' })
+      .max(4)
+      .refine(isNotUser)
+      .optional(),
+  ),
+  valid: [
+    { input: undefined, expected: { value: undefined } },
+    { input: 'ab', expected: { value: 'ab' } },
+  ],
+  invalid: [
+    {
+      input: 'a',
+      expected: { issues: [{ code: 'CUSTOM', message: 'one', path: undefined }] },
+    },
+    {
+      input: 'user',
+      expected: {
+        issues: [{ code: 'CUSTOM', message: DEFAULT_MESSAGES.common.refine, path: undefined }],
+      },
+    },
+    {
+      input: 'users',
+      expected: {
+        issues: [{ code: 'TOO_BIG', message: DEFAULT_MESSAGES.stringSchema.max, path: undefined }],
+      },
+    },
+  ],
+  arbitrary: fc.oneof(fc.constant('user'), ANY_INPUT),
+} satisfies Case;
+
+export const refinedTransform = {
+  schema: pvl.compile(
+    pvl
+      .string()
+      .min(1)
+      .refine(isNotUser)
+      .transform((value) => value.length),
+  ),
+  valid: [{ input: 'ada', expected: { value: 3 } }],
+  invalid: [
+    {
+      input: 'user',
+      expected: {
+        issues: [{ code: 'CUSTOM', message: DEFAULT_MESSAGES.common.refine, path: undefined }],
+      },
+    },
+  ],
+  arbitrary: fc.oneof(fc.constant('user'), ANY_INPUT),
+} satisfies Case;
+
+// A type predicate's `.refine()` narrows the Output (ADR-0051), wherever it is
+// chained and however the predicate is written.
+export const narrowedInline = {
+  schema: pvl.compile(pvl.string().refine((value) => value === 'ahoj')),
+  valid: [{ input: 'ahoj', expected: { value: 'ahoj' } }],
+  invalid: [
+    {
+      input: 'user',
+      expected: {
+        issues: [{ code: 'CUSTOM', message: DEFAULT_MESSAGES.common.refine, path: undefined }],
+      },
+    },
+  ],
+  arbitrary: fc.oneof(fc.constant('ahoj'), ANY_INPUT),
+} satisfies Case;
+
+export const narrowedByNamedPredicate = {
+  schema: pvl.compile(pvl.string().max(4).refine(isAhoj)),
+  valid: [{ input: 'ahoj', expected: { value: 'ahoj' } }],
+  invalid: [
+    {
+      input: 'ahoj!',
+      expected: {
+        issues: [
+          { code: 'TOO_BIG', message: DEFAULT_MESSAGES.stringSchema.max, path: undefined },
+          { code: 'CUSTOM', message: DEFAULT_MESSAGES.common.refine, path: undefined },
+        ],
+      },
+    },
+  ],
+  arbitrary: fc.oneof(fc.constant('ahoj'), ANY_INPUT),
+} satisfies Case;
+
+// After `.nullable()` short-circuits, `.refine()` is skipped on `null`.
+export const narrowedAfterNullable = {
+  schema: pvl.compile(
+    pvl
+      .string()
+      .nullable()
+      .refine((value) => value !== null),
+  ),
+  valid: [
+    { input: null, expected: { value: null } },
+    { input: 'a', expected: { value: 'a' } },
+  ],
+  invalid: [
+    {
+      input: undefined,
+      expected: {
+        issues: [
+          { code: 'INVALID_TYPE', message: DEFAULT_MESSAGES.stringSchema.type, path: undefined },
+        ],
+      },
+    },
+  ],
+  arbitrary: ANY_INPUT,
+} satisfies Case;
+
+export const narrowedBeforeOptional = {
+  schema: pvl.compile(pvl.string().refine(isAhoj).optional()),
+  valid: [
+    { input: undefined, expected: { value: undefined } },
+    { input: 'ahoj', expected: { value: 'ahoj' } },
+  ],
+  invalid: [
+    {
+      input: 'a',
+      expected: {
+        issues: [{ code: 'CUSTOM', message: DEFAULT_MESSAGES.common.refine, path: undefined }],
+      },
+    },
+  ],
+  arbitrary: fc.oneof(fc.constant('ahoj'), ANY_INPUT),
+} satisfies Case;
+
+export const narrowedTwice = {
+  schema: pvl.compile(
+    pvl
+      .string()
+      .refine((value) => value === 'ahoj' || value === 'user')
+      .refine((value) => value !== 'user'),
+  ),
+  valid: [{ input: 'ahoj', expected: { value: 'ahoj' } }],
+  invalid: [
+    {
+      input: 'user',
+      expected: {
+        issues: [{ code: 'CUSTOM', message: DEFAULT_MESSAGES.common.refine, path: undefined }],
+      },
+    },
+    {
+      input: 'a',
+      expected: {
+        issues: [{ code: 'CUSTOM', message: DEFAULT_MESSAGES.common.refine, path: undefined }],
+      },
+    },
+  ],
+  arbitrary: fc.oneof(fc.constantFrom('ahoj', 'user'), ANY_INPUT),
+} satisfies Case;
+
+export const narrowedBeforeTransform = {
+  schema: pvl.compile(
+    pvl
+      .string()
+      .refine(isAhoj)
+      .transform((value) => ({ value })),
+  ),
+  valid: [{ input: 'ahoj', expected: { value: { value: 'ahoj' } } }],
+  invalid: [
+    {
+      input: 'a',
+      expected: {
+        issues: [{ code: 'CUSTOM', message: DEFAULT_MESSAGES.common.refine, path: undefined }],
+      },
+    },
+  ],
+  arbitrary: fc.oneof(fc.constant('ahoj'), ANY_INPUT),
+} satisfies Case;
+
+// A `.refine()` predicate and a `.transform()` run unbound, `this` undefined.
+export const unboundFunctions = {
+  schema: pvl.compile(pvl.string().refine(unbound.isThisUndefined).transform(unbound.pairWithThis)),
+  valid: [{ input: 'a', expected: { value: ['a', 'undefined'] } }],
+  invalid: [],
+  arbitrary: ANY_INPUT,
+} satisfies Case;
+
+// A default read from a call is validated by the post-modifiers chained before it.
+export const defaultedRuntimeArgument = {
+  schema: pvl.compile(pvl.string().refine(isNotUser).max(4).default(getMessage())),
+  valid: [{ input: 'ada', expected: { value: 'ada' } }],
+  invalid: [
+    {
+      input: undefined,
+      expected: {
+        issues: [{ code: 'TOO_BIG', message: DEFAULT_MESSAGES.stringSchema.max, path: undefined }],
+      },
+    },
+  ],
+  arbitrary: ANY_INPUT,
+} satisfies Case;
+
+export const defaultedAfterBooleanRefine = {
+  schema: pvl.compile(pvl.string().refine(isNotUser).default('guest')),
+  valid: [{ input: undefined, expected: { value: 'guest' } }],
+  invalid: [
+    {
+      input: 'user',
+      expected: {
+        issues: [{ code: 'CUSTOM', message: DEFAULT_MESSAGES.common.refine, path: undefined }],
+      },
+    },
+  ],
+  arbitrary: fc.oneof(fc.constant('user'), ANY_INPUT),
+} satisfies Case;
+
+export const defaultedNarrowed = {
+  schema: pvl.compile(pvl.string().refine(isAhoj).default('ahoj')),
+  valid: [{ input: undefined, expected: { value: 'ahoj' } }],
+  invalid: [
+    {
+      input: 'a',
+      expected: {
+        issues: [{ code: 'CUSTOM', message: DEFAULT_MESSAGES.common.refine, path: undefined }],
       },
     },
   ],
