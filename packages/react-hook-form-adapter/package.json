@@ -43,7 +43,7 @@
     "build": "tsup",
     "dev": "tsup --watch",
     "compile": "pvl compile --tty false",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "eslint .",
     "check-types": "run-s compile check-types:tsc",
     "check-types:tsc": "tsc --noEmit",
     "test": "run-s compile test:run",

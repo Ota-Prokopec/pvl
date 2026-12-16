@@ -3,6 +3,9 @@
 /** The files the preset lints as TypeScript. */
 export const TS_FILES = ['**/*.{ts,tsx,mts,cts}'];
 
+/** Unit and type tests and the testing helpers folders, which keep their case tables beside the cases that read them. */
+export const TEST_FILES = ['**/*.test.{ts,tsx}', '**/*.test-d.ts', '**/testing/**'];
+
 /** Selectors for the conventions that core `no-restricted-syntax` can check; each message is the instruction to follow. An entry adding its own spreads these in, as a rule's options in a later config replace them. */
 export const RESTRICTED_SYNTAX = [
   {

@@ -37,4 +37,4 @@ Read [`configuration-and-cli.md`](../../docs/specification/compiler/configuratio
 
 ## Tests
 
-Read [`testing.md`](../../docs/specification/compiler/testing.md) before you write, change or review a test. It builds on the root [`TESTS.md`](../../TESTS.md) and defines the compiler's two seams, `runCompilation()` and the CLI.
+Read [`testing.md`](../../docs/specification/compiler/testing.md) before you write, change or review a test. It builds on the root [`TESTS.md`](../../TESTS.md) and defines the unit level beside the source and the two integration seams, `runCompilation()` and the CLI.
