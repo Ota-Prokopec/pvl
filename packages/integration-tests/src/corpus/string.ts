@@ -15,6 +15,10 @@ const getMessage = (): string => 'from a call';
 const isNotUser = (value: string): boolean => value !== 'user';
 const isAhoj = (value: string): value is 'ahoj' => value === 'ahoj';
 const hoistedBase = pvl.string().max(LIMIT + 1);
+const SHORTEST = 2 as const;
+// A Runtime Argument in the second declarator, which the compiler hoists by splitting it off.
+const FIRST = 'a' as const,
+  declaratorBase = pvl.string().max(LIMIT + 2);
 // Methods read `this`, so the case shows a predicate and a transform are called unbound.
 const unbound = {
   isThisUndefined(this: unknown): boolean {
@@ -660,6 +664,26 @@ export const hoistedRuntimeArgument = {
     },
     {
       input: 'abcdef',
+      expected: {
+        issues: [{ code: 'TOO_BIG', message: DEFAULT_MESSAGES.stringSchema.max, path: undefined }],
+      },
+    },
+  ],
+  arbitrary: ANY_INPUT,
+} satisfies Case;
+
+// A Schema held in the second declarator of a const, and a literal written in
+// place, copied in whatever its type names.
+export const hoistedDeclarator = {
+  schema: pvl.compile(declaratorBase.min(2 as typeof SHORTEST, { message: FIRST })),
+  valid: ['a'.repeat(SHORTEST), 'abcdef'].map((input): Row => ({
+    input,
+    expected: { value: input },
+  })),
+  invalid: [
+    { input: 'a', expected: { issues: [{ code: 'TOO_SMALL', message: FIRST, path: undefined }] } },
+    {
+      input: 'abcdefg',
       expected: {
         issues: [{ code: 'TOO_BIG', message: DEFAULT_MESSAGES.stringSchema.max, path: undefined }],
       },
