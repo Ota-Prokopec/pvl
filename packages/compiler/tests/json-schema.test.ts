@@ -1,21 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import configJsonSchema from '../src/config/json-schema.json' with { type: 'json' };
-import { defaultConfig } from '../src/config/defaultConfig.js';
-import type { PvlConfigFilePayload } from '../src/index.js';
-
-// Every key `configSchema` declares, which `satisfies` keeps in step with it:
-// adding or removing a key there fails type-checking here.
-const CONFIG_KEYS = {
-  $schema: true,
-  include: true,
-  rootDir: true,
-  destination: true,
-  tsconfig: true,
-  emit: true,
-  tty: true,
-  strict: true,
-  json: true,
-} as const satisfies Record<keyof PvlConfigFilePayload, true>;
 
 describe('json-schema.json', () => {
   it('describes every pvlconfig.json setting, with its default', () => {
@@ -78,31 +62,5 @@ describe('json-schema.json', () => {
         "type": "object",
       }
     `);
-  });
-
-  // The file is written by hand, so these catch it drifting from `configSchema`.
-  it('has the same keys as configSchema', () => {
-    expect(Object.keys(configJsonSchema.properties).sort()).toEqual(
-      Object.keys(CONFIG_KEYS).sort(),
-    );
-  });
-
-  it('has the defaults the compiler runs with', () => {
-    const { include, rootDir, emit, tty, strict, json } = configJsonSchema.properties;
-    expect([
-      include.default,
-      rootDir.default,
-      emit.default,
-      tty.default,
-      strict.default,
-      json.default,
-    ]).toEqual([
-      defaultConfig.include,
-      defaultConfig.rootDir,
-      defaultConfig.emit,
-      defaultConfig.tty,
-      defaultConfig.strict,
-      defaultConfig.json,
-    ]);
   });
 });

@@ -1,12 +1,10 @@
-// `CHECK_OPTIONS_TYPE_STRING`, the type a Compiled Schema's constructor
-// declares a check's options with, is `@pcvl/schema`'s `CheckOptions` spelled
-// by hand, so it is parsed and type-checked here against that type, which
-// fails on any drift: a field added, removed or retyped, or a typo.
+// `CHECK_OPTIONS_TYPE_STRING` is `@pcvl/schema`'s `CheckOptions` spelled by
+// hand, so it is parsed and type-checked here against that type, which fails
+// on any drift: a field added, removed or retyped, or a typo.
 import * as path from 'node:path';
 import { Project, ts } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
-import { CHECK_OPTIONS_TYPE_STRING } from '../src/emitters/consts/checkOptions.js';
-import { createFixture } from './helpers.js';
+import { CHECK_OPTIONS_TYPE_STRING } from './checkOptions.js';
 
 // Exact equality: mutual assignability would miss an added optional key, and
 // the mapped type flattens an intersection, which the check would otherwise
@@ -19,8 +17,7 @@ const TYPE_CHECK_FILE = [
 ].join('\n');
 
 describe('CHECK_OPTIONS_TYPE_STRING', () => {
-  it('spells `CheckOptions | undefined` exactly', async () => {
-    const root = await createFixture({});
+  it('spells `CheckOptions | undefined` exactly', () => {
     const project = new Project({
       compilerOptions: {
         strict: true,
@@ -30,7 +27,11 @@ describe('CHECK_OPTIONS_TYPE_STRING', () => {
         target: ts.ScriptTarget.ES2022,
       },
     });
-    project.createSourceFile(path.join(root, 'checkOptions.ts'), TYPE_CHECK_FILE);
+    // Never saved: placed here only so `@pcvl/schema` resolves from this package's `node_modules`.
+    project.createSourceFile(
+      path.join(import.meta.dirname, 'checkOptionsTypeCheck.ts'),
+      TYPE_CHECK_FILE,
+    );
 
     expect(
       project
@@ -40,4 +41,6 @@ describe('CHECK_OPTIONS_TYPE_STRING', () => {
         ),
     ).toEqual([]);
   });
+
+  // N/A: the wrong-values checklist, because it is a constant, not a function: the one case checks its value.
 });

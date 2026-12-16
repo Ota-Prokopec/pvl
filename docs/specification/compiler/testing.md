@@ -8,11 +8,9 @@ Vitest, with [`fast-check`](https://fast-check.dev) for the differential test. T
 
 A `<name>.test.ts` beside each source file with runtime logic tests every function in it: an AST helper, a Frame helper, an Emitter's methods, a scanner or config step, `private` ones through bracket access. A test that needs source code to read builds it in memory, with the builders in `src/testing/`. Three checks have no integration seam, so they are unit tests beside what they check:
 
-- **The shipped JSON Schema's drift.** `src/config/json-schema.json` is written by hand, so a test beside the config module checks its keys against `pvlConfigFilePayloadSchema` and its defaults against `src/config/defaultConfig.ts`.
-- **`CHECK_OPTIONS_TYPE_STRING`** (`src/emitters/consts/checkOptions.ts`) is `@pcvl/schema`'s `CheckOptions` spelled by hand. No seam can show two types are exactly equal, as a typed options variable passed to a Compiled Schema still type-checks once `CheckOptions` gains an optional key, so a test beside the constant parses the string and type-checks it against `CheckOptions` for exact equality.
-- **`INTERNAL_ERROR`.** No fixture makes the compiler crash, so a CLI unit test mocks the compilation run to throw once it has entered the compiling phase.
-
-Until they move there, all three sit in `packages/compiler/tests/` (`json-schema.test.ts`, `check-options-type.test.ts` and `cli.test.ts`), importing the internal modules.
+- **The shipped JSON Schema's drift.** `src/config/json-schema.json` is written by hand, so `src/config/configValidationSchemas.test.ts` checks its keys against `pvlConfigFilePayloadSchema` and its defaults against `src/config/defaultConfig.ts`.
+- **`CHECK_OPTIONS_TYPE_STRING`** (`src/emitters/consts/checkOptions.ts`) is `@pcvl/schema`'s `CheckOptions` spelled by hand. No seam can show two types are exactly equal, as a typed options variable passed to a Compiled Schema still type-checks once `CheckOptions` gains an optional key, so `checkOptions.test.ts` beside the constant parses the string and type-checks it against `CheckOptions` for exact equality.
+- **`INTERNAL_ERROR`.** No fixture makes the compiler crash, so `src/cli/runCompile.test.ts` mocks the compilation run to throw once it has entered the compiling phase.
 
 ## Integration level
 
@@ -35,6 +33,6 @@ The shipped JSON Schema for `pvlconfig.json` is pinned by an inline snapshot of 
 
 ### Required cases
 
-- **Every diagnostic code has a test at each seam that can raise it** (`INVALID_ARGUMENTS` and `INTERNAL_ERROR` only exist at the CLI, and `INTERNAL_ERROR` has no `ERROR_CASES` row): at seam 1 its code, severity and `file`; at seam 2 its exit code (`1` for an error, `0` for a warning) and that nothing was written. A new code adds a row to `ERROR_CASES` in `tests/cli.test.ts` and a case in `tests/compile-diagnostics.test.ts`.
+- **Every diagnostic code has a test at each seam that can raise it** (`INVALID_ARGUMENTS` and `INTERNAL_ERROR` only exist at the CLI; `INTERNAL_ERROR` has no `ERROR_CASES` row, as its case is the unit test in `src/cli/runCompile.test.ts`): at seam 1 its code, severity and `file`; at seam 2 its exit code (`1` for an error, `0` for a warning) and that nothing was written. A new code adds a row to `ERROR_CASES` in `tests/cli.test.ts` and a case in `tests/compile-diagnostics.test.ts`.
 - **Every warning is also run with `strict`**, which must turn it into an error that writes nothing.
 - **Relative paths** are checked from both the config's directory and an ancestor (`--config apps/web/pvlconfig.json`), which must produce identical output.

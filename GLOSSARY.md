@@ -77,7 +77,7 @@ An extra, user-supplied predicate attached to a Schema that a value must satisfy
 _Avoid_: Custom validator, constraint.
 
 **Check Options**:
-The options a check takes as its last argument, a check being any step that reports an Issue of its own: a Pvl Factory's own check, a Constraint, a Refinement or `object`'s `.strict()` ([ADR-0060](./docs/adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)). Today they hold only `message`, which replaces the check's default message, so they are the Issue's editable part (`IssueEditableProps`), but they are named after the check that takes them, not after the Issue. In code, `CheckOptions` (`packages/schema/src/types.ts`). A Compiled Schema's constructor types Check Options passed as a Runtime Argument with `CHECK_OPTIONS_TYPE_STRING` (`src/emitters/consts/checkOptions.ts`), which `tests/check-options-type.test.ts` type-checks against `CheckOptions`.
+The options a check takes as its last argument, a check being any step that reports an Issue of its own: a Pvl Factory's own check, a Constraint, a Refinement or `object`'s `.strict()` ([ADR-0060](./docs/adr/0060-a-factory-takes-a-trailing-message-for-its-own-check.md)). Today they hold only `message`, which replaces the check's default message, so they are the Issue's editable part (`IssueEditableProps`), but they are named after the check that takes them, not after the Issue. In code, `CheckOptions` (`packages/schema/src/types.ts`). A Compiled Schema's constructor types Check Options passed as a Runtime Argument with `CHECK_OPTIONS_TYPE_STRING` (`src/emitters/consts/checkOptions.ts`), which `checkOptions.test.ts` beside it type-checks against `CheckOptions`.
 _Avoid_: Issue options, Modifier options.
 
 **Coercion**:
