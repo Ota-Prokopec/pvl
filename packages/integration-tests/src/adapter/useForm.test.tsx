@@ -11,9 +11,9 @@ import type { InferOutput } from '@pcvl/schema';
 import type { ReactElement } from 'react';
 import { useForm } from 'react-hook-form';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import * as compiledForms from '../.pvl/schemas/forms.js';
-import { pvlResolver } from '../src/index.js';
-import * as interpretedForms from './schemas/forms.js';
+import * as compiledForms from '../../.pvl/adapter/forms.js';
+import { pvlResolver } from '@pcvl/react-hook-form-adapter';
+import * as interpretedForms from './forms.js';
 
 type Profile = InferOutput<typeof interpretedForms.profile>;
 

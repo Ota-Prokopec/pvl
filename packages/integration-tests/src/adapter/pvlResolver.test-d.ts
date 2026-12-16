@@ -6,9 +6,9 @@
 import { describe, expectTypeOf, it } from 'vitest';
 import type { InferInput, InferOutput } from '@pcvl/schema';
 import { useForm, type UseFormReturn } from 'react-hook-form';
-import * as compiledForms from '../.pvl/schemas/forms.js';
-import { pvlResolver } from '../src/index.js';
-import * as interpretedForms from './schemas/forms.js';
+import * as compiledForms from '../../.pvl/adapter/forms.js';
+import { pvlResolver } from '@pcvl/react-hook-form-adapter';
+import * as interpretedForms from './forms.js';
 
 // A form typed by hand from the Schema: field values `Input`, submitted data `Output`.
 type SignupForm = UseFormReturn<

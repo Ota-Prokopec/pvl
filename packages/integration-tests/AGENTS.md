@@ -1,12 +1,13 @@
 # `@repo/integration-tests`
 
-The integration tests of the built `@pcvl/schema` and `@pcvl/compiler`, as users get them, over one shared **case corpus** ([`GLOSSARY.md`](../../GLOSSARY.md#testing)). Read [`TESTS.md`](../../TESTS.md) first.
+The integration tests of the built `@pcvl/schema`, `@pcvl/compiler` and `@pcvl/react-hook-form-adapter`, as users get them, over one shared **case corpus** ([`GLOSSARY.md`](../../GLOSSARY.md#testing)). Read [`TESTS.md`](../../TESTS.md) first.
 
 ## Technology
 
 - Vitest, with typecheck mode on: `*.test.ts` files run as tests and `*.test-d.ts` files through `tsc`, in the same `vitest run`.
 - fast-check for each case's arbitrary.
-- `@pcvl/schema` and `@pcvl/compiler` are imported through their package exports, so a broken build or export map fails a test. Turborepo builds them before `test` and `check-types`.
+- `@pcvl/schema`, `@pcvl/compiler` and `@pcvl/react-hook-form-adapter` are imported through their package exports, so a broken build or export map fails a test. Turborepo builds them before `test` and `check-types`.
+- React, React Hook Form and Testing Library for the adapter suite; a `*.test.tsx` that renders a component runs in happy-dom through its own `@vitest-environment` docblock.
 
 ## The case corpus
 
@@ -24,12 +25,13 @@ The integration tests of the built `@pcvl/schema` and `@pcvl/compiler`, as users
 
 ## The pre-test compile
 
-`pnpm test` and `pnpm check-types` first run `pvl compile` (`pvlconfig.json`), which mirrors `src/corpus/` into the git-ignored `.pvl/corpus/`, each `pvl.compile(...)` replaced by its Compiled Schema. A suite imports a case module from `src/corpus/` and its mirror from `.pvl/corpus/`.
+`pnpm test` and `pnpm check-types` first run `pvl compile` (`pvlconfig.json`), which mirrors `src/corpus/` into the git-ignored `.pvl/corpus/`, and the adapter suite's `src/adapter/forms.ts` into `.pvl/adapter/forms.ts`, each `pvl.compile(...)` replaced by its Compiled Schema. A suite imports a case module from `src/corpus/` and its mirror from `.pvl/corpus/`.
 
 ## The suites
 
 - **schema** (`src/schema/`): every row of every case on the Interpreted Schema must deep-strict-equal its expected Result.
 - **comparison** (`src/comparison/`): every compiled case's rows and arbitrary run on both paths. The Compiled Schema's outcome must deep-strict-equal the Interpreted Schema's (value with its prototype, `-0` apart from `0`, key order, Issues in order), a throw included, and each row's expected Result. `corpus.test-d.ts` checks that each Compiled Schema infers the Interpreted Schema's Input and Output.
+- **adapter** (`src/adapter/`): `pvlResolver(schema)` called as React Hook Form calls it, with the values, the context and the resolver options (`pvlResolver.test.ts`); how `useForm` is typed (`pvlResolver.test-d.ts`); and a real `useForm` form rendered and submitted with Testing Library (`useForm.test.tsx`). Its forms live in `forms.ts`, not the corpus: every case runs against the Interpreted Schema and its Compiled Schema, which must give identical results, and asserts custom messages, never a default message's wording.
 
 `src/testing/` holds the helpers the suites share. Issues are compared as plain `{ code, message, path }`, since an interpreted Issue is an `Issue` instance and a compiled one an object literal.
 

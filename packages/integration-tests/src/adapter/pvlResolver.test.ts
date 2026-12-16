@@ -3,9 +3,9 @@
 // Interpreted Schema and its Compiled Schema, which must resolve alike.
 import { describe, expect, it, vi } from 'vitest';
 import type { FieldValues, Resolver, ResolverOptions, ResolverResult } from 'react-hook-form';
-import * as compiledForms from '../.pvl/schemas/forms.js';
-import { pvlResolver } from '../src/index.js';
-import * as interpretedForms from './schemas/forms.js';
+import * as compiledForms from '../../.pvl/adapter/forms.js';
+import { pvlResolver } from '@pcvl/react-hook-form-adapter';
+import * as interpretedForms from './forms.js';
 
 /**
  * What `resolver` returns for `values`, called as React Hook Form calls it:

@@ -1,4 +1,0 @@
-{
-  "include": ["tests/schemas/**/*.ts"],
-  "rootDir": "tests"
-}

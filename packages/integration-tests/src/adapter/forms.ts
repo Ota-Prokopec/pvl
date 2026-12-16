@@ -1,5 +1,5 @@
-// The forms the resolver tests validate. `pvl compile` mirrors this file
-// into `.pvl/schemas/forms.ts` with each Schema compiled, so every case runs
+// The forms the adapter suite validates. `pvl compile` mirrors this file
+// into `.pvl/adapter/forms.ts` with each Schema compiled, so every case runs
 // against the Interpreted Schema imported from here and its Compiled Schema
 // imported from there. Every check carries a custom message, so no test
 // depends on the default wording.
