@@ -8,5 +8,6 @@ export * from './standardSchema.js';
 export * from './result.js';
 export * from './schemas/index.js';
 export * from './types.js';
+// typeUtils.ts is deliberately omitted: its `ValueOfEnum` is internal-only.
 // utils.ts is deliberately omitted: its helpers are internal-only.
 export * from './pvl.js';

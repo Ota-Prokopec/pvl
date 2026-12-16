@@ -1,7 +1,6 @@
-// The repo's shared type utilities, kept in this one file with no barrel:
-// tsup's declaration bundler (`dts.resolve`) inlines it into `@pcvl/*`'s
-// declarations, but can't follow a `.js`-suffixed relative re-export to its
-// `.ts` source (ADR-0048).
+// The repo's shared type utilities for the private entries. The published
+// `@pcvl/*` packages keep their own copies, so their declarations import no
+// private package (ADR-0062).
 
 // Any function, as a parameter type accepting one: its parameters are
 // `never[]`, which every function's parameters accept, where `any[]` would

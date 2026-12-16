@@ -2,6 +2,8 @@
 
 **`@pcvl/schema` and `@pcvl/compiler` build their declarations with tsup 9's `dts`, in the same `tsup` run as the JavaScript, and `dts.resolve: ['@repo/types']` inlines the private `@repo/types` into them. `@repo/types` is a devDependency of both, so neither the tarball's manifest nor its declarations name it ([#197](https://github.com/Ota-Prokopec/pvl/issues/197)).**
 
+> Superseded in part by [ADR-0062](./0062-the-whole-package-ships-and-tsc-emits-the-esm-declarations-with-maps.md): `tsc` emits the ESM declarations per file with declaration maps, and the published packages declare their own `ValueOfEnum` instead of inlining `@repo/types`. The JavaScript and the CJS `.d.cts` stay with tsup.
+
 - The separate `tsc --project tsconfig.build.json` step emitted per-file declarations that imported `@repo/types`, which isn't published, so a consumer's type-check failed on every import of either package.
 - tsup 8.5.1's declaration build failed under TypeScript 6 on the `baseUrl` it injects. tsup 9 builds them, so the step was moved into tsup, and `tsconfig.build.json` and the `build:types` script are gone.
 - tsup's declaration resolver reads only a package's `types` (or `typings`) field and can't follow a `.js`-suffixed relative re-export to its `.ts` source. So `@repo/types` declares `"types": "./src/types.ts"` and keeps its types in one file, `src/types.ts`, with no barrel. Without either, the import stays in the output, which is why an earlier spike with `noExternal` and `dts.resolve` alone still emitted it.

@@ -31,7 +31,7 @@ scripts/
 ## Dependencies
 
 - `@pcvl/compiler` depends on `@pcvl/schema`, never the other way round. `@pcvl/react-hook-form-adapter` takes `@pcvl/schema` as a peer, and `@pcvl/compiler` as a devDependency to compile its test Schemas. Those three publish to npm; everything else is private.
-- A published package takes a private `@repo/*` package as a devDependency only, and its build inlines it ([`private-packages.md`](./docs/specification/private-packages.md)). `@pcvl/schema` and `@pcvl/compiler` take `@repo/types` that way, inlined into the declarations they publish ([ADR-0048](./docs/adr/0048-tsup-bundles-the-declarations-and-inlines-the-private-repo-types.md)), and `@pcvl/compiler` takes `@repo/utils`, bundled into its code.
+- A published package takes a private `@repo/*` package as a devDependency only, and its build inlines it ([`private-packages.md`](./docs/specification/private-packages.md)). `@pcvl/compiler` takes `@repo/utils` that way, bundled into its code. No published package takes `@repo/types`: each declares its own `ValueOfEnum`, so its declarations import no private package ([ADR-0062](./docs/adr/0062-the-whole-package-ships-and-tsc-emits-the-esm-declarations-with-maps.md)).
 - Both scripts read worktrees through `@repo/git-worktrees`, and `claude` takes the branch-name pattern from `@repo/conventions`. Nothing depends on the scripts or the apps, and `thesis-web` depends on no workspace package.
 - `@repo/eslint-config` and `@repo/typescript-config` are real, adopted dependencies, not create-turbo leftovers: every entry takes them as `workspace:*` devDependencies. `@repo/eslint-config` wires in `@repo/conventions`.
 

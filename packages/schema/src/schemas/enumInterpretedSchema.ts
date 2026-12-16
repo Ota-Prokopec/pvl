@@ -1,5 +1,5 @@
 import { DEFAULT_MESSAGES } from '../consts.js';
-import type { ValueOfEnum } from '@repo/types';
+import type { ValueOfEnum } from '../typeUtils.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';

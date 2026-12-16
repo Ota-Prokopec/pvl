@@ -4,7 +4,7 @@ A React Hook Form resolver for `@pcvl/schema`: `pvlResolver(schema)` validates a
 
 ## Technology
 
-- TypeScript, ESM source, built with tsup to ESM and CJS like `@pcvl/schema` ([ADR-0004](../../docs/adr/0004-dual-esm-cjs-publish-via-tsup.md)). Published to npm with the other `@pcvl` packages ([`releasing.md`](../../docs/agents/releasing.md)).
+- TypeScript, ESM source, built with tsup to ESM and CJS like `@pcvl/schema` ([ADR-0004](../../docs/adr/0004-dual-esm-cjs-publish-via-tsup.md)), with `tsc`'s per-file ESM declarations and the whole package directory shipped ([ADR-0062](../../docs/adr/0062-the-whole-package-ships-and-tsc-emits-the-esm-declarations-with-maps.md)). Published to npm with the other `@pcvl` packages ([`releasing.md`](../../docs/agents/releasing.md)).
 - Peers: `react-hook-form` `^7.55.0` and `@pcvl/schema`. Dependency: `@hookform/resolvers` `^5`, for its `toNestErrors` and `validateFieldsNatively` helpers only; the resolver itself is this package's own.
 
 ## Rules

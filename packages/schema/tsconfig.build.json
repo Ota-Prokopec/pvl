@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  // The per-file ESM declarations, with declaration maps into the shipped
+  // `src`, that `exports["."].import.types` points at (ADR-0062).
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist/types",
+    "emitDeclarationOnly": true
+  },
+  "include": ["src"]
+}

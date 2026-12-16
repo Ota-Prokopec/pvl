@@ -1,5 +1,5 @@
 // What a module specifier written in a scanned module reaches, as the mirror sees it.
-import type { ValueOfEnum } from '@repo/types';
+import type { ValueOfEnum } from '../types.js';
 
 /** What a module specifier written in a scanned module reaches, as the mirror sees it. */
 export const SPECIFIER_TARGET_KIND = {

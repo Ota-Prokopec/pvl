@@ -1,4 +1,4 @@
-import type { ValueOfEnum } from '@repo/types';
+import type { ValueOfEnum } from './typeUtils.js';
 import { omit, pick } from 'lodash-es';
 import type {
   PvlObjectPropertyName,

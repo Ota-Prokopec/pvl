@@ -1,6 +1,6 @@
 // The tags that describe how a Modifier departs from the default reading of
 // its result. Internal-only, like the rest of this directory.
-import type { ValueOfEnum } from '@repo/types';
+import type { ValueOfEnum } from '../typeUtils.js';
 
 // How a Modifier departs from the default reading of its `fn` result (`null`
 // continue, `{ issues }` collect and continue, `{ value }` replace and

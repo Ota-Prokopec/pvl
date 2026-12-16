@@ -193,6 +193,7 @@ typescriptTester.run('barrel-exports-only', barrelExportsOnly, {
 const typesRoot = createFixture({
   'packages/types/package.json': '{ "name": "@repo/types" }',
   'packages/other/package.json': '{ "name": "@repo/other" }',
+  'packages/published/package.json': '{ "name": "@pcvl/published" }',
 });
 
 typescriptTester.run('no-inline-enum-value', noInlineEnumValue, {
@@ -201,6 +202,10 @@ typescriptTester.run('no-inline-enum-value', noInlineEnumValue, {
     {
       code: 'export type ValueOfEnum<T> = T[keyof T];',
       filename: path.join(typesRoot, 'packages/types/src/types.ts'),
+    },
+    {
+      code: 'export type ValueOfEnum<T> = T[keyof T];',
+      filename: path.join(typesRoot, 'packages/published/src/typeUtils.ts'),
     },
   ],
   invalid: [

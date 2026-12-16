@@ -1,7 +1,7 @@
 // The package's standalone types: the inference helpers and the type plumbing
 // behind the Modifiers (`InterpretedSchemaKind`, `RetypedSchema`, `PreModifiersResult`).
 // It is in the barrel, so that plumbing is tagged `@internal`.
-import type { ValueOfEnum } from '@repo/types';
+import type { ValueOfEnum } from './typeUtils.js';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 import type { Issue, IssueEditableProps } from './issue/issue.js';
 import type { ChainableInterpretedSchema } from './schemas/chainableInterpretedSchema.js';
