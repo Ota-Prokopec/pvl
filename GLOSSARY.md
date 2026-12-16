@@ -167,6 +167,12 @@ _Avoid_: Compiler error (a warning is a Diagnostic too).
 The React Hook Form resolver `@pcvl/react-hook-form-adapter` exports, `pvlResolver(schema, options?)`: it validates a form synchronously with a Schema, Interpreted or Compiled, and maps each Issue onto a field error, its `IssueCode` as the error's `type` and an Issue about no single field onto `errors.root` ([ADR-0059](./docs/adr/0059-the-react-hook-form-adapter-has-its-own-synchronous-resolver-mapping-each-issue-to-a-field-error.md)).
 _Avoid_: Standard Schema resolver (`@hookform/resolvers`' generic one, which is asynchronous and drops the `code`), validator, adapter (for the resolver itself).
 
+### Testing
+
+**Case Corpus**:
+The Schemas the integration tests in `@repo/integration-tests` describe once each, one case module per schema type (`src/corpus/`). A case is one exported object holding a Schema, its valid rows and its invalid rows, each row an input with the whole Result it must give, and an optional fast-check arbitrary. The schema suite runs every row on the Interpreted Schema; `pvl compile` mirrors the corpus, and the comparison suite runs the rows and the arbitrary on each Compiled Schema too, which must give what its Interpreted Schema gives. A case the compiler can't compile yet is written without `pvl.compile` and marked `compiled: false` with a reason ([ADR-0062](./docs/adr/0062-unit-tests-sit-next-to-their-source-and-test-every-function.md), [`packages/integration-tests/AGENTS.md`](./packages/integration-tests/AGENTS.md)).
+_Avoid_: Fixtures, test cases (for the corpus as a whole), differential cases.
+
 ### Imports
 
 The three parts of an import the compiler reads, named after the fields of an ECMAScript [ImportEntry Record](https://tc39.es/ecma262/#importentry-record) (`[[ModuleRequest]]`, `[[ImportName]]`, `[[LocalName]]`). In `import { pvl as p } from '@pcvl/schema';`, `'@pcvl/schema'` is the Module Specifier, `pvl` the Import Name and `p` the Local Name.
