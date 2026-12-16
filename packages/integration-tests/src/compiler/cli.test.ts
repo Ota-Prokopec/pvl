@@ -1,15 +1,16 @@
+// The `pvl` CLI as users run it: the published bin in a child process, argv to
+// settings and their precedence, exit codes, the three output modes and `--strict`.
+import * as childProcess from 'node:child_process';
 import * as path from 'node:path';
-import * as stream from 'node:stream';
+import * as url from 'node:url';
 import * as util from 'node:util';
 import { describe, expect, it, vi } from 'vitest';
-import { runCli } from '../src/cli/runCli.js';
 import {
   DIAGNOSTIC_CODE,
   SEVERITY,
   type CompilationOutput,
   type DiagnosticCode,
-} from '../src/index.js';
-import { DEFAULT_FIXTURE_TSCONFIG, SCHEMA_FILE, UNRESOLVABLE_SCHEMA_FILE } from './consts.js';
+} from '@pcvl/compiler';
 import {
   configJson,
   createFixture,
@@ -18,7 +19,15 @@ import {
   listFixtureFiles,
   readFixtureFile,
   schemaFile,
-} from './helpers.js';
+} from '../testing/fixture.js';
+import {
+  DEFAULT_FIXTURE_TSCONFIG,
+  SCHEMA_FILE,
+  UNRESOLVABLE_SCHEMA_FILE,
+} from '../testing/consts.js';
+
+// The file `@pcvl/compiler`'s `bin` names, beside the `dist/` its entry resolves into.
+const PVL_BIN = url.fileURLToPath(new URL('../bin/pvl.js', import.meta.resolve('@pcvl/compiler')));
 
 type CliRun = {
   exitCode: number;
@@ -26,24 +35,24 @@ type CliRun = {
   stderr: string;
 };
 
-/** A Writable that keeps every byte written to it, as `text()`. */
-const collectingStream = (): { stream: stream.Writable; text: () => string } => {
-  let text = '';
-  const writable = new stream.Writable({
-    write: (chunk, _encoding, callback): void => {
-      text += String(chunk);
-      callback();
-    },
+// Inherits `process.env`, so a test's `vi.stubEnv` reaches the CLI.
+const run = (cwd: string, argv: ReadonlyArray<string>): Promise<CliRun> =>
+  new Promise((resolve, reject) => {
+    childProcess.execFile(
+      process.execPath,
+      [PVL_BIN, ...argv],
+      { cwd },
+      (error, stdout, stderr) => {
+        const exitCode = error === null ? 0 : error.code;
+        // A non-zero exit carries its exit code; any other failure means the CLI never ran.
+        if (typeof exitCode !== 'number') {
+          reject(error);
+          return;
+        }
+        resolve({ exitCode, stdout, stderr });
+      },
+    );
   });
-  return { stream: writable, text: () => text };
-};
-
-const run = async (cwd: string, argv: ReadonlyArray<string>): Promise<CliRun> => {
-  const stdout = collectingStream();
-  const stderr = collectingStream();
-  const exitCode = await runCli(argv, { cwd, stdout: stdout.stream, stderr: stderr.stream });
-  return { exitCode, stdout: stdout.text(), stderr: stderr.text() };
-};
 
 /** The first line of `text` holding `needle`. */
 const lineWith = (text: string, needle: string): string | undefined => {

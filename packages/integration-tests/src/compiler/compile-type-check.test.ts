@@ -4,8 +4,8 @@
 import * as path from 'node:path';
 import { escapeRegExp } from 'lodash-es';
 import { describe, expect, it } from 'vitest';
-import { DIAGNOSTIC_CODE } from '../src/index.js';
-import { SCHEMA_FILE } from './consts.js';
+import { DIAGNOSTIC_CODE } from '@pcvl/compiler';
+import { SCHEMA_FILE } from '../testing/consts.js';
 import {
   compileProject,
   configJson,
@@ -14,7 +14,7 @@ import {
   expectFailure,
   listFixtureFiles,
   schemaFile,
-} from './helpers.js';
+} from '../testing/fixture.js';
 
 describe('runCompilation(): the type check', () => {
   it('TYPE_CHECK_FAILED: one per type error of a scanned file, naming its line, column and TS code', async () => {

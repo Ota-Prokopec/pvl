@@ -3,14 +3,14 @@
 import * as fsPromises from 'node:fs/promises';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SCHEMA_FILE, UNRESOLVABLE_SCHEMA_FILE } from './consts.js';
+import { SCHEMA_FILE, UNRESOLVABLE_SCHEMA_FILE } from '../testing/consts.js';
 import {
   compileProject,
   configJson,
   createFixture,
   type FixtureFiles,
   schemaFile,
-} from './helpers.js';
+} from '../testing/fixture.js';
 
 /** Every directory and file under `root`, each file with its contents. */
 const snapshotTree = async (root: string): Promise<Record<string, string>> => {
