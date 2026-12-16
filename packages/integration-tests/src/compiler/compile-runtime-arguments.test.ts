@@ -9,7 +9,7 @@ import {
   createFixture,
   describeResult,
   schemaFile,
-} from './helpers.js';
+} from '../testing/fixture.js';
 
 // A scanned file whose Runtime Arguments count their evaluations, or are
 // names a top-level const of the same name is shadowed by, or read `this`.

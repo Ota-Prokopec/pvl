@@ -4,7 +4,7 @@
 // on an argument that can't be read being the one diagnostic of its call.
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DIAGNOSTIC_CODE, type DiagnosticCode } from '../src/index.js';
+import { DIAGNOSTIC_CODE, type DiagnosticCode } from '@pcvl/compiler';
 import {
   compileProject,
   configJson,
@@ -13,7 +13,7 @@ import {
   readFixtureFile,
   schemaFile,
   type FixtureFiles,
-} from './helpers.js';
+} from '../testing/fixture.js';
 
 const PATH = 'src/schemas/compiled.ts' as const;
 

@@ -3,14 +3,14 @@
 // resolve from.
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_FIXTURE_TSCONFIG, SCHEMA_FILE } from './consts.js';
+import { DEFAULT_FIXTURE_TSCONFIG, SCHEMA_FILE } from '../testing/consts.js';
 import {
   compileProject,
   configJson,
   createFixture,
   listFixtureFiles,
   readFixtureFile,
-} from './helpers.js';
+} from '../testing/fixture.js';
 
 describe('runCompilation(): settings', () => {
   it('applies the defaults when the config sets nothing', async () => {

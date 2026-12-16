@@ -3,8 +3,8 @@
 import * as fsPromises from 'node:fs/promises';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DIAGNOSTIC_CODE, SEVERITY } from '../src/index.js';
-import { DEFAULT_FIXTURE_TSCONFIG, SCHEMA_FILE } from './consts.js';
+import { DIAGNOSTIC_CODE, SEVERITY } from '@pcvl/compiler';
+import { DEFAULT_FIXTURE_TSCONFIG, SCHEMA_FILE } from '../testing/consts.js';
 import {
   compileProject,
   configJson,
@@ -15,7 +15,7 @@ import {
   schemaFile,
   readFixtureFile,
   typeCheckFailures,
-} from './helpers.js';
+} from '../testing/fixture.js';
 
 describe('runCompilation(): diagnostics', () => {
   it('NO_CONFIG: no config file and no overrides', async () => {
