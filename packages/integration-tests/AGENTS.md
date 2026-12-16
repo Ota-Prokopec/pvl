@@ -1,0 +1,34 @@
+# `@repo/integration-tests`
+
+The integration tests of the built `@pcvl/schema` and `@pcvl/compiler`, as users get them, over one shared **case corpus** ([`GLOSSARY.md`](../../GLOSSARY.md#testing)). Read [`TESTS.md`](../../TESTS.md) first.
+
+## Technology
+
+- Vitest, with typecheck mode on: `*.test.ts` files run as tests and `*.test-d.ts` files through `tsc`, in the same `vitest run`.
+- fast-check for each case's arbitrary.
+- `@pcvl/schema` and `@pcvl/compiler` are imported through their package exports, so a broken build or export map fails a test. Turborepo builds them before `test` and `check-types`.
+
+## The case corpus
+
+`src/corpus/` holds one case module per schema type, each listed in `src/corpus/corpus.ts`, which every suite loops over. A case is one exported object that `satisfies Case` (`src/corpus/types.ts`): its Schema, its `valid` rows, its `invalid` rows and an optional `arbitrary`.
+
+- **Every row spells out its whole expected Result**: the value, or every Issue's `code`, `message` and `path` in order.
+- **Default messages come from `DEFAULT_MESSAGES`.** Only the `defaultMessageWording` case of a module writes them as literals, so rewording a default breaks only those rows.
+- **Each module covers the wrong-values checklist** of [`TESTS.md`](../../TESTS.md), plus every Constraint at its exact boundaries and every Modifier, each with valid and invalid rows.
+- **A Schema is wrapped in `pvl.compile(...)`** unless the compiler can't compile it yet (a union). Then leave the wrap out and mark the case `compiled: false` with a `reason`: an `UNSUPPORTED_SCHEMA` error would stop `pvl compile` writing the whole mirror. Whoever adds compiler support flips the case back.
+- **Add a schema type** as a new module beside `string.ts` and an `export * as <type>` line in `corpus.ts`. Shared inputs and arbitraries go in `src/corpus/consts.ts`.
+
+## The pre-test compile
+
+`pnpm test` and `pnpm check-types` first run `pvl compile` (`pvlconfig.json`), which mirrors `src/corpus/` into the git-ignored `.pvl/corpus/`, each `pvl.compile(...)` replaced by its Compiled Schema. A suite imports a case module from `src/corpus/` and its mirror from `.pvl/corpus/`.
+
+## The suites
+
+- **schema** (`src/schema/`): every row of every case on the Interpreted Schema must deep-strict-equal its expected Result.
+- **comparison** (`src/comparison/`): every compiled case's rows and arbitrary run on both paths. The Compiled Schema's outcome must deep-strict-equal the Interpreted Schema's (value with its prototype, `-0` apart from `0`, key order, Issues in order), a throw included, and each row's expected Result. `corpus.test-d.ts` checks that each Compiled Schema infers the Interpreted Schema's Input and Output.
+
+`src/testing/` holds the helpers the suites share. Issues are compared as plain `{ code, message, path }`, since an interpreted Issue is an `Issue` instance and a compiled one an object literal.
+
+## Commands
+
+- `pnpm --filter @repo/integration-tests compile`: run `pvl compile` on the corpus only.

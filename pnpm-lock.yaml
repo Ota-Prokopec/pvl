@@ -393,6 +393,39 @@ importers:
         specifier: 8.71.0
         version: 8.71.0(eslint@10.9.1(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
 
+  packages/integration-tests:
+    devDependencies:
+      '@pcvl/compiler':
+        specifier: workspace:*
+        version: link:../compiler
+      '@pcvl/schema':
+        specifier: workspace:*
+        version: link:../schema
+      '@repo/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      eslint:
+        specifier: 10.9.1
+        version: 10.9.1(jiti@2.7.0)(supports-color@7.2.0)
+      fast-check:
+        specifier: ^4.10.1
+        version: 4.10.1
+      jiti:
+        specifier: 2.7.0
+        version: 2.7.0
+      npm-run-all:
+        specifier: ^4.1.5
+        version: 4.1.5
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.0.1
+        version: 5.0.1(@types/node@26.4.1)(happy-dom@21.0.4)(vite@8.4.3(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
   packages/react-hook-form-adapter:
     dependencies:
       '@hookform/resolvers':
