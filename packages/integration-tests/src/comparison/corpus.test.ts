@@ -9,13 +9,18 @@ import * as corpus from '../corpus/corpus.js';
 import type { Case } from '../corpus/types.js';
 import { toPlainResult, validateCapturingThrow } from '../testing/results.js';
 
-describe.each(Object.entries(corpus))('%s cases', (moduleName, cases) => {
-  const compiledCases: Readonly<Record<string, Case>> =
-    compiledCorpus[moduleName as keyof typeof compiledCorpus];
+// The cases of `cases` `pvl compile` compiles, by name.
+const findCompiledCases = (cases: Readonly<Record<string, Case>>): Array<[string, Case]> =>
+  Object.entries(cases).filter(([, testCase]) => testCase.compiled !== false);
 
-  describe.each(Object.entries<Case>(cases).filter(([, testCase]) => testCase.compiled !== false))(
-    '%s',
-    (caseName, testCase) => {
+// A module with no compiled case (union) has nothing to compare.
+describe.each(Object.entries(corpus).filter(([, cases]) => findCompiledCases(cases).length > 0))(
+  '%s cases',
+  (moduleName, cases) => {
+    const compiledCases: Readonly<Record<string, Case>> =
+      compiledCorpus[moduleName as keyof typeof compiledCorpus];
+
+    describe.each(findCompiledCases(cases))('%s', (caseName, testCase) => {
       const compiledSchema = compiledCases[caseName]!.schema;
 
       it.each([...testCase.valid, ...testCase.invalid])(
@@ -40,6 +45,6 @@ describe.each(Object.entries(corpus))('%s cases', (moduleName, cases) => {
           );
         },
       );
-    },
-  );
-});
+    });
+  },
+);

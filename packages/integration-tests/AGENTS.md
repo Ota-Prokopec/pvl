@@ -15,8 +15,11 @@ The integration tests of the built `@pcvl/schema` and `@pcvl/compiler`, as users
 - **Every row spells out its whole expected Result**: the value, or every Issue's `code`, `message` and `path` in order.
 - **Default messages come from `DEFAULT_MESSAGES`.** Only the `defaultMessageWording` case of a module writes them as literals, so rewording a default breaks only those rows.
 - **Each module covers the wrong-values checklist** of [`TESTS.md`](../../TESTS.md), plus every Constraint at its exact boundaries and every Modifier, each with valid and invalid rows.
-- **A Schema is wrapped in `pvl.compile(...)`** unless the compiler can't compile it yet (a union). Then leave the wrap out and mark the case `compiled: false` with a `reason`: an `UNSUPPORTED_SCHEMA` error would stop `pvl compile` writing the whole mirror. Whoever adds compiler support flips the case back.
-- **Add a schema type** as a new module beside `string.ts` and an `export * as <type>` line in `corpus.ts`. Shared inputs and arbitraries go in `src/corpus/consts.ts`.
+- **A Schema is wrapped in `pvl.compile(...)`** unless the compiler can't compile it yet (a union). Then leave the wrap out and mark the case `compiled: false` with a `reason`: an `UNSUPPORTED_SCHEMA` error would stop `pvl compile` writing the whole mirror. Whoever adds compiler support flips the case back. A case whose Compiled Schema disagrees with its Interpreted Schema is a bug this corpus records rather than fixes: mark it the same way, with the disagreement as its `reason`.
+- **Add a schema type** as a new module beside `string.ts` and an `export * as <type>` line in `corpus.ts`. Shared inputs and arbitraries go in `src/corpus/consts.ts`: `ANY_INPUT` for a primitive case, `COMPOSITE_INPUT` for a composite one.
+- **Two modules aren't one type.** `pipeline.ts` holds the Modifier pipeline required cases of [`docs/specification/schema/testing.md`](../../docs/specification/schema/testing.md), and `roots.ts` the compiler's former differential cases with a non-string primitive root.
+- **A Standalone Key, `element`, `key` or `value` is a case of its own** (`schema: standaloneKeys.schema.shape.name`), so the comparison suite reads it off the Compiled Schema in the mirror.
+- **A Schema from outside the corpus** (an Imported Schema) lives in `src/shared/`, which `pvlconfig.json` doesn't include.
 
 ## The pre-test compile
 

@@ -16,6 +16,7 @@
     "@pcvl/schema": "workspace:*",
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
+    "@types/node": "^26.4.1",
     "eslint": "10.9.1",
     "fast-check": "^4.10.1",
     "jiti": "2.7.0",
