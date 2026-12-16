@@ -22,12 +22,12 @@ Tests exercise external behaviour only: what the compiler writes and reports, an
 
 1. **The programmatic entry point, `runCompilation()`**, run against a fixture project. One seam, five assertion styles:
    - the returned diagnostics, asserted by **code** (never by message wording), plus `written` and the file on disk, since nothing may be written once an error fired;
-   - an inline snapshot of each emitted mirrored module, written by hand as the expected output, to catch unintended churn in generated output;
+   - an inline snapshot of each emitted mirrored module, written by hand as the expected output, to catch unintended churn in generated output. These are the compiling suite of `@repo/integration-tests`, over the case corpus's mirror;
    - importing an emitted mirrored module and diffing its `validate()` against the source module it mirrors, which shows the mirror runs as its source did;
    - a differential test: import the generated output and diff its `validate()` against the source module it mirrors, whose `pvl.compile()` is the identity, under `fast-check`, comparing accepted values (key order included), Issue messages and Issue paths ([code-generation.md](./code-generation.md#issues-are-literals-so-the-differential-test-is-load-bearing)). A new compiled feature adds a case to `DIFFERENTIAL_CASES` in `tests/compile-differential.test.ts`;
    - typechecking the generated output under strict TypeScript, asserting each Compiled Schema infers the same `Input` and `Output` as the Schema it compiles.
 
-   Examples, one file per concern: `tests/compile-destination.test.ts` (what a run writes), `tests/compile-settings.test.ts`, `tests/compile-diagnostics.test.ts`, `tests/compile-schemas.test.ts` (the emitted Compiled Schemas' snapshots), `tests/compile-differential.test.ts`, `tests/compile-runtime-arguments.test.ts`, `tests/compile-deep-schemas.test.ts` and `tests/read-schemas.test.ts` (how each factory's argument is read).
+   Examples, one file per concern: `tests/compile-destination.test.ts` (what a run writes), `tests/compile-settings.test.ts`, `tests/compile-diagnostics.test.ts`, `tests/compile-differential.test.ts`, `tests/compile-runtime-arguments.test.ts`, `tests/compile-deep-schemas.test.ts` and `tests/read-schemas.test.ts` (how each factory's argument is read).
 
 2. **The CLI, `runCli()`**, kept deliberately thin: argv to settings and their precedence, exit codes, the three output modes (the UI, `--tty false`, `--json`), and `--strict` promoting warnings. It runs in process with collecting `Writable`s as `stdout`/`stderr`, and reads results back through `--json` or `--tty false`. UI assertions strip escape codes (`stripVTControlCharacters`) and look for key lines, never frame characters or timing; only the colour test, with `FORCE_COLOR` set, reads the raw red and yellow codes. It doesn't re-test what seam 1 already covers. Example: `tests/cli.test.ts`.
 

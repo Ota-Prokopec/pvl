@@ -5,6 +5,7 @@
 // inputs it was diffed on. Only `defaultMessageWording` spells a default
 // message out; every other row reads it from `DEFAULT_MESSAGES`.
 import { DEFAULT_MESSAGES, pvl } from '@pcvl/schema';
+import type { Schema } from '@pcvl/schema';
 import { COMPOSITE_INPUT, CYCLIC_OBJECT } from './consts.js';
 import { sharedUser } from '../shared/user.js';
 import type { Case, Row } from './types.js';
@@ -545,6 +546,27 @@ export const omitted = {
       .omit({ password: true })
       .strict(),
   ),
+  valid: [{ input: { id: 'a', name: 'ada' }, expected: { value: { id: 'a', name: 'ada' } } }],
+  invalid: [
+    {
+      input: { id: 'a', name: 'ada', password: 'x' },
+      expected: {
+        issues: [
+          {
+            code: 'UNRECOGNIZED_KEY',
+            message: DEFAULT_MESSAGES.objectSchema.strict,
+            path: ['password'],
+          },
+        ],
+      },
+    },
+  ],
+  arbitrary: COMPOSITE_INPUT,
+} satisfies Case;
+
+// The `pvl.object()` of `omitted`'s final shape, which compiles to exactly what `omitted` does.
+export const omittedHandwritten = {
+  schema: pvl.compile(pvl.object({ id: pvl.string(), name: pvl.string().standalone() }).strict()),
   valid: [{ input: { id: 'a', name: 'ada' }, expected: { value: { id: 'a', name: 'ada' } } }],
   invalid: [
     {
@@ -2580,6 +2602,56 @@ export const interpretedParentInnerName = {
         issues: [
           { code: 'INVALID_TYPE', message: DEFAULT_MESSAGES.stringSchema.type, path: undefined },
         ],
+      },
+    },
+  ],
+  arbitrary: COMPOSITE_INPUT,
+} satisfies Case;
+
+// A factory's parameters reach the Compiled Schema its body returns as Runtime
+// Arguments, a factory's `{ message }` among them, around a nested `pvl.compile(...)`.
+type Profile = { name: string; nick: string; role: 'admin'; age?: number | undefined };
+const makeProfile = (max: number, options?: { message?: string }): Schema<Profile> => {
+  return pvl.compile(
+    pvl
+      .object({
+        name: pvl.string().max(max, options),
+        nick: pvl.compile(pvl.string()),
+        role: pvl.literal('admin', options),
+        age: pvl.number().min(-max).optional(),
+      })
+      .strict(options),
+  );
+};
+
+export const factoryParameters = {
+  schema: makeProfile(3, { message: 'from the factory' }),
+  valid: [
+    {
+      input: { name: 'ada', nick: '', role: 'admin', age: -3 },
+      expected: { value: { name: 'ada', nick: '', role: 'admin', age: -3 } },
+    },
+    {
+      input: { name: '', nick: 'a', role: 'admin' },
+      expected: { value: { name: '', nick: 'a', role: 'admin' } },
+    },
+  ],
+  invalid: [
+    {
+      input: { name: 'adam', nick: 1, role: 'user', age: -4 },
+      expected: {
+        issues: [
+          { code: 'TOO_BIG', message: 'from the factory', path: ['name'] },
+          { code: 'INVALID_TYPE', message: DEFAULT_MESSAGES.stringSchema.type, path: ['nick'] },
+          { code: 'INVALID_VALUE', message: 'from the factory', path: ['role'] },
+          { code: 'TOO_SMALL', message: DEFAULT_MESSAGES.numberSchema.min, path: ['age'] },
+        ],
+      },
+    },
+    {
+      input: { name: 'ada', nick: 'a', role: 'admin', extra: 1 },
+      expected: {
+        issues: [{ code: 'UNRECOGNIZED_KEY', message: 'from the factory', path: ['extra'] }],
       },
     },
   ],
