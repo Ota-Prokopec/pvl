@@ -2,7 +2,7 @@
 // one, a Runtime Argument off the Compiled Schema's instance, and a function
 // the user passed called with no `this`.
 import type { PossibleLiteralValue } from '@pcvl/schema';
-import type { AnyFunction } from '@repo/types';
+import type { AnyFunction } from '../../types.js';
 import { RuntimeArgument } from '../../runtimeArgument/runtimeArgument.js';
 import { js } from './js.js';
 import { emitLiteral } from './literal.js';

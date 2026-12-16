@@ -23,11 +23,11 @@
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "types": "./dist/types/index.d.ts",
   "exports": {
     ".": {
       "import": {
-        "types": "./dist/index.d.ts",
+        "types": "./dist/types/index.d.ts",
         "default": "./dist/index.js"
       },
       "require": {
@@ -36,12 +36,13 @@
       }
     }
   },
-  "files": [
-    "dist"
-  ],
   "scripts": {
-    "build": "tsup",
-    "dev": "tsup --watch",
+    "build": "run-s build:js build:types",
+    "build:js": "tsup",
+    "build:types": "tsc --project tsconfig.build.json",
+    "dev": "run-p dev:js dev:types",
+    "dev:js": "tsup --watch",
+    "dev:types": "tsc --project tsconfig.build.json --watch --preserveWatchOutput",
     "lint": "eslint . --max-warnings 0",
     "check-types": "tsc --noEmit",
     "test": "vitest run"
@@ -53,13 +54,13 @@
   "devDependencies": {
     "@repo/conventions": "workspace:*",
     "@repo/eslint-config": "workspace:*",
-    "@repo/types": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/lodash-es": "^4.17.12",
     "eslint": "10.9.1",
     "eslint-plugin-jsdoc": "65.0.2",
     "fast-check": "^4.10.1",
     "jiti": "2.7.0",
+    "npm-run-all": "^4.1.5",
     "tsup": "^9.0.0",
     "typescript": "6.0.3",
     "vitest": "^5.0.1"

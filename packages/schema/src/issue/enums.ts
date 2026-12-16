@@ -1,5 +1,5 @@
 // Every `code` an Issue can carry.
-import type { ValueOfEnum } from '@repo/types';
+import type { ValueOfEnum } from '../typeUtils.js';
 
 /**
  * Every `code` an {@link Issue} can carry. Match on these rather than on

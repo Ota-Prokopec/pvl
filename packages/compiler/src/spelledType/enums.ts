@@ -1,5 +1,5 @@
 // Whether a spelled type admits `undefined`.
-import type { ValueOfEnum } from '@repo/types';
+import type { ValueOfEnum } from '../types.js';
 
 /** Whether a spelled type admits `undefined`, which decides whether an object key of that type may be left out. */
 export const UNDEFINEDNESS = {

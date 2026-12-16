@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, it } from 'vitest';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
-import type { ValueOfEnum } from '@repo/types';
+import type { ValueOfEnum } from '../src/typeUtils.js';
 import {
   pvl,
   type DateInterpretedSchema,

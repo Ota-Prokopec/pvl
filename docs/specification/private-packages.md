@@ -13,4 +13,4 @@ Installing a project installs its own `dependencies` and `devDependencies`. For 
 A published package takes a private `@repo/*` package as a `devDependency` only. npm never installs it for a user, so the published package must not need it at run time. Instead, its build ships it:
 
 - **Code**: tsup bundles every import that isn't in `dependencies` or `peerDependencies`, so a `devDependency`'s code is inlined into `dist` (e.g. `pluralize` from `@repo/utils`).
-- **Types**: when the private package's types reach the published declarations, `dts.resolve` inlines them, as for `@repo/types` ([ADR-0048](../adr/0048-tsup-bundles-the-declarations-and-inlines-the-private-repo-types.md)).
+- **Types**: the ESM declarations are `tsc`'s per-file output, which keeps every import, so a private package's types must not reach them. A published package declares its own copy instead, as `@pcvl/schema` and `@pcvl/compiler` do for `@repo/types`' `ValueOfEnum` ([ADR-0062](../adr/0062-the-whole-package-ships-and-tsc-emits-the-esm-declarations-with-maps.md)).

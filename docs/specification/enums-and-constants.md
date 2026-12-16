@@ -4,7 +4,7 @@ How to declare a fixed set of named values (an **enum**) or a single shared valu
 
 ## Enums
 
-Declare an enum as an `as const` object, and derive its value union with `ValueOfEnum` from `@repo/types`. Each value matches its key, unless it is externally dictated (`NODE_ENV`, HTTP status codes).
+Declare an enum as an `as const` object, and derive its value union with `ValueOfEnum` from `@repo/types` (a published `@pcvl/*` package uses its own copy, [ADR-0062](../adr/0062-the-whole-package-ships-and-tsc-emits-the-esm-declarations-with-maps.md)). Each value matches its key, unless it is externally dictated (`NODE_ENV`, HTTP status codes).
 
 ```ts
 import type { ValueOfEnum } from '@repo/types';

@@ -1,5 +1,5 @@
 // The read Schemas' enums: how an object treats the keys its shape doesn't declare.
-import type { ValueOfEnum } from '@repo/types';
+import type { ValueOfEnum } from '../types.js';
 
 /** How an object treats the keys its shape doesn't declare: its unknown-key mode, set by the last of `.strict()` and `.passthrough()` chained (ADR-0007). */
 export const UNKNOWN_KEYS_MODE = {

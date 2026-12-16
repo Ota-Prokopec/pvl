@@ -1,0 +1,4 @@
+# Everything in the package directory ships but local clutter (ADR-0062).
+# This file also stops npm falling back to .gitignore, which lists dist.
+.turbo
+.claude

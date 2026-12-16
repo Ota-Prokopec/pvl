@@ -23,11 +23,11 @@
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "types": "./dist/types/index.d.ts",
   "exports": {
     ".": {
       "import": {
-        "types": "./dist/index.d.ts",
+        "types": "./dist/types/index.d.ts",
         "default": "./dist/index.js"
       },
       "require": {
@@ -36,12 +36,13 @@
       }
     }
   },
-  "files": [
-    "dist"
-  ],
   "scripts": {
-    "build": "tsup",
-    "dev": "tsup --watch",
+    "build": "run-s build:js build:types",
+    "build:js": "tsup",
+    "build:types": "tsc --project tsconfig.build.json",
+    "dev": "run-p dev:js dev:types",
+    "dev:js": "tsup --watch",
+    "dev:types": "tsc --project tsconfig.build.json --watch --preserveWatchOutput",
     "compile": "pvl compile --tty false",
     "lint": "eslint . --max-warnings 0",
     "check-types": "run-s compile check-types:tsc",

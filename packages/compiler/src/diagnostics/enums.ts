@@ -1,6 +1,6 @@
 // The diagnostics' fixed sets of named values, public API: the code each
 // diagnostic carries and how serious it is.
-import type { ValueOfEnum } from '@repo/types';
+import type { ValueOfEnum } from '../types.js';
 
 /**
  * Every code a diagnostic can carry. Codes are stable across releases, so
