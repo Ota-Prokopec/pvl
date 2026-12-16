@@ -14,7 +14,7 @@ import {
   SEVERITY,
   type CompilationOutput,
   type DiagnosticCode,
-} from '../src/index.js';
+} from '@pcvl/compiler';
 import { DEFAULT_FIXTURE_TSCONFIG } from './consts.js';
 
 /** A fixture project's files, keyed by path relative to its root: each one's text, or where a symlink there points. */
@@ -63,7 +63,7 @@ export const createFixture = async (files: FixtureFiles): Promise<string> => {
 const linkSchemaPackage = async (root: string): Promise<void> => {
   await fsPromises.mkdir(path.join(root, 'node_modules/@pcvl'), { recursive: true });
   await fsPromises.symlink(
-    url.fileURLToPath(new URL('../../schema', import.meta.url)),
+    url.fileURLToPath(new URL('../../node_modules/@pcvl/schema', import.meta.url)),
     path.join(root, 'node_modules/@pcvl/schema'),
     'dir',
   );

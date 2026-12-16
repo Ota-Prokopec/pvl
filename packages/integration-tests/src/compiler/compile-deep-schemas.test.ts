@@ -11,7 +11,7 @@ import {
   readFixtureFile,
   schemaFile,
   type SchemasModule,
-} from './helpers.js';
+} from '../testing/fixture.js';
 
 /**
  * A Schema `depth` levels deep, alternating an object and an array around a

@@ -1,5 +1,7 @@
+// The JSON Schema `@pcvl/compiler/json-schema` ships for `pvlconfig.json`, pinned so
+// a change to what editors see is a reviewed diff.
 import { describe, expect, it } from 'vitest';
-import configJsonSchema from '../src/config/json-schema.json' with { type: 'json' };
+import configJsonSchema from '@pcvl/compiler/json-schema' with { type: 'json' };
 
 describe('json-schema.json', () => {
   it('describes every pvlconfig.json setting, with its default', () => {

@@ -63,4 +63,4 @@ Use `fast-check` on primitives and composites where generated inputs find what h
 
 ### Scope
 
-This suite covers the interpreted path. Compiled output is `@pcvl/compiler`'s to test, by diffing it against this path ([code-generation.md](../compiler/code-generation.md#issues-are-literals-so-the-differential-test-is-load-bearing)), so this package's compile coverage ends at seam 3.
+This suite covers the interpreted path. Compiled output is diffed against this path by `@repo/integration-tests`' comparison suite ([code-generation.md](../compiler/code-generation.md#issues-are-literals-so-the-comparison-suite-is-load-bearing)), so this package's compile coverage ends at seam 3.

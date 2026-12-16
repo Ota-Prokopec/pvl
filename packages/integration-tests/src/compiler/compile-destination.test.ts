@@ -6,8 +6,8 @@ import * as path from 'node:path';
 import type { Schema } from '@pcvl/schema';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { DIAGNOSTIC_CODE } from '../src/index.js';
-import { SCHEMA_FILE } from './consts.js';
+import { DIAGNOSTIC_CODE } from '@pcvl/compiler';
+import { SCHEMA_FILE } from '../testing/consts.js';
 import {
   compileProject,
   configJson,
@@ -15,7 +15,7 @@ import {
   diagnosticCodes,
   listFixtureFiles,
   readFixtureFile,
-} from './helpers.js';
+} from '../testing/fixture.js';
 
 // What the runtime test reads off a mirrored module and the source it mirrors.
 type OrderModule = { order: Pick<Schema<unknown>, 'validate'> };
