@@ -7,6 +7,10 @@ export default defineConfig(
   config,
   {
     files: ['src/**/*.ts'],
+    rules: { '@repo/conventions/source-has-test': 'warn' },
+  },
+  {
+    files: ['src/**/*.ts'],
     // The AST helpers themselves.
     ignores: ['src/ast/**'],
     plugins: { '@repo/conventions': conventionsPlugin },

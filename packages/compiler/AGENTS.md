@@ -12,7 +12,7 @@ Each section below says when it applies and which file to read. Read only the se
 
 ## Implementation rules
 
-- **Every emit template lives in this package**, in an Emitter whose methods, held in its method tables, mirror the schema class's methods ([code-generation.md](../../docs/specification/compiler/code-generation.md#emitters-mirror-pvlschemas-methods)). A validation rule is split on purpose: its runtime half (`code`, `test`, and the default message in `@pcvl/schema`'s `DEFAULT_MESSAGES`, which the Emitter reuses) sits in `@pcvl/schema`, its codegen half (the source text emitted into the `Destination Directory`) sits here. Reuse anything else `@pcvl/schema` exports rather than re-implementing it. Emit strings are never executed at runtime, and class members can't be tree-shaken, so placing them in `@pcvl/schema` would ship dead weight in every consumer's bundle. The cost is that each constraint is written twice and the halves can drift, which the differential test catches.
+- **Every emit template lives in this package**, in an Emitter whose methods, held in its method tables, mirror the schema class's methods ([code-generation.md](../../docs/specification/compiler/code-generation.md#emitters-mirror-pvlschemas-methods)). A validation rule is split on purpose: its runtime half (`code`, `test`, and the default message in `@pcvl/schema`'s `DEFAULT_MESSAGES`, which the Emitter reuses) sits in `@pcvl/schema`, its codegen half (the source text emitted into the `Destination Directory`) sits here. Reuse anything else `@pcvl/schema` exports rather than re-implementing it. Emit strings are never executed at runtime, and class members can't be tree-shaken, so placing them in `@pcvl/schema` would ship dead weight in every consumer's bundle. The cost is that each constraint is written twice and the halves can drift, which `@repo/integration-tests`' comparison suite catches.
 - Generated output is a build artifact: keep the templates/codegen that produce it easy to diff and reason about, since it's the thing users will actually read when debugging a `Compiled Schema`.
 
 ## `pvl.compile()`
@@ -37,4 +37,4 @@ Read [`configuration-and-cli.md`](../../docs/specification/compiler/configuratio
 
 ## Tests
 
-Read [`testing.md`](../../docs/specification/compiler/testing.md) before you write, change or review a test. It builds on the root [`TESTS.md`](../../TESTS.md) and defines the compiler's two seams, `runCompilation()` and the CLI.
+Read [`testing.md`](../../docs/specification/compiler/testing.md) before you write, change or review a test. It builds on the root [`TESTS.md`](../../TESTS.md) and defines the unit level beside the source and the two integration seams, `runCompilation()` and the CLI.

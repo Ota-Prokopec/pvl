@@ -1,5 +1,5 @@
 // How a Compiled Schema's constructor types a check's options passed as a
-// Runtime Argument. `tests/check-options-type.test.ts` checks it against
+// Runtime Argument. `checkOptions.test.ts` beside it checks it against
 // `@pcvl/schema`'s `CheckOptions`, which it spells by hand.
 
 /**

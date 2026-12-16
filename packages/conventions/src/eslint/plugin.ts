@@ -22,6 +22,7 @@ import { noRegex } from './rules/noRegex.ts';
 import { noSourceLayoutHeading } from './rules/noSourceLayoutHeading.ts';
 import { packageJsonModuleType } from './rules/packageJsonModuleType.ts';
 import { packageJsonScripts } from './rules/packageJsonScripts.ts';
+import { sourceHasTest } from './rules/sourceHasTest.ts';
 import { tsconfigExtends } from './rules/tsconfigExtends.ts';
 import { tsMorphThroughAst } from './rules/tsMorphThroughAst.ts';
 
@@ -47,6 +48,7 @@ const plugin = {
     'no-source-layout-heading': noSourceLayoutHeading,
     'package-json-module-type': packageJsonModuleType,
     'package-json-scripts': packageJsonScripts,
+    'source-has-test': sourceHasTest,
     'tsconfig-extends': tsconfigExtends,
     'ts-morph-through-ast': tsMorphThroughAst,
   },

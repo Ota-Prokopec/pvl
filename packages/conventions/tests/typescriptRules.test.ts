@@ -13,6 +13,7 @@ import { noJavascriptFiles } from '../src/eslint/rules/noJavascriptFiles.ts';
 import { noLocalFunctions } from '../src/eslint/rules/noLocalFunctions.ts';
 import { nodeBuiltinNamespaceImport } from '../src/eslint/rules/nodeBuiltinNamespaceImport.ts';
 import { noRegex } from '../src/eslint/rules/noRegex.ts';
+import { sourceHasTest } from '../src/eslint/rules/sourceHasTest.ts';
 import { tsMorphThroughAst } from '../src/eslint/rules/tsMorphThroughAst.ts';
 import { createFixture, typescriptTester } from './helpers.ts';
 
@@ -147,6 +148,8 @@ const barrelRoot = createFixture({
   'packages/lib/src/internal.ts': '',
   'packages/lib/src/schemas/index.ts': '',
   'packages/lib/src/types.d.ts': '',
+  'packages/lib/src/issue.test.ts': '',
+  'packages/lib/src/testing/project.ts': '',
 });
 const barrel = path.join(barrelRoot, 'packages/lib/src/index.ts');
 
@@ -443,6 +446,62 @@ typescriptTester.run('no-javascript-files', noJavascriptFiles, {
       code: 'export const value = 1;',
       filename: 'config.mjs',
       errors: [{ messageId: 'noJavascript' }],
+    },
+  ],
+});
+
+const testedRoot = createFixture({ 'src/tested.test.ts': '' });
+const inTested = (file: string): string => path.join(testedRoot, 'src', file);
+
+typescriptTester.run('source-has-test', sourceHasTest, {
+  valid: [
+    { code: "export const pluralize = (): string => '';", filename: inTested('tested.ts') },
+    { code: 'export type Row = { input: unknown };', filename: inTested('types.ts') },
+    {
+      code: "export const LIMIT = 3;\nexport const NAMES = ['a'] as const;\nexport const SEEN = new Set(['a']);",
+      filename: inTested('consts.ts'),
+    },
+    { code: "export const KIND = { A: 'A' } as const;", filename: inTested('enums.ts') },
+    {
+      code: "export * from './tested.js';\nexport { build } from './build.js';",
+      filename: inTested('index.ts'),
+    },
+    { code: 'export const build = (): number => 1;', filename: inTested('testing/build.ts') },
+    { code: 'export const row = (): number => 1;', filename: inTested('untested.test.ts') },
+    { code: 'export const row = (): number => 1;', filename: inTested('untested.test-d.ts') },
+    { code: 'export declare const read: () => number;', filename: inTested('ambient.d.ts') },
+    { code: 'const run = (): number => 1;\nrun();', filename: inTested('bin.ts') },
+  ],
+  invalid: [
+    {
+      code: "export const pluralize = (): string => '';",
+      filename: inTested('untested.ts'),
+      errors: [{ messageId: 'missingTest', data: { test: 'untested.test.ts' } }],
+    },
+    {
+      code: 'export class Writer {}',
+      filename: inTested('writer.ts'),
+      errors: [{ messageId: 'missingTest', data: { test: 'writer.test.ts' } }],
+    },
+    {
+      code: 'export const KEYS = Object.keys({ a: 1 });',
+      filename: inTested('consts.ts'),
+      errors: [{ messageId: 'missingTest', data: { test: 'consts.test.ts' } }],
+    },
+    {
+      code: 'export const WRITER = new Writer();',
+      filename: inTested('consts.ts'),
+      errors: [{ messageId: 'missingTest', data: { test: 'consts.test.ts' } }],
+    },
+    {
+      code: 'export const TABLE = { min: (n: number): boolean => n > 0 } as const;',
+      filename: inTested('table.ts'),
+      errors: [{ messageId: 'missingTest', data: { test: 'table.test.ts' } }],
+    },
+    {
+      code: 'export default (): number => 1;',
+      filename: inTested('entry.ts'),
+      errors: [{ messageId: 'missingTest', data: { test: 'entry.test.ts' } }],
     },
   ],
 });

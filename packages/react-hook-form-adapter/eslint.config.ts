@@ -1,4 +1,7 @@
 import { config } from '@repo/eslint-config/base';
+import { defineConfig } from 'eslint/config';
 
-// `.pvl/` is generated output: the Compiled Schemas the tests import.
-export default [{ ignores: ['.pvl'] }, ...config];
+export default defineConfig(config, {
+  files: ['src/**/*.ts'],
+  rules: { '@repo/conventions/source-has-test': 'warn' },
+});

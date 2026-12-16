@@ -11,7 +11,7 @@ import eslintConfigPrettier from 'eslint-config-prettier';
 import { defineConfig } from 'eslint/config';
 import turbo from 'eslint-plugin-turbo';
 import tseslint from 'typescript-eslint';
-import { RESTRICTED_SYNTAX, TS_FILES } from './consts.ts';
+import { RESTRICTED_SYNTAX, TEST_FILES, TS_FILES } from './consts.ts';
 
 export const config: Linter.Config[] = defineConfig(
   {
@@ -57,6 +57,7 @@ export const config: Linter.Config[] = defineConfig(
   {
     // A test's or a tool config's tables stay beside what reads them.
     files: ['src/**/*.{ts,tsx,mts,cts}'],
+    ignores: TEST_FILES,
     rules: {
       '@repo/conventions/compound-constant-file': 'error',
     },
