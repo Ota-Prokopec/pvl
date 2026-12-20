@@ -1,6 +1,6 @@
-import { describe, expectTypeOf, it } from 'vitest';
-import type { StandardSchemaV1 } from '@standard-schema/spec';
-import type { ValueOfEnum } from '@repo/types';
+// The schema suite's type half for inference: the Input and Output each
+// factory, Modifier and Shape Method infers, read as Standard Schema tools
+// read them, and the Schema classes the chained methods hand back.
 import {
   pvl,
   type DateInterpretedSchema,
@@ -12,7 +12,9 @@ import {
   type Schema,
   type StandaloneMarker,
   type StringInterpretedSchema,
-} from '../src/index.js';
+} from '@pcvl/schema';
+import type { StandardSchemaV1 } from '@standard-schema/spec';
+import { describe, expectTypeOf, it } from 'vitest';
 
 const SYSTEM_ROLE = {
   OWNER: 'OWNER',
@@ -273,11 +275,9 @@ describe('type inference', () => {
     expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<42>();
   });
 
-  it("infers pvl.enum()'s input/output from an `as const` object via ValueOfEnum", () => {
+  it("infers pvl.enum()'s input/output from an `as const` object's values", () => {
     const schema = pvl.enum(SYSTEM_ROLE);
-    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<
-      ValueOfEnum<typeof SYSTEM_ROLE>
-    >();
+    expectTypeOf<StandardSchemaV1.InferInput<typeof schema>>().toEqualTypeOf<'OWNER' | 'MEMBER'>();
     expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<'OWNER' | 'MEMBER'>();
   });
 
@@ -289,9 +289,6 @@ describe('type inference', () => {
 
   it("infers a numeric enum object's values, not its keys", () => {
     const schema = pvl.enum(HTTP_STATUS);
-    expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<
-      ValueOfEnum<typeof HTTP_STATUS>
-    >();
     expectTypeOf<StandardSchemaV1.InferOutput<typeof schema>>().toEqualTypeOf<200 | 404>();
   });
 

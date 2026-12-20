@@ -10,20 +10,20 @@ A `<name>.test.ts` beside each source file with runtime logic tests every functi
 
 ## Integration level
 
-The four seams below test the package as a user calls it: feed a Schema an input and assert on what `.validate()` or the type system reports. Internal state (private fields, the modifier arrays) stays out of every assertion. These tests live in `@repo/integration-tests`' schema suite; until it takes them over, they sit in `packages/schema/tests/`, one `*.test.ts` per schema type or concern, with shared assertions in `tests/helpers.ts` (`assertSuccess`, `issueCodes`).
+The four seams below test the package as a user calls it: feed a Schema an input and assert on what `.validate()` or the type system reports. Internal state (private fields, the modifier arrays) stays out of every assertion. These tests live in `@repo/integration-tests`' schema suite (`packages/integration-tests/src/schema/`, [its `AGENTS.md`](../../../packages/integration-tests/AGENTS.md)): seam 1 and seam 4 as case corpus rows, the rest as one test file per concern.
 
 ### The four seams
 
 Every schema type ships with seam 1 coverage, and every composite (`object`, `array`, `union`) with seam 4 coverage too.
 
-1. **`schema.validate(input)` → `Result`**, the uniform seam. For every Constraint and Modifier, cover a passing value, a failing value, and for numeric and length Constraints the exact boundary (exactly `min`, exactly `max`). An invalid value yields a `Result`, by contract ([public-contract.md](./public-contract.md)), so assert on the `Result`. Example: `tests/string.test.ts`.
-2. **Type-level inference.** `expectTypeOf` assertions that `StandardSchemaV1.InferInput`/`InferOutput` (from `@standard-schema/spec`) give the expected static type. At minimum: a primitive, an `object`, and a `.transform()`ed schema whose `Input` differs from its `Output`. Example: `tests/standard-schema-types.test.ts`.
-3. **`pvl.compile()` identity.** Before compilation, `pvl.compile(schema)` returns `schema` itself (`toBe`). It gets its own test, so the guarantee can't regress unnoticed behind a `.validate()` call ([compile.md](./compile.md)). Example: `tests/compile.test.ts`.
-4. **`Issue` shape on nested failures.** Exact `Issue.code`, `message` and `path` for a failure inside an `object`, `array` or `union`, since consumers point users at the failing field by `path`. Example: `tests/object.test.ts`.
+1. **`schema.validate(input)` → `Result`**, the uniform seam. For every Constraint and Modifier, cover a passing value, a failing value, and for numeric and length Constraints the exact boundary (exactly `min`, exactly `max`). An invalid value yields a `Result`, by contract ([public-contract.md](./public-contract.md)), so assert on the `Result`. Example: the corpus' `string.ts`.
+2. **Type-level inference.** `expectTypeOf` assertions that `StandardSchemaV1.InferInput`/`InferOutput` (from `@standard-schema/spec`) give the expected static type. At minimum: a primitive, an `object`, and a `.transform()`ed schema whose `Input` differs from its `Output`. Examples: `inference.test-d.ts`, and `result.test-d.ts` for the `Result` and `Issue` types `validate()` returns.
+3. **`pvl.compile()` identity.** Before compilation, `pvl.compile(schema)` returns `schema` itself (`toBe`). It gets its own test, so the guarantee can't regress unnoticed behind a `.validate()` call ([compile.md](./compile.md)). Example: `compile.test.ts`.
+4. **`Issue` shape on nested failures.** Exact `Issue.code`, `message` and `path` for a failure inside an `object`, `array` or `union`, since consumers point users at the failing field by `path`. Example: the corpus' `object.ts`.
 
 ### Required cases: the Modifier pipeline
 
-`tests/pipeline.test.ts` pins down [ADR-0010](../../adr/0010-modifiers-run-in-chain-order-around-the-type-check.md)'s steps through seam 1. Each row below is a required case; a change to `_validate` keeps every one passing, and a new tag or Modifier adds its own row.
+The corpus' `pipeline.ts` pins down [ADR-0010](../../adr/0010-modifiers-run-in-chain-order-around-the-type-check.md)'s steps through seam 1. Each row below is a required case; a change to `_validate` keeps every one passing, and a new tag or Modifier adds its own row.
 
 | Schema / input                                                                                        | Result                                                                             |
 | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -55,11 +55,9 @@ Every schema type ships with seam 1 coverage, and every composite (`object`, `ar
 | `pvl.object({ id: pvl.string() }).refine((v) => 'meta' in v)` on `{ id: 'a', meta: 1 }`               | `CUSTOM`: `.refine()` ran on the stripped value                                    |
 | `pvl.string().min(5).transform(f)` on `'ab'`                                                          | `TOO_SMALL`, `f` is not called                                                     |
 
-Where an assertion lists several issues' codes, read them with `issueCodes(result)` from `tests/helpers.ts`: `result.issues?.map(...)` resolves to the spec's `Issue`, which has no `code`.
-
 ### Property-based tests
 
-Use `fast-check` on primitives and composites where generated inputs find what hand-picked examples miss: off-by-one Constraint boundaries, unusual-but-valid strings and numbers, deeply nested `object`/`array` shapes. Example: the property-based block in `tests/string.test.ts`.
+Use `fast-check` on primitives and composites where generated inputs find what hand-picked examples miss: off-by-one Constraint boundaries, unusual-but-valid strings and numbers, deeply nested `object`/`array` shapes. A case's `arbitrary` feeds the comparison suite; give one to every case.
 
 ### Scope
 
