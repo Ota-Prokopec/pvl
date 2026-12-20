@@ -1,16 +1,23 @@
+import * as vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { ISSUE_CODE } from './issue/enums.js';
 import { Issue } from './issue/issue.js';
+import { samplesExcept } from './testing/samples.js';
 import {
   assignObjectProperty,
   constraintIssues,
   hasInternalSlot,
+  isRegexp,
   unknownKeysOfObject,
 } from './utils.js';
 
 class Point {
   public x = 1;
 }
+
+// A real RegExp from another realm, built from source text, as no regex
+// literal may be written here (no-regex).
+const foreign = (): unknown => vm.runInNewContext('/a/g');
 
 const probeSet = (value: unknown): unknown => Set.prototype.has.call(value, 0);
 
@@ -172,6 +179,31 @@ describe('hasInternalSlot', () => {
   it('is false for a non-ASCII and a very long string', () => {
     expect(hasInternalSlot('množina 🧺', probeSet)).toBe(false);
     expect(hasInternalSlot('s'.repeat(10_000), probeSet)).toBe(false);
+  });
+});
+
+describe('isRegexp', () => {
+  it('is true for a RegExp from another realm, which fails instanceof', () => {
+    const regexp = foreign();
+    expect(regexp instanceof RegExp).toBe(false);
+    expect(isRegexp(regexp)).toBe(true);
+  });
+
+  it('is true for RegExp.prototype, the source getter’s one exception', () => {
+    expect(isRegexp(RegExp.prototype)).toBe(true);
+  });
+
+  it('is false for an object inheriting from RegExp.prototype and for a Proxy of a RegExp', () => {
+    expect(isRegexp(Object.create(RegExp.prototype))).toBe(false);
+    expect(isRegexp(new Proxy(foreign() as object, {}))).toBe(false);
+  });
+
+  it('is false for a duck-typed object with a source and Symbol.match', () => {
+    expect(isRegexp({ source: 'a', flags: '', [Symbol.match]: true })).toBe(false);
+  });
+
+  it.each(samplesExcept('RegExp.prototype'))('is false for %s', (_, value) => {
+    expect(isRegexp(value)).toBe(false);
   });
 });
 
