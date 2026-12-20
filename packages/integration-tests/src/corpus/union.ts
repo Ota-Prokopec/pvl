@@ -257,6 +257,35 @@ export const refineThenTransform = {
   reason: REASON,
 } satisfies Case;
 
+// A transformed Schema is a member as it is a field or an element, its Output taking the value's place.
+export const transformedMember = {
+  schema: pvl.object({
+    name: pvl.string().transform((value) => value.length),
+    tags: pvl.array(pvl.string().transform((value) => value.length)),
+    id: pvl.union([pvl.string().transform((value) => value.length)]),
+  }),
+  valid: [
+    {
+      input: { name: 'Ada', tags: ['a', 'bc'], id: 'x' },
+      expected: { value: { name: 3, tags: [1, 2], id: 1 } },
+    },
+  ],
+  invalid: [
+    {
+      input: { name: 'Ada', tags: [], id: 1 },
+      expected: {
+        issues: [
+          { code: 'INVALID_UNION', message: DEFAULT_MESSAGES.unionSchema.type, path: ['id'] },
+          { code: 'INVALID_TYPE', message: DEFAULT_MESSAGES.stringSchema.type, path: ['id'] },
+        ],
+      },
+    },
+  ],
+  arbitrary: COMPOSITE_INPUT,
+  compiled: false,
+  reason: REASON,
+} satisfies Case;
+
 // `.default()` is validated against the members and by a `.refine()` chained before it.
 export const defaulted = {
   schema: pvl.union([pvl.string(), pvl.number()]).default(0),

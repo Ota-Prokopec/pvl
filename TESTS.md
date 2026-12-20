@@ -10,7 +10,7 @@ The testing rules every workspace entry follows. Read this before you write, cha
 [ADR-0062](./docs/adr/0062-unit-tests-sit-next-to-their-source-and-test-every-function.md) records this layout.
 
 - **Unit tests** sit next to their source as `<name>.test.ts`, in `@pcvl/schema`, `@pcvl/compiler`, `@pcvl/react-hook-form-adapter` and `@repo/utils`. Shared unit-test builders (an in-memory ts-morph project, `issueCodes`, `assertSuccess`) go in the package's own `src/testing/` folder, which no barrel exports.
-- **Integration tests** go in `@repo/integration-tests`: anything that runs a built package as a user gets it, spans packages, or compares Compiled Schemas with their Interpreted Schemas. Until that package has taken a package's tests over, they stay in the package's `tests/` folder.
+- **Integration tests** go in `@repo/integration-tests`: anything that runs a built package as a user gets it, spans packages, or compares Compiled Schemas with their Interpreted Schemas.
 - **Type tests** (`*.test-d.ts`, `expectTypeOf`, run by Vitest's typecheck mode) test the public types users write code against, so they exist only in `@repo/integration-tests`.
 
 ## Rules

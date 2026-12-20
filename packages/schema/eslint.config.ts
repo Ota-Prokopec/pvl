@@ -31,12 +31,4 @@ export default defineConfig(
       'jsdoc/require-example': ['error', { contexts: DOCUMENTED, exemptedBy: ['internal'] }],
     },
   },
-  {
-    // A type test declares a schema only to read its inferred type
-    // (`typeof schema`), which this rule would report as unused.
-    files: ['tests/standard-schema-types.test.ts'],
-    rules: {
-      '@typescript-eslint/no-unused-vars': 'off',
-    },
-  },
 );

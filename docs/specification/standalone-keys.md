@@ -124,7 +124,7 @@ A good test exercises external behaviour only: what a Schema's `validate()`, `sh
 
 ### `@pcvl/schema`: existing seams only
 
-- **Type-level inference** (prior art: the type-level blocks of the compile and standard-schema-types suites). `shape` holds exactly the marked keys, `{}` when none, and nested `shape`s require a marker at each level. `shape`/`element` survive `.optional()`, `.nullable()`, `.refine()`, `.standalone()` and `pvl.compile()`, and are gone after `.transform()`. `.standalone()` keeps the chain going, and every Modifier after it, `.transform()` included, keeps the marker. Both compile/standalone orders typecheck to the same type. A union exposes nothing.
+- **Type-level inference** (the schema suite's `compile.test-d.ts`, `inference.test-d.ts` and `surface.test-d.ts`). `shape` holds exactly the marked keys, `{}` when none, and nested `shape`s require a marker at each level. `shape`/`element` survive `.optional()`, `.nullable()`, `.refine()`, `.standalone()` and `pvl.compile()`, and are gone after `.transform()`. `.standalone()` keeps the chain going, and every Modifier after it, `.transform()` included, keeps the marker. Both compile/standalone orders typecheck to the same type. A union exposes nothing.
 - **`validate()` → `Result`** (prior art: the object and array suites). `.standalone()` changes neither accepted values nor Issues. The runtime keys of `shape` equal the marked keys exactly. `shape.<key>.validate()` and `element.validate()` match the declared field Schema.
 - **`pvl.compile()` identity** (prior art: the compile suite). `toBe` still holds for an argument carrying Standalone Keys.
 - No Issue-shape change: paths are unaffected.

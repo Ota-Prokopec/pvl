@@ -1,5 +1,5 @@
 // Turns what a Schema's `validate()` does into plain data the suites compare
-// with `toStrictEqual`.
+// with `toStrictEqual`, or narrows it to its success branch.
 import type { Issue, Result } from '@pcvl/schema';
 import type { ValidationOutcome } from './types.js';
 
@@ -67,5 +67,24 @@ export const validateCapturingThrow = (
     };
   } catch (error) {
     return { thrown: error };
+  }
+};
+
+/**
+ * Narrows `result` to its success branch, failing the test with the Issues it
+ * carried when it isn't one. Annotated on the binding, as an `asserts`
+ * predicate needs.
+ *
+ * ```ts
+ * const result = pvl.string().validate('ab');
+ * assertSuccess(result);
+ * result.value // 'ab'
+ * ```
+ */
+export const assertSuccess: <Output>(
+  result: Result<Output>,
+) => asserts result is { value: Output; issues?: undefined } = (result) => {
+  if (result.issues) {
+    throw new Error(`Expected a success Result, got issues: ${JSON.stringify(result.issues)}`);
   }
 };
