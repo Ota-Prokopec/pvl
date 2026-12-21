@@ -8,9 +8,23 @@ export type SchemaTypesOfCase<TCase> = TCase extends {
   ? { input: InferInput<TSchema>; output: InferOutput<TSchema> }
   : never;
 
-/** {@link SchemaTypesOfCase} of every case, by case module and case name. */
-export type SchemaTypesOfCorpus<TCorpus> = {
-  [ModuleName in keyof TCorpus]: {
-    [CaseName in keyof TCorpus[ModuleName]]: SchemaTypesOfCase<TCorpus[ModuleName][CaseName]>;
-  };
-};
+/** `true` when `TLeft` and `TRight` are identical, as `expectTypeOf().toEqualTypeOf()` compares them. */
+type Equals<TLeft, TRight> =
+  (<T>() => T extends TLeft ? 1 : 2) extends <T>() => T extends TRight ? 1 : 2 ? true : false;
+
+/** The names of a module's cases whose {@link SchemaTypesOfCase} differ in its mirror. */
+export type MismatchedCases<TModule, TCompiledModule> = {
+  [CaseName in keyof TModule]: Equals<
+    SchemaTypesOfCase<TModule[CaseName]>,
+    SchemaTypesOfCase<TCompiledModule[CaseName & keyof TCompiledModule]>
+  > extends true
+    ? never
+    : CaseName;
+}[keyof TModule];
+
+/** The names of a module's cases that name a `divergentTypes`. */
+export type DivergentTypesCases<TModule> = {
+  [CaseName in keyof TModule]: TModule[CaseName] extends { readonly divergentTypes: string }
+    ? CaseName
+    : never;
+}[keyof TModule];

@@ -41,26 +41,14 @@ const SAMPLES = {
   'class instance': new Point(),
 };
 
-/**
- * The label of one value {@link samplesOf} and {@link samplesExcept} pick.
- *
- * @internal
- */
+/** The label of one value {@link samplesOf} and {@link samplesExcept} pick. */
 export type SampleLabel = keyof typeof SAMPLES;
 
-/**
- * The `[label, value]` pairs of the given labels, for `it.each`.
- *
- * @internal
- */
+/** The `[label, value]` pairs of the given labels, for `it.each`. */
 export const samplesOf = (...labels: ReadonlyArray<SampleLabel>): Array<[SampleLabel, unknown]> =>
   labels.map((label) => [label, SAMPLES[label]]);
 
-/**
- * The `[label, value]` pairs of every sample but the given labels, for `it.each`.
- *
- * @internal
- */
+/** The `[label, value]` pairs of every sample but the given labels, for `it.each`. */
 export const samplesExcept = (
   ...labels: ReadonlyArray<SampleLabel>
 ): Array<[SampleLabel, unknown]> =>

@@ -3,13 +3,8 @@
 import * as path from 'node:path';
 import type { Schema } from '@pcvl/schema';
 import { describe, expect, it } from 'vitest';
-import {
-  compileProject,
-  configJson,
-  createFixture,
-  describeResult,
-  schemaFile,
-} from '../testing/fixture.js';
+import { compileProject, configJson, createFixture, schemaFile } from '../testing/fixture.js';
+import { validateCapturingThrow } from '../testing/results.js';
 
 // A scanned file whose Runtime Arguments count their evaluations, or are
 // names a top-level const of the same name is shadowed by, or read `this`.
@@ -149,8 +144,8 @@ const describeBothWindows = (
   interpreted: DateBoundsModule,
   value: unknown,
 ): unknown => {
-  const result = describeResult(compiled.window.validate(value));
-  expect(result).toStrictEqual(describeResult(interpreted.window.validate(value)));
+  const result = validateCapturingThrow(compiled.window, value);
+  expect(result).toStrictEqual(validateCapturingThrow(interpreted.window, value));
   return result;
 };
 
@@ -255,8 +250,8 @@ describe('runCompilation(): Runtime Arguments', () => {
         [interpreted.makeTags(), compiled.makeTags()],
         [interpreted.makeWhen(), compiled.makeWhen()],
       ] as const) {
-        expect(describeResult(compiledSchema.validate(value))).toStrictEqual(
-          describeResult(interpretedSchema.validate(value)),
+        expect(validateCapturingThrow(compiledSchema, value)).toStrictEqual(
+          validateCapturingThrow(interpretedSchema, value),
         );
       }
     }
@@ -280,11 +275,11 @@ describe('runCompilation(): Runtime Arguments', () => {
     )) as ConstOptionsModule;
     interpreted.renameMessage();
     compiled.renameMessage();
-    expect(describeResult(compiled.user.validate('abcd'))).toStrictEqual(
-      describeResult(interpreted.user.validate('abcd')),
+    expect(validateCapturingThrow(compiled.user, 'abcd')).toStrictEqual(
+      validateCapturingThrow(interpreted.user, 'abcd'),
     );
-    expect(describeResult(compiled.user.validate('abcd'))).toMatchObject({
-      issues: [{ message: 'way too long' }],
+    expect(validateCapturingThrow(compiled.user, 'abcd')).toMatchObject({
+      result: { issues: [{ message: 'way too long' }] },
     });
     await expect(import(path.join(root, 'src/schemas/late.ts'))).rejects.toThrow(ReferenceError);
     await expect(import(path.join(root, '.pvl/schemas/late.ts'))).rejects.toThrow(ReferenceError);
@@ -312,8 +307,8 @@ describe('runCompilation(): Runtime Arguments', () => {
     }
     expect(compiled.counts).toStrictEqual({ getRole: 1 });
     expect(interpreted.counts).toStrictEqual({ getRole: 1 });
-    expect(describeResult(compiled.tags.validate(undefined))).toStrictEqual(
-      describeResult(interpreted.tags.validate(undefined)),
+    expect(validateCapturingThrow(compiled.tags, undefined)).toStrictEqual(
+      validateCapturingThrow(interpreted.tags, undefined),
     );
     expect(compiled.tags.validate(undefined)).toStrictEqual({ value: ['a', 'b'] });
   });
@@ -329,24 +324,32 @@ describe('runCompilation(): Runtime Arguments', () => {
 
     expect(payload.diagnostics).toEqual([]);
     expect(describeBothWindows(compiled, interpreted, new Date(2000))).toMatchObject({
-      value: new Date(2000),
+      result: {
+        value: new Date(2000),
+      },
     });
     expect(describeBothWindows(compiled, interpreted, new Date(999))).toMatchObject({
-      issues: [
-        { code: 'TOO_SMALL', message: 'Date is too early' },
-        { code: 'INVALID_VALUE', message: 'Date is not the expected date' },
-      ],
+      result: {
+        issues: [
+          { code: 'TOO_SMALL', message: 'Date is too early' },
+          { code: 'INVALID_VALUE', message: 'Date is not the expected date' },
+        ],
+      },
     });
     interpreted.moveBounds();
     compiled.moveBounds();
     expect(describeBothWindows(compiled, interpreted, new Date(4000))).toMatchObject({
-      value: new Date(4000),
+      result: {
+        value: new Date(4000),
+      },
     });
     expect(describeBothWindows(compiled, interpreted, new Date(4001))).toMatchObject({
-      issues: [
-        { code: 'TOO_BIG', message: 'Date is too late' },
-        { code: 'INVALID_VALUE', message: 'Date is not the expected date' },
-      ],
+      result: {
+        issues: [
+          { code: 'TOO_BIG', message: 'Date is too late' },
+          { code: 'INVALID_VALUE', message: 'Date is not the expected date' },
+        ],
+      },
     });
   });
 
@@ -363,8 +366,8 @@ describe('runCompilation(): Runtime Arguments', () => {
     expect(compiled.evaluated).toStrictEqual(['min', 'message', 'max']);
     expect(compiled.evaluated).toStrictEqual(interpreted.evaluated);
     for (const value of ['x', { name: '', age: 200 }]) {
-      expect(describeResult(compiled.user.validate(value))).toStrictEqual(
-        describeResult(interpreted.user.validate(value)),
+      expect(validateCapturingThrow(compiled.user, value)).toStrictEqual(
+        validateCapturingThrow(interpreted.user, value),
       );
     }
     expect(compiled.user.validate('x').issues?.[0]?.message).toBe('not a user');
@@ -388,8 +391,8 @@ describe('runCompilation(): Runtime Arguments', () => {
     const instance = new compiled.Point();
     expect(compiled.point.validate(instance)).toStrictEqual({ value: instance });
     expect(compiled.classReads).toBe(1);
-    expect(describeResult(compiled.point.validate({}))).toStrictEqual(
-      describeResult(interpreted.point.validate({})),
+    expect(validateCapturingThrow(compiled.point, {})).toStrictEqual(
+      validateCapturingThrow(interpreted.point, {}),
     );
   });
 });

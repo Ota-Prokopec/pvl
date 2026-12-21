@@ -57,7 +57,7 @@ The corpus' `pipeline.ts` pins down [ADR-0010](../../adr/0010-modifiers-run-in-c
 
 ### Property-based tests
 
-Use `fast-check` on primitives and composites where generated inputs find what hand-picked examples miss: off-by-one Constraint boundaries, unusual-but-valid strings and numbers, deeply nested `object`/`array` shapes. A case's `arbitrary` feeds the comparison suite; give one to every case.
+Use `fast-check` on primitives and composites where generated inputs find what hand-picked examples miss: off-by-one Constraint boundaries, unusual-but-valid strings and numbers, deeply nested `object`/`array` shapes. A case's `arbitrary` feeds the schema suite, where every generated input must give a well-formed Result without throwing unless the case names why in `mayThrow`, and the comparison suite; give one to every case.
 
 ### Scope
 

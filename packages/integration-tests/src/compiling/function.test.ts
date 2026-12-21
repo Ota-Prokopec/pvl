@@ -19,6 +19,7 @@ describe('the emitted function cases', () => {
         "length",
         "lengthZero",
         "contradictoryConstraints",
+        "lengthNotANumber",
         "refine",
         "transform",
         "optional",
@@ -350,9 +351,45 @@ describe('the emitted function cases', () => {
     `);
   });
 
+  it('emits lengthNotANumber', () => {
+    expect(schemas.lengthNotANumber).toMatchInlineSnapshot(`
+      "(new (class PvlCompiledSchema9 implements PvlSchema<((...args: unknown[]) => unknown), ((...args: unknown[]) => unknown)> {
+          declare readonly [PVL_SCHEMA_BRAND]: true;
+          readonly _standalone: boolean = false;
+
+          get "~standard"(): PvlStandardSchemaProps<((...args: unknown[]) => unknown), ((...args: unknown[]) => unknown)> {
+            return { version: 1, vendor: "@pcvl/schema", types: undefined, validate: (value: unknown) => this.validate(value) };
+          }
+
+          validate(value: unknown): PvlResult<((...args: unknown[]) => unknown)> {
+            return this._validate(value, []) as PvlResult<((...args: unknown[]) => unknown)>;
+          }
+
+          _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
+            const issues: PvlIssue[] = [];
+            if (typeof value !== "function") {
+              issues.push({ code: "INVALID_TYPE", message: "Expected function", path: path.length > 0 ? path : undefined });
+            } else {
+              if (value.length < 1) {
+                issues.push({ code: "TOO_SMALL", message: "Function declares too few parameters", path: path.length > 0 ? path : undefined });
+              }
+              if (value.length > 1) {
+                issues.push({ code: "TOO_BIG", message: "Function declares too many parameters", path: path.length > 0 ? path : undefined });
+              }
+            }
+            return issues.length > 0 ? { issues } : { value };
+          }
+
+          standalone(): this & PvlStandaloneMarker {
+            return Object.assign(Object.create(Object.getPrototypeOf(this) as object) as this, this, { _standalone: true }) as unknown as this & PvlStandaloneMarker;
+          }
+        })() as PvlSchema<((...args: unknown[]) => unknown), ((...args: unknown[]) => unknown)>)"
+    `);
+  });
+
   it('emits refine', () => {
     expect(schemas.refine).toMatchInlineSnapshot(`
-      "(<TArg0Refined extends ((...args: unknown[]) => unknown) = ((...args: unknown[]) => unknown),>(arg0: ((value: ((...args: unknown[]) => unknown)) => value is TArg0Refined) | ((value: ((...args: unknown[]) => unknown)) => boolean)): PvlSchema<((...args: unknown[]) => unknown), TArg0Refined> => new (class PvlCompiledSchema9 implements PvlSchema<((...args: unknown[]) => unknown), TArg0Refined> {
+      "(<TArg0Refined extends ((...args: unknown[]) => unknown) = ((...args: unknown[]) => unknown),>(arg0: ((value: ((...args: unknown[]) => unknown)) => value is TArg0Refined) | ((value: ((...args: unknown[]) => unknown)) => boolean)): PvlSchema<((...args: unknown[]) => unknown), TArg0Refined> => new (class PvlCompiledSchema10 implements PvlSchema<((...args: unknown[]) => unknown), TArg0Refined> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 
@@ -387,7 +424,7 @@ describe('the emitted function cases', () => {
 
   it('emits transform', () => {
     expect(schemas.transform).toMatchInlineSnapshot(`
-      "(<TArg0Output = unknown,>(arg0: (value: ((...args: unknown[]) => unknown)) => TArg0Output): PvlSchema<((...args: unknown[]) => unknown), TArg0Output> => new (class PvlCompiledSchema10 implements PvlSchema<((...args: unknown[]) => unknown), TArg0Output> {
+      "(<TArg0Output = unknown,>(arg0: (value: ((...args: unknown[]) => unknown)) => TArg0Output): PvlSchema<((...args: unknown[]) => unknown), TArg0Output> => new (class PvlCompiledSchema11 implements PvlSchema<((...args: unknown[]) => unknown), TArg0Output> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 
@@ -422,7 +459,7 @@ describe('the emitted function cases', () => {
 
   it('emits optional', () => {
     expect(schemas.optional).toMatchInlineSnapshot(`
-      "(new (class PvlCompiledSchema11 implements PvlSchema<((...args: unknown[]) => unknown) | undefined, ((...args: unknown[]) => unknown) | undefined> {
+      "(new (class PvlCompiledSchema12 implements PvlSchema<((...args: unknown[]) => unknown) | undefined, ((...args: unknown[]) => unknown) | undefined> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 
@@ -457,7 +494,7 @@ describe('the emitted function cases', () => {
 
   it('emits nullable', () => {
     expect(schemas.nullable).toMatchInlineSnapshot(`
-      "(new (class PvlCompiledSchema12 implements PvlSchema<((...args: unknown[]) => unknown) | null, ((...args: unknown[]) => unknown) | null> {
+      "(new (class PvlCompiledSchema13 implements PvlSchema<((...args: unknown[]) => unknown) | null, ((...args: unknown[]) => unknown) | null> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 
@@ -488,7 +525,7 @@ describe('the emitted function cases', () => {
 
   it('emits withDefault', () => {
     expect(schemas.withDefault).toMatchInlineSnapshot(`
-      "(new (class PvlCompiledSchema13 implements PvlSchema<((...args: unknown[]) => unknown) | undefined, ((...args: unknown[]) => unknown)> {
+      "(new (class PvlCompiledSchema14 implements PvlSchema<((...args: unknown[]) => unknown) | undefined, ((...args: unknown[]) => unknown)> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 
@@ -526,7 +563,7 @@ describe('the emitted function cases', () => {
 
   it('emits validDefault', () => {
     expect(schemas.validDefault).toMatchInlineSnapshot(`
-      "(new (class PvlCompiledSchema14 implements PvlSchema<((...args: unknown[]) => unknown) | undefined, ((...args: unknown[]) => unknown)> {
+      "(new (class PvlCompiledSchema15 implements PvlSchema<((...args: unknown[]) => unknown) | undefined, ((...args: unknown[]) => unknown)> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 

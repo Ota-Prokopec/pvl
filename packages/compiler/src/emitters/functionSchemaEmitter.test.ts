@@ -146,7 +146,7 @@ describe.each([
     },
   );
 
-  // A known divergence, reported, not fixed here: the emitted `field0.length < NaN` never fails, while the interpreted `fn.length >= NaN` never passes.
+  // divergent: the emitted `field0.length < NaN` never fails, while the interpreted `fn.length >= NaN` never passes.
   (nanDiverges ? it.fails : it)(
     'runs as the interpreted Constraint does with the count NaN',
     () => {

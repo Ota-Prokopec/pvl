@@ -131,7 +131,7 @@ describe.each([
     },
   );
 
-  // A known divergence, reported, not fixed here: the emitted `length < NaN` never fails, while the interpreted `length >= NaN` never passes.
+  // divergent: the emitted `length < NaN` never fails, while the interpreted `length >= NaN` never passes.
   (nanDiverges ? it.fails : it)(
     'runs as the interpreted Constraint does with the bound NaN',
     () => {

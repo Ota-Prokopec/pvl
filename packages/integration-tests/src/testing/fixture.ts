@@ -1,11 +1,10 @@
 // What every `runCompilation()` test shares: fixture projects in a temporary
-// directory, reading their files back, and asserting a run's diagnostics and
-// a Compiled Schema's Results.
+// directory, reading their files back, and asserting a run's diagnostics.
 import * as fsPromises from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as url from 'node:url';
-import type { Issue, Result, Schema } from '@pcvl/schema';
+import type { Schema } from '@pcvl/schema';
 import { afterEach, expect } from 'vitest';
 import {
   DIAGNOSTIC_CODE,
@@ -137,31 +136,6 @@ export type SchemasModule = Readonly<Record<string, Pick<Schema<unknown>, 'valid
 export type CompiledFixture = {
   root: string;
   payload: CompilationOutput;
-};
-
-/**
- * A Result as plain data, to compare a Compiled Schema's with the
- * interpreted one's. An Issue is compared by its code, message and path,
- * its class left out; an accepted object, by its keys in order too, which
- * comparing the values alone would miss.
- *
- * ```ts
- * describeResult({ value: { b: 1, a: 2 } }) // { value: { b: 1, a: 2 }, keys: ['b', 'a'] }
- * describeResult({ issues: [<Issue TOO_SMALL at ['name']>] })
- * // { issues: [{ code: 'TOO_SMALL', message: '…', path: ['name'] }] }
- * ```
- */
-export const describeResult = (result: Result<unknown>): unknown => {
-  if (result.issues) {
-    return {
-      issues: result.issues.map(({ code, message, path }: Issue) => ({ code, message, path })),
-    };
-  }
-  const { value } = result;
-  return {
-    value,
-    keys: typeof value === 'object' && value !== null ? Reflect.ownKeys(value) : undefined,
-  };
 };
 
 /** A `pvlconfig.json` body. */

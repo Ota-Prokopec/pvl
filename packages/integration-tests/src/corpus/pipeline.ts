@@ -129,6 +129,7 @@ export const coerceThenOptional = {
   valid: [{ input: undefined, expected: { value: 'undefined' } }],
   invalid: [],
   arbitrary: ANY_INPUT,
+  mayThrow: "`String()` throws on an object it can't convert, such as a null-prototype one",
 } satisfies Case;
 
 // `.optional()` chained first short-circuits before `.coerce()` runs.
@@ -137,6 +138,7 @@ export const optionalThenCoerce = {
   valid: [{ input: undefined, expected: { value: undefined } }],
   invalid: [],
   arbitrary: ANY_INPUT,
+  mayThrow: "`String()` throws on an object it can't convert, such as a null-prototype one",
 } satisfies Case;
 
 // A date's `.coerce()` leaves `undefined` alone for `.optional()`.
@@ -244,6 +246,7 @@ export const coerceThenDefault = {
   valid: [{ input: undefined, expected: { value: 'undefined' } }],
   invalid: [],
   arbitrary: ANY_INPUT,
+  mayThrow: "`String()` throws on an object it can't convert, such as a null-prototype one",
 } satisfies Case;
 
 // `.transform()` gets the default.
@@ -304,6 +307,7 @@ export const nullableThenRefine = {
   valid: [{ input: null, expected: { value: null } }],
   invalid: [],
   arbitrary: ANY_INPUT,
+  mayThrow: '`failIfCalled` throws on a string that reaches it',
 } satisfies Case;
 
 // `.passthrough()` applies to the whole chain, so `.refine()` before or after it sees the undeclared keys.
@@ -326,19 +330,18 @@ export const passthroughThenRefine = {
   arbitrary: COMPOSITE_INPUT,
 } satisfies Case;
 
-// Left uncompiled: compiled, it validates alike, but its Output type drops
-// `.passthrough()`'s `Record<string, unknown>`, which the comparison type test
-// catches. Compile it again once the compiler keeps it.
+// Validates alike on both paths, so only the comparison type test treats it as divergent.
 export const refineThenPassthrough = {
-  schema: pvl
-    .object({ id: pvl.string() })
-    .refine((value) => 'meta' in value)
-    .passthrough(),
+  schema: pvl.compile(
+    pvl
+      .object({ id: pvl.string() })
+      .refine((value) => 'meta' in value)
+      .passthrough(),
+  ),
   valid: [{ input: { id: 'a', meta: 1 }, expected: { value: { id: 'a', meta: 1 } } }],
   invalid: [],
   arbitrary: COMPOSITE_INPUT,
-  compiled: false,
-  reason:
+  divergentTypes:
     "the Compiled Schema's Output drops `.passthrough()`'s `Record<string, unknown>` after a `.refine()`",
 } satisfies Case;
 
@@ -423,4 +426,5 @@ export const failedConstraintSkipsTransform = {
     },
   ],
   arbitrary: ANY_INPUT,
+  mayThrow: '`failIfCalled` throws on a string that reaches it',
 } satisfies Case;

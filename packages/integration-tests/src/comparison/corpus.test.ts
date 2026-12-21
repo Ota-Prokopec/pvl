@@ -1,7 +1,8 @@
 // The comparison suite: every compiled case of the case corpus, validated by
 // its Compiled Schema from the `pvl compile` mirror, must give what its
 // Interpreted Schema gives and what each row expects, on its rows and on the
-// inputs its arbitrary generates.
+// inputs its arbitrary generates. A case that names a `divergent` Result runs
+// as an expected failure.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import * as compiledCorpus from '../../.pvl/corpus/corpus.js';
@@ -22,8 +23,10 @@ describe.each(Object.entries(corpus).filter(([, cases]) => findCompiledCases(cas
 
     describe.each(findCompiledCases(cases))('%s', (caseName, testCase) => {
       const compiledSchema = compiledCases[caseName]!.schema;
+      // A case naming a divergence is expected to fail, so it turns red once the paths agree.
+      const test = testCase.divergent === undefined ? it : it.fails;
 
-      it.each([...testCase.valid, ...testCase.invalid])(
+      test.each([...testCase.valid, ...testCase.invalid])(
         'validates $input as the interpreted path does',
         ({ input, expected }) => {
           expect(validateCapturingThrow(compiledSchema, input)).toStrictEqual(
@@ -33,7 +36,7 @@ describe.each(Object.entries(corpus).filter(([, cases]) => findCompiledCases(cas
         },
       );
 
-      it.skipIf(testCase.arbitrary === undefined)(
+      (testCase.arbitrary === undefined ? it.skip : test)(
         'validates generated inputs as the interpreted path does, throwing where it throws',
         () => {
           fc.assert(

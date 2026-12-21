@@ -103,7 +103,7 @@ describe.each([
     },
   );
 
-  // A known divergence, reported, not fixed here: the emitted `field0 < NaN` never fails, while the interpreted `value >= NaN` never passes.
+  // divergent: the emitted `field0 < NaN` never fails, while the interpreted `value >= NaN` never passes.
   it.fails('runs as the interpreted Constraint does with the bound NaN', () => {
     expectIssuesAsInterpreted({
       statements: [textOf(method({ ...ROOT_INPUT, args: [Number.NaN] }))],

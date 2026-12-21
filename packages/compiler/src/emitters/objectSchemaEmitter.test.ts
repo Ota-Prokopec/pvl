@@ -15,7 +15,7 @@ import { readRuntimeArguments, readSchema } from '../testing/schema.js';
 import { CHECK_OPTIONS_TYPE_STRING } from './consts/checkOptions.js';
 import {
   emitFieldChecks,
-  emitKeyValueNotInluded,
+  emitKeyValueNotIncluded,
   emitOutputAssignment,
   emitUnknownKeysCopy,
   emitUnrecognizedKeyIssue,
@@ -77,19 +77,19 @@ describe('nameFields', () => {
   });
 });
 
-describe('emitKeyValueNotInluded', () => {
+describe('emitKeyValueNotIncluded', () => {
   // N/A: wrong types, `undefined` and `null`, numbers, cyclic, frozen and class-instance objects, because the keys are the shape's, read as strings.
 
   it('is true for no declared key', () => {
-    expect(emitKeyValueNotInluded([])).toBe('true');
+    expect(emitKeyValueNotIncluded([])).toBe('true');
   });
 
   it('compares the key with each declared one', () => {
-    expect(emitKeyValueNotInluded(['name', 'age'])).toBe('key !== "name" && key !== "age"');
+    expect(emitKeyValueNotIncluded(['name', 'age'])).toBe('key !== "name" && key !== "age"');
   });
 
   it('writes special, empty, quoted and non-ASCII keys as string literals', () => {
-    expect(emitKeyValueNotInluded(['__proto__', 'constructor', '0', '', 'say "hi"', 'é😀'])).toBe(
+    expect(emitKeyValueNotIncluded(['__proto__', 'constructor', '0', '', 'say "hi"', 'é😀'])).toBe(
       String.raw`key !== "__proto__" && key !== "constructor" && key !== "0" && key !== "" && key !== "say \"hi\"" && key !== "é😀"`,
     );
   });

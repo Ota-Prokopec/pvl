@@ -9,7 +9,7 @@ The testing rules every workspace entry follows. Read this before you write, cha
 
 [ADR-0062](./docs/adr/0062-unit-tests-sit-next-to-their-source-and-test-every-function.md) records this layout.
 
-- **Unit tests** sit next to their source as `<name>.test.ts`, in `@pcvl/schema`, `@pcvl/compiler`, `@pcvl/react-hook-form-adapter` and `@repo/utils`. Shared unit-test builders (an in-memory ts-morph project, `issueCodes`, `assertSuccess`) go in the package's own `src/testing/` folder, which no barrel exports.
+- **Unit tests** sit next to their source as `<name>.test.ts`, in `@pcvl/schema`, `@pcvl/compiler`, `@pcvl/react-hook-form-adapter` and `@repo/utils`. Shared unit-test builders (the compiler's in-memory ts-morph `createModule`, the schema's `assertSuccess` and `samplesOf`) go in the package's own `src/testing/` folder, which no barrel exports.
 - **Integration tests** go in `@repo/integration-tests`: anything that runs a built package as a user gets it, spans packages, or compares Compiled Schemas with their Interpreted Schemas.
 - **Type tests** (`*.test-d.ts`, `expectTypeOf`, run by Vitest's typecheck mode) test the public types users write code against, so they exist only in `@repo/integration-tests`.
 
@@ -20,6 +20,10 @@ The testing rules every workspace entry follows. Read this before you write, cha
 - **Assert on return values and thrown errors only**, never on private fields or on which helper was called.
 - **Tests cover every error and warning path**, not only the happy path: every `throw` and every diagnostic branch gets a case. Enumerate every diagnostic a component (CLI included) can produce and write a case per diagnostic.
 - **Compare against a reference implementation where one exists**, rather than asserting the output is non-empty. For the compiler, that reference is the interpreted `@pcvl/schema` path.
+
+## Known divergences
+
+A known difference between a Compiled Schema's result and its Interpreted Schema's is an expected failure (`it.fails`), so it turns red once fixed. It names the difference: a corpus case's `divergent` marker, or a `// divergent: <reason>` comment above a unit test. Odd behaviour on a single path, with no reference to compare against, gets a plain test pinning the current behaviour and a `shortcut:` comment.
 
 ## The wrong-values checklist
 

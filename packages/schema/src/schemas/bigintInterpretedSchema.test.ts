@@ -7,12 +7,8 @@ import { BigintInterpretedSchema } from './bigintInterpretedSchema.js';
 const MESSAGES = DEFAULT_MESSAGES.bigintSchema;
 
 describe('BigintInterpretedSchema', () => {
-  // N/A for the constructor and each Constraint: wrong types, `null`, collections, special keys,
-  // cyclic, frozen and class-instance objects, because each takes typed arguments and a
-  // Constraint runs only on a value the type check accepted. `_checkType` walks every item
-  // through the shared samples.
-
   describe('constructor', () => {
+    // N/A: wrong types, `null`, collections, special keys, cyclic, frozen and class-instance objects, because it takes typed arguments; `_checkType` walks them through the shared samples.
     it("reports the type check's default message without options", () => {
       expect(new BigintInterpretedSchema().validate(1)).toEqual(
         failure('INVALID_TYPE', MESSAGES.type),
@@ -50,6 +46,7 @@ describe('BigintInterpretedSchema', () => {
   });
 
   describe('min', () => {
+    // N/A: wrong types, `null`, collections, special keys, cyclic, frozen and class-instance objects, because it takes typed arguments and runs only on a value the type check accepted.
     const schema = new BigintInterpretedSchema().min(2n);
 
     it('accepts exactly the minimum and above it', () => {
@@ -79,6 +76,7 @@ describe('BigintInterpretedSchema', () => {
   });
 
   describe('max', () => {
+    // N/A: wrong types, `null`, collections, special keys, cyclic, frozen and class-instance objects, because it takes typed arguments and runs only on a value the type check accepted.
     const schema = new BigintInterpretedSchema().max(2n);
 
     it('accepts exactly the maximum and below it', () => {

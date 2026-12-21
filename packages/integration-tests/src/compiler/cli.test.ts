@@ -35,13 +35,14 @@ type CliRun = {
   stderr: string;
 };
 
-// Inherits `process.env`, so a test's `vi.stubEnv` reaches the CLI.
+// Inherits `process.env`, so a test's `vi.stubEnv` reaches the CLI. A child still running
+// after 20s, inside the 30s test timeout, is killed, so a hung CLI fails its own test.
 const run = (cwd: string, argv: ReadonlyArray<string>): Promise<CliRun> =>
   new Promise((resolve, reject) => {
     childProcess.execFile(
       process.execPath,
       [PVL_BIN, ...argv],
-      { cwd },
+      { cwd, timeout: 20_000, killSignal: 'SIGKILL' },
       (error, stdout, stderr) => {
         const exitCode = error === null ? 0 : error.code;
         // A non-zero exit carries its exit code; any other failure means the CLI never ran.

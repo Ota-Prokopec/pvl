@@ -3,7 +3,7 @@ import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
 import type { CheckOptions, InterpretedSchemaKind } from '../types.js';
-import { isRegexp } from '../utils.js';
+import { isRegexp } from './isRegexp.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 
 interface RegexpInterpretedSchemaKind extends InterpretedSchemaKind<

@@ -1259,6 +1259,7 @@ export const coercedFields = {
     },
   ],
   arbitrary: COMPOSITE_INPUT,
+  mayThrow: "`String()` throws on an object it can't convert, such as a null-prototype one",
 } satisfies Case;
 
 export const transformedFields = {
@@ -1310,6 +1311,7 @@ export const transformedFields = {
     },
   ],
   arbitrary: COMPOSITE_INPUT,
+  mayThrow: "`String()` throws on an object it can't convert, such as a null-prototype one",
 } satisfies Case;
 
 // An object's own Modifiers run on its output, a failed field skipping them.

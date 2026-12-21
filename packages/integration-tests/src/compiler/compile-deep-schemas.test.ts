@@ -6,12 +6,12 @@ import {
   compileProject,
   configJson,
   createFixture,
-  describeResult,
   type CompiledFixture,
   readFixtureFile,
   schemaFile,
   type SchemasModule,
 } from '../testing/fixture.js';
+import { validateCapturingThrow } from '../testing/results.js';
 
 /**
  * A Schema `depth` levels deep, alternating an object and an array around a
@@ -90,8 +90,8 @@ describe('runCompilation(): deeply nested Schemas', () => {
       deepValue(depth),
       ...Array.from({ length: depth + 1 }, (_, brokenDepth) => deepValue(depth, brokenDepth)),
     ]) {
-      expect(describeResult(compiled.deep!.validate(value))).toStrictEqual(
-        describeResult(interpreted.deep!.validate(value)),
+      expect(validateCapturingThrow(compiled.deep!, value)).toStrictEqual(
+        validateCapturingThrow(interpreted.deep!, value),
       );
     }
   });

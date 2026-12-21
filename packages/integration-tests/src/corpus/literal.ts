@@ -200,6 +200,7 @@ export const coerceString = {
   ],
   invalid: [43, undefined].map((input): Row => ({ input, expected: LITERAL_VALUE_FAILURE })),
   arbitrary: LITERAL_ARBITRARY,
+  mayThrow: "`String()` throws on an object it can't convert, such as a null-prototype one",
 } satisfies Case;
 
 export const coerceNumber = {

@@ -24,7 +24,15 @@ export default defineConfig(
   {
     files: ['src/**/*.ts'],
     // Outside the barrel on purpose, so TypeDoc never publishes them.
-    ignores: ['src/modifiers/**', 'src/utils.ts'],
+    ignores: [
+      'src/modifiers/**',
+      'src/testing/**',
+      'src/utils.ts',
+      'src/schemas/isMap.ts',
+      'src/schemas/isRegexp.ts',
+      'src/schemas/isSet.ts',
+      'src/schemas/objectStrictModifier.ts',
+    ],
     plugins: { jsdoc },
     rules: {
       'jsdoc/require-jsdoc': ['error', { require: {}, contexts: DOCUMENTED }],

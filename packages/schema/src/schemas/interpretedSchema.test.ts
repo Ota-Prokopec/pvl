@@ -5,7 +5,7 @@ import { MODIFIER_TAG } from '../modifiers/enums.js';
 import type { Modifier, ModifierShape } from '../modifiers/modifiers.js';
 import type { Result } from '../result.js';
 import { samplesExcept, samplesOf } from '../testing/samples.js';
-import { valueOf } from '../testing/valueOf.js';
+import { assertSuccess } from '../testing/assertSuccess.js';
 import type { PreModifiersResult } from '../types.js';
 import { InterpretedSchema } from './interpretedSchema.js';
 
@@ -249,7 +249,7 @@ describe('InterpretedSchema', () => {
         tags: [MODIFIER_TAG.SHORT_CIRCUIT],
         fn: (current) => ({ value: current }),
       });
-      expect(Object.is(valueOf(schema._validate(value, [])), value)).toBe(true);
+      expect(Object.is(assertSuccess(schema._validate(value, [])), value)).toBe(true);
     });
 
     it('throws what a modifier throws', () => {
@@ -374,7 +374,7 @@ describe('InterpretedSchema', () => {
 
     it.each(samplesExcept())('hands %s through untouched with no modifier', (_, value) => {
       expect(
-        Object.is(valueOf(new TextSchema()['_runPostModifiers'](state(value), [])), value),
+        Object.is(assertSuccess(new TextSchema()['_runPostModifiers'](state(value), [])), value),
       ).toBe(true);
     });
   });

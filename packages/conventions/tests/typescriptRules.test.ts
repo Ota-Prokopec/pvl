@@ -450,12 +450,13 @@ typescriptTester.run('no-javascript-files', noJavascriptFiles, {
   ],
 });
 
-const testedRoot = createFixture({ 'src/tested.test.ts': '' });
+const testedRoot = createFixture({ 'src/tested.test.ts': '', 'src/form.test.tsx': '' });
 const inTested = (file: string): string => path.join(testedRoot, 'src', file);
 
 typescriptTester.run('source-has-test', sourceHasTest, {
   valid: [
     { code: "export const pluralize = (): string => '';", filename: inTested('tested.ts') },
+    { code: 'export const Form = (): null => null;', filename: inTested('form.tsx') },
     { code: 'export type Row = { input: unknown };', filename: inTested('types.ts') },
     {
       code: "export const LIMIT = 3;\nexport const NAMES = ['a'] as const;\nexport const SEEN = new Set(['a']);",
@@ -477,6 +478,11 @@ typescriptTester.run('source-has-test', sourceHasTest, {
       code: "export const pluralize = (): string => '';",
       filename: inTested('untested.ts'),
       errors: [{ messageId: 'missingTest', data: { test: 'untested.test.ts' } }],
+    },
+    {
+      code: 'export const Form = (): null => null;',
+      filename: inTested('untested.tsx'),
+      errors: [{ messageId: 'missingTest', data: { test: 'untested.test.tsx' } }],
     },
     {
       code: 'export class Writer {}',

@@ -7,6 +7,7 @@ import {
   coerceToString,
 } from '@pcvl/schema';
 import { describe, expect, it } from 'vitest';
+import { SAMPLES } from '../../testing/samples.js';
 import {
   emitCoerceToBigint,
   emitCoerceToBoolean,
@@ -35,52 +36,18 @@ const runEmitted = (coercion: string, input: unknown): Outcome => {
   return outcomeOf(() => coerce(input));
 };
 
-class Point {
-  public readonly x = 1;
-}
-
-const cyclic: Record<string, unknown> = {};
-cyclic.self = cyclic;
-
-/** The wrong values of TESTS.md's checklist, each a value `.coerce()` may be handed by `validate(input: unknown)`. */
+/** The checklist's samples, plus the strings and numbers a coercion reads differently. */
 const INPUTS: ReadonlyArray<readonly [string, unknown]> = [
-  ['undefined', undefined],
-  ['null', null],
-  ['NaN', Number.NaN],
-  ['Infinity', Number.POSITIVE_INFINITY],
-  ['-Infinity', Number.NEGATIVE_INFINITY],
-  ['-0', -0],
-  ['0', 0],
-  ['1.5', 1.5],
+  ...SAMPLES,
   ['an integer', 12],
-  ['the empty string', ''],
+  ['0n', 0n],
   ['a blank string', ' '],
   ['a numeric string', '12'],
   ['a decimal string', '12.5'],
   ['a hexadecimal string', '0x1f'],
   ['an exponent string', '1e3'],
   ['a date string', '2024-01-02'],
-  ['a word', 'abc'],
-  ['a non-ASCII string', 'é😀עברית'],
-  ['a very long string', '9'.repeat(10_000)],
-  ['true', true],
-  ['false', false],
-  ['a bigint', 10n],
-  ['0n', 0n],
-  ['a symbol', Symbol('s')],
-  ['an empty array', []],
-  ['an empty object', {}],
-  ['an empty Set', new Set()],
-  ['an empty Map', new Map()],
-  ['an object with a __proto__ key', JSON.parse('{"__proto__": 1}') as unknown],
-  ['an object with a constructor key', { constructor: 1 }],
-  ['an object with a numeric-string key', { '0': 1 }],
-  ['a cyclic object', cyclic],
-  ['a frozen object', Object.freeze({ a: 1 })],
-  ['a class instance', new Point()],
-  ['a null-prototype object', Object.create(null) as unknown],
-  ['a Date', new Date(0)],
-  ['a function', (): void => undefined],
+  ['a very long numeric string', '9'.repeat(10_000)],
 ];
 
 describe.each([

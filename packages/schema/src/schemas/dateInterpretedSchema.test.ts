@@ -1,7 +1,7 @@
 import * as vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { failure } from '../testing/failure.js';
-import { valueOf } from '../testing/valueOf.js';
+import { assertSuccess } from '../testing/assertSuccess.js';
 import { DEFAULT_MESSAGES } from '../consts.js';
 import { samplesExcept } from '../testing/samples.js';
 import { DateInterpretedSchema } from './dateInterpretedSchema.js';
@@ -11,12 +11,8 @@ const MESSAGES = DEFAULT_MESSAGES.dateSchema;
 const at = (time: number): Date => new Date(time);
 
 describe('DateInterpretedSchema', () => {
-  // N/A for the constructor and each Constraint: wrong types, `null`, collections, special keys,
-  // cyclic, frozen and class-instance objects, because each takes typed arguments and a
-  // Constraint runs only on a value the type check accepted. `_checkType` walks every item
-  // through the shared samples.
-
   describe('constructor', () => {
+    // N/A: wrong types, `null`, collections, special keys, cyclic, frozen and class-instance objects, because it takes typed arguments; `_checkType` walks them through the shared samples.
     it("reports the type check's default messages without options", () => {
       expect(new DateInterpretedSchema().validate(0)).toEqual(
         failure('INVALID_TYPE', MESSAGES.type),
@@ -39,7 +35,7 @@ describe('DateInterpretedSchema', () => {
   describe('_checkType', () => {
     it('accepts a Date, handing back the same instance', () => {
       const date = at(0);
-      expect(valueOf(new DateInterpretedSchema()._checkType(date, []))).toBe(date);
+      expect(assertSuccess(new DateInterpretedSchema()._checkType(date, []))).toBe(date);
     });
 
     it('accepts a frozen Date, a subclass instance and a Date from another realm', () => {
@@ -82,6 +78,7 @@ describe('DateInterpretedSchema', () => {
   });
 
   describe('min', () => {
+    // N/A: wrong types, `null`, collections, special keys, cyclic, frozen and class-instance objects, because it takes typed arguments and runs only on a value the type check accepted.
     const schema = new DateInterpretedSchema().min(at(1000));
 
     it('accepts exactly the minimum and later', () => {
@@ -116,6 +113,7 @@ describe('DateInterpretedSchema', () => {
   });
 
   describe('max', () => {
+    // N/A: wrong types, `null`, collections, special keys, cyclic, frozen and class-instance objects, because it takes typed arguments and runs only on a value the type check accepted.
     const schema = new DateInterpretedSchema().max(at(1000));
 
     it('accepts exactly the maximum and earlier', () => {
@@ -144,6 +142,7 @@ describe('DateInterpretedSchema', () => {
   });
 
   describe('exact', () => {
+    // N/A: wrong types, `null`, collections, special keys, cyclic, frozen and class-instance objects, because it takes typed arguments and runs only on a value the type check accepted.
     const schema = new DateInterpretedSchema().exact(at(1000));
 
     it('accepts the same moment in another Date instance', () => {
@@ -194,7 +193,7 @@ describe('DateInterpretedSchema', () => {
 
     it('keeps a Date as the same instance', () => {
       const date = at(0);
-      expect(valueOf(schema.validate(date))).toBe(date);
+      expect(assertSuccess(schema.validate(date))).toBe(date);
     });
 
     // N/A: the remaining inputs, because `coerceToDate`'s own test walks every one.

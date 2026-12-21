@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { failure } from '../testing/failure.js';
-import { valueOf } from '../testing/valueOf.js';
+import { assertSuccess } from '../testing/assertSuccess.js';
 import { DEFAULT_MESSAGES } from '../consts.js';
 import { samplesExcept, samplesOf } from '../testing/samples.js';
 import { NumberInterpretedSchema } from './numberInterpretedSchema.js';
@@ -10,12 +10,8 @@ const MESSAGES = DEFAULT_MESSAGES.numberSchema;
 const NUMBERS = ['Infinity', '-Infinity', '-0', 'integer', 'fraction'] as const;
 
 describe('NumberInterpretedSchema', () => {
-  // N/A for the constructor and each Constraint: wrong types, `null`, collections, special keys,
-  // cyclic, frozen and class-instance objects, because each takes typed arguments and a
-  // Constraint runs only on a value the type check accepted. `_checkType` walks every item
-  // through the shared samples.
-
   describe('constructor', () => {
+    // N/A: wrong types, `null`, collections, special keys, cyclic, frozen and class-instance objects, because it takes typed arguments; `_checkType` walks them through the shared samples.
     it("reports the type check's default message without options", () => {
       expect(new NumberInterpretedSchema().validate('1')).toEqual(
         failure('INVALID_TYPE', MESSAGES.type),
@@ -34,9 +30,9 @@ describe('NumberInterpretedSchema', () => {
 
   describe('_checkType', () => {
     it.each(samplesOf(...NUMBERS))('accepts %s', (_, value) => {
-      expect(Object.is(valueOf(new NumberInterpretedSchema()._checkType(value, [])), value)).toBe(
-        true,
-      );
+      expect(
+        Object.is(assertSuccess(new NumberInterpretedSchema()._checkType(value, [])), value),
+      ).toBe(true);
     });
 
     it.each(samplesExcept(...NUMBERS))('rejects %s with INVALID_TYPE', (_, value) => {
@@ -53,6 +49,7 @@ describe('NumberInterpretedSchema', () => {
   });
 
   describe('min', () => {
+    // N/A: wrong types, `null`, collections, special keys, cyclic, frozen and class-instance objects, because it takes typed arguments and runs only on a value the type check accepted.
     const schema = new NumberInterpretedSchema().min(2);
 
     it('accepts exactly the minimum and above it, Infinity included', () => {
@@ -70,7 +67,9 @@ describe('NumberInterpretedSchema', () => {
     });
 
     it('takes -0 as equal to a minimum of 0', () => {
-      expect(Object.is(valueOf(new NumberInterpretedSchema().min(0).validate(-0)), -0)).toBe(true);
+      expect(Object.is(assertSuccess(new NumberInterpretedSchema().min(0).validate(-0)), -0)).toBe(
+        true,
+      );
     });
 
     it('reports at the path, with a custom message or the empty-message default', () => {
@@ -94,6 +93,7 @@ describe('NumberInterpretedSchema', () => {
   });
 
   describe('max', () => {
+    // N/A: wrong types, `null`, collections, special keys, cyclic, frozen and class-instance objects, because it takes typed arguments and runs only on a value the type check accepted.
     const schema = new NumberInterpretedSchema().max(2);
 
     it('accepts exactly the maximum and below it, -Infinity included', () => {
@@ -131,12 +131,13 @@ describe('NumberInterpretedSchema', () => {
   });
 
   describe('int', () => {
+    // N/A: wrong types, `null`, collections, special keys, cyclic, frozen and class-instance objects, because it takes typed arguments and runs only on a value the type check accepted.
     const schema = new NumberInterpretedSchema().int();
 
     it('accepts an integer, 0, -0 and the largest safe integer', () => {
       expect(schema.validate(42)).toEqual({ value: 42 });
       expect(schema.validate(0)).toEqual({ value: 0 });
-      expect(Object.is(valueOf(schema.validate(-0)), -0)).toBe(true);
+      expect(Object.is(assertSuccess(schema.validate(-0)), -0)).toBe(true);
       expect(schema.validate(Number.MAX_SAFE_INTEGER)).toEqual({ value: Number.MAX_SAFE_INTEGER });
     });
 
@@ -174,7 +175,7 @@ describe('NumberInterpretedSchema', () => {
 
     it('turns a numeric string and a boolean into a number before the type check', () => {
       expect(schema.validate('42')).toEqual({ value: 42 });
-      expect(valueOf(schema.validate('-0'))).toBe(-0);
+      expect(assertSuccess(schema.validate('-0'))).toBe(-0);
       expect(schema.validate('Infinity')).toEqual({ value: Number.POSITIVE_INFINITY });
       expect(schema.validate('')).toEqual({ value: 0 });
       expect(schema.validate(true)).toEqual({ value: 1 });

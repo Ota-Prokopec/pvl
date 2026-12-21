@@ -398,6 +398,7 @@ export const throwingTransform = {
     },
   ],
   arbitrary: fc.oneof(fc.constant('boom'), ANY_INPUT),
+  mayThrow: "the transform throws on `'boom'`",
 } satisfies Case;
 
 // `String()` runs on any input before the type check; it throws on a null-prototype object.
@@ -421,6 +422,7 @@ export const coerce = {
     },
   })),
   arbitrary: ANY_INPUT,
+  mayThrow: "`String()` throws on an object it can't convert, such as a null-prototype one",
 } satisfies Case;
 
 // `.optional()` chained before `.coerce()` keeps `undefined`; chained after, `undefined` is coerced.
@@ -432,6 +434,7 @@ export const optionalThenCoerce = {
   ],
   invalid: [],
   arbitrary: ANY_INPUT,
+  mayThrow: "`String()` throws on an object it can't convert, such as a null-prototype one",
 } satisfies Case;
 
 export const coerceThenOptional = {
@@ -439,6 +442,7 @@ export const coerceThenOptional = {
   valid: [{ input: undefined, expected: { value: 'undefined' } }],
   invalid: [],
   arbitrary: ANY_INPUT,
+  mayThrow: "`String()` throws on an object it can't convert, such as a null-prototype one",
 } satisfies Case;
 
 export const optional = {

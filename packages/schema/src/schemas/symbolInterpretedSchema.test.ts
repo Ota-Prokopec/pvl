@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { failure } from '../testing/failure.js';
-import { valueOf } from '../testing/valueOf.js';
+import { assertSuccess } from '../testing/assertSuccess.js';
 import { DEFAULT_MESSAGES } from '../consts.js';
 import { samplesExcept } from '../testing/samples.js';
 import { SymbolInterpretedSchema } from './symbolInterpretedSchema.js';
@@ -8,12 +8,8 @@ import { SymbolInterpretedSchema } from './symbolInterpretedSchema.js';
 const MESSAGES = DEFAULT_MESSAGES.symbolSchema;
 
 describe('SymbolInterpretedSchema', () => {
-  // N/A for the constructor and each Constraint: wrong types, `null`, collections, special keys,
-  // cyclic, frozen and class-instance objects, because each takes typed arguments and a
-  // Constraint runs only on a value the type check accepted. `_checkType` walks every item
-  // through the shared samples.
-
   describe('constructor', () => {
+    // N/A: wrong types, `null`, collections, special keys, cyclic, frozen and class-instance objects, because it takes typed arguments; `_checkType` walks them through the shared samples.
     it("reports the type check's default message without options", () => {
       expect(new SymbolInterpretedSchema().validate('id')).toEqual(
         failure('INVALID_TYPE', MESSAGES.type),
@@ -33,7 +29,7 @@ describe('SymbolInterpretedSchema', () => {
   describe('_checkType', () => {
     it('accepts a local, a registered and a well-known symbol, handing back the same one', () => {
       for (const value of [Symbol('id'), Symbol.for('id'), Symbol.iterator, Symbol('🐴')]) {
-        expect(valueOf(new SymbolInterpretedSchema()._checkType(value, []))).toBe(value);
+        expect(assertSuccess(new SymbolInterpretedSchema()._checkType(value, []))).toBe(value);
       }
     });
 

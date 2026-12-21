@@ -244,9 +244,8 @@ export const contradictoryConstraints = {
 // comparisons with it are all false. The compiled checks negate those comparisons
 // (`fn.length < min` fails), so they accept it instead.
 export const lengthNotANumber = {
-  schema: pvl.function().min(1).max(1),
-  compiled: false,
-  reason:
+  schema: pvl.compile(pvl.function().min(1).max(1)),
+  divergent:
     'the Compiled Schema accepts a `fn.length` of `NaN` or `undefined` that `.min()` and `.max()` reject on the interpreted path',
   valid: [],
   invalid: [Number.NaN, undefined].map((value): Row => ({

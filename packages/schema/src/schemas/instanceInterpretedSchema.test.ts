@@ -1,7 +1,7 @@
 import * as vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { failure } from '../testing/failure.js';
-import { valueOf } from '../testing/valueOf.js';
+import { assertSuccess } from '../testing/assertSuccess.js';
 import { DEFAULT_MESSAGES } from '../consts.js';
 import { Point } from '../testing/point.js';
 import { samplesExcept } from '../testing/samples.js';
@@ -10,12 +10,8 @@ import { InstanceInterpretedSchema } from './instanceInterpretedSchema.js';
 const MESSAGES = DEFAULT_MESSAGES.instanceSchema;
 
 describe('InstanceInterpretedSchema', () => {
-  // N/A for the constructor and each Constraint: wrong types, `null`, collections, special keys,
-  // cyclic, frozen and class-instance objects, because each takes typed arguments and a
-  // Constraint runs only on a value the type check accepted. `_checkType` walks every item
-  // through the shared samples.
-
   describe('constructor', () => {
+    // N/A: wrong types, `null`, collections, special keys, cyclic, frozen and class-instance objects, because it takes typed arguments; `_checkType` walks them through the shared samples.
     it("reports the type check's default message without options", () => {
       expect(new InstanceInterpretedSchema(Point).validate({ x: 1 })).toEqual(
         failure('INVALID_TYPE', MESSAGES.type),
@@ -36,7 +32,9 @@ describe('InstanceInterpretedSchema', () => {
     it('accepts an instance, a subclass instance and a frozen one, handing back the same one', () => {
       class Point3 extends Point {}
       for (const value of [new Point(), new Point3(), Object.freeze(new Point())]) {
-        expect(valueOf(new InstanceInterpretedSchema(Point)._checkType(value, []))).toBe(value);
+        expect(assertSuccess(new InstanceInterpretedSchema(Point)._checkType(value, []))).toBe(
+          value,
+        );
       }
     });
 
@@ -65,7 +63,7 @@ describe('InstanceInterpretedSchema', () => {
           return true;
         }
       }
-      expect(valueOf(new InstanceInterpretedSchema(Anything)._checkType(1, []))).toBe(1);
+      expect(assertSuccess(new InstanceInterpretedSchema(Anything)._checkType(1, []))).toBe(1);
     });
 
     it('accepts an object and rejects a primitive and a null-prototype object for Object', () => {

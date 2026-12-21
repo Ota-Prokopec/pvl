@@ -7,12 +7,8 @@ import { NeverInterpretedSchema } from './neverInterpretedSchema.js';
 const MESSAGES = DEFAULT_MESSAGES.neverSchema;
 
 describe('NeverInterpretedSchema', () => {
-  // N/A for the constructor and each Constraint: wrong types, `null`, collections, special keys,
-  // cyclic, frozen and class-instance objects, because each takes typed arguments and a
-  // Constraint runs only on a value the type check accepted. `_checkType` walks every item
-  // through the shared samples.
-
   describe('constructor', () => {
+    // N/A: wrong types, `null`, collections, special keys, cyclic, frozen and class-instance objects, because it takes typed arguments; `_checkType` walks them through the shared samples.
     it("reports the type check's default message without options", () => {
       expect(new NeverInterpretedSchema().validate(1)).toEqual(
         failure('INVALID_TYPE', MESSAGES.type),

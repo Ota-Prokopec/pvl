@@ -15,12 +15,8 @@ const TEXTS = [
 ] as const;
 
 describe('StringInterpretedSchema', () => {
-  // N/A for the constructor and each Constraint: wrong types, `null`, collections, special keys,
-  // cyclic, frozen and class-instance objects, because each takes typed arguments and a
-  // Constraint runs only on a value the type check accepted. `_checkType` walks every item
-  // through the shared samples.
-
   describe('constructor', () => {
+    // N/A: wrong types, `null`, collections, special keys, cyclic, frozen and class-instance objects, because it takes typed arguments; `_checkType` walks them through the shared samples.
     it("reports the type check's default message without options", () => {
       expect(new StringInterpretedSchema().validate(1)).toEqual(
         failure('INVALID_TYPE', MESSAGES.type),
@@ -62,6 +58,7 @@ describe('StringInterpretedSchema', () => {
   });
 
   describe('min', () => {
+    // N/A: wrong types, `null`, collections, special keys, cyclic, frozen and class-instance objects, because it takes typed arguments and runs only on a value the type check accepted.
     const schema = new StringInterpretedSchema().min(2);
 
     it('accepts a string exactly as long as the minimum, or longer', () => {
@@ -118,6 +115,7 @@ describe('StringInterpretedSchema', () => {
   });
 
   describe('max', () => {
+    // N/A: wrong types, `null`, collections, special keys, cyclic, frozen and class-instance objects, because it takes typed arguments and runs only on a value the type check accepted.
     const schema = new StringInterpretedSchema().max(2);
 
     it('accepts a string exactly as long as the maximum, shorter, or empty', () => {
@@ -164,6 +162,7 @@ describe('StringInterpretedSchema', () => {
   });
 
   describe('length', () => {
+    // N/A: wrong types, `null`, collections, special keys, cyclic, frozen and class-instance objects, because it takes typed arguments and runs only on a value the type check accepted.
     const schema = new StringInterpretedSchema().length(2);
 
     it('accepts a string of exactly the length', () => {

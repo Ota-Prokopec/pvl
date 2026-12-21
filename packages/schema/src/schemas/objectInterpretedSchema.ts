@@ -9,7 +9,8 @@ import type {
   InterpretedSchemaKind,
   RetypedSchema,
 } from '../types.js';
-import { assignObjectProperty, unknownKeysOfObject, unknownKeysStrictModifier } from '../utils.js';
+import { assignObjectProperty, unknownKeysOfObject } from '../utils.js';
+import { unknownKeysStrictModifier } from './objectStrictModifier.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 import type { Schema, StandaloneMarker } from './schema.js';
 

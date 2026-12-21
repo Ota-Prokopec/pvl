@@ -34,9 +34,8 @@ const firstMessage = (
 ): string | undefined => schema.validate(input).issues?.[0]?.message;
 
 describe('pvl', () => {
-  // N/A for every method: wrong types, `null`, numbers, empty strings and collections, special keys, cyclic, frozen and class-instance objects and long strings, because each passes its typed arguments to its class unread, and that class's own tests walk them.
-
   describe('pvl.string', () => {
+    // N/A: wrong types, `null`, numbers, empty strings and collections, special keys, cyclic, frozen and class-instance objects and long strings, because it passes its typed arguments to its class unread, and that class's own tests walk them.
     it('builds a string Schema with no options', () => {
       const schema = pvl.string();
       expect(schema).toBeInstanceOf(StringInterpretedSchema);
@@ -53,6 +52,7 @@ describe('pvl', () => {
   });
 
   describe('pvl.number', () => {
+    // N/A: wrong types, `null`, numbers, empty strings and collections, special keys, cyclic, frozen and class-instance objects and long strings, because it passes its typed arguments to its class unread, and that class's own tests walk them.
     it('builds a number Schema', () => {
       const schema = pvl.number();
       expect(schema).toBeInstanceOf(NumberInterpretedSchema);
@@ -65,6 +65,7 @@ describe('pvl', () => {
   });
 
   describe('pvl.boolean', () => {
+    // N/A: wrong types, `null`, numbers, empty strings and collections, special keys, cyclic, frozen and class-instance objects and long strings, because it passes its typed arguments to its class unread, and that class's own tests walk them.
     it('builds a boolean Schema', () => {
       const schema = pvl.boolean();
       expect(schema).toBeInstanceOf(BooleanInterpretedSchema);
@@ -77,6 +78,7 @@ describe('pvl', () => {
   });
 
   describe('pvl.bigint', () => {
+    // N/A: wrong types, `null`, numbers, empty strings and collections, special keys, cyclic, frozen and class-instance objects and long strings, because it passes its typed arguments to its class unread, and that class's own tests walk them.
     it('builds a bigint Schema', () => {
       const schema = pvl.bigint();
       expect(schema).toBeInstanceOf(BigintInterpretedSchema);
@@ -89,6 +91,7 @@ describe('pvl', () => {
   });
 
   describe('pvl.symbol', () => {
+    // N/A: wrong types, `null`, numbers, empty strings and collections, special keys, cyclic, frozen and class-instance objects and long strings, because it passes its typed arguments to its class unread, and that class's own tests walk them.
     it('builds a symbol Schema', () => {
       const symbol = Symbol('id');
       const schema = pvl.symbol();
@@ -102,6 +105,7 @@ describe('pvl', () => {
   });
 
   describe('pvl.never', () => {
+    // N/A: wrong types, `null`, numbers, empty strings and collections, special keys, cyclic, frozen and class-instance objects and long strings, because it passes its typed arguments to its class unread, and that class's own tests walk them.
     it('builds a never Schema', () => {
       const schema = pvl.never();
       expect(schema).toBeInstanceOf(NeverInterpretedSchema);
@@ -114,6 +118,7 @@ describe('pvl', () => {
   });
 
   describe('pvl.any', () => {
+    // N/A: wrong types, `null`, numbers, empty strings and collections, special keys, cyclic, frozen and class-instance objects and long strings, because it passes its typed arguments to its class unread, and that class's own tests walk them.
     it('builds an any Schema', () => {
       const schema = pvl.any();
       expect(schema).toBeInstanceOf(AnyInterpretedSchema);
@@ -122,6 +127,7 @@ describe('pvl', () => {
   });
 
   describe('pvl.function', () => {
+    // N/A: wrong types, `null`, numbers, empty strings and collections, special keys, cyclic, frozen and class-instance objects and long strings, because it passes its typed arguments to its class unread, and that class's own tests walk them.
     it('builds a function Schema', () => {
       const schema = pvl.function();
       expect(schema).toBeInstanceOf(FunctionInterpretedSchema);
@@ -134,6 +140,7 @@ describe('pvl', () => {
   });
 
   describe('pvl.regexp', () => {
+    // N/A: wrong types, `null`, numbers, empty strings and collections, special keys, cyclic, frozen and class-instance objects and long strings, because it passes its typed arguments to its class unread, and that class's own tests walk them.
     it('builds a regexp Schema', () => {
       // `RegExp.prototype` passes the check, and needs no regex literal (no-regex).
       const pattern = RegExp.prototype;
@@ -148,6 +155,7 @@ describe('pvl', () => {
   });
 
   describe('pvl.date', () => {
+    // N/A: wrong types, `null`, numbers, empty strings and collections, special keys, cyclic, frozen and class-instance objects and long strings, because it passes its typed arguments to its class unread, and that class's own tests walk them.
     it('builds a date Schema', () => {
       const date = new Date(0);
       const schema = pvl.date();
@@ -161,6 +169,7 @@ describe('pvl', () => {
   });
 
   describe('pvl.instance', () => {
+    // N/A: wrong types, `null`, numbers, empty strings and collections, special keys, cyclic, frozen and class-instance objects and long strings, because it passes its typed arguments to its class unread, and that class's own tests walk them.
     it('builds an instance Schema of the class', () => {
       const error = new TypeError('x');
       const schema = pvl.instance(Error);
@@ -175,6 +184,7 @@ describe('pvl', () => {
   });
 
   describe('pvl.literal', () => {
+    // N/A: wrong types, `null`, numbers, empty strings and collections, special keys, cyclic, frozen and class-instance objects and long strings, because it passes its typed arguments to its class unread, and that class's own tests walk them.
     it('builds a literal Schema of the value', () => {
       const schema = pvl.literal('OWNER');
       expect(schema).toBeInstanceOf(LiteralInterpretedSchema);
@@ -188,6 +198,7 @@ describe('pvl', () => {
   });
 
   describe('pvl.object', () => {
+    // N/A: wrong types, `null`, numbers, empty strings and collections, special keys, cyclic, frozen and class-instance objects and long strings, because it passes its typed arguments to its class unread, and that class's own tests walk them.
     it('builds an object Schema of the shape', () => {
       const schema = pvl.object({ name: pvl.string() });
       expect(schema).toBeInstanceOf(ShapeableInterpretedObjectSchema);
@@ -201,6 +212,7 @@ describe('pvl', () => {
   });
 
   describe('pvl.array', () => {
+    // N/A: wrong types, `null`, numbers, empty strings and collections, special keys, cyclic, frozen and class-instance objects and long strings, because it passes its typed arguments to its class unread, and that class's own tests walk them.
     it('builds an array Schema of the item', () => {
       const schema = pvl.array(pvl.string());
       expect(schema).toBeInstanceOf(ArrayInterpretedSchema);
@@ -214,6 +226,7 @@ describe('pvl', () => {
   });
 
   describe('pvl.set', () => {
+    // N/A: wrong types, `null`, numbers, empty strings and collections, special keys, cyclic, frozen and class-instance objects and long strings, because it passes its typed arguments to its class unread, and that class's own tests walk them.
     it('builds a Set Schema of the item', () => {
       const schema = pvl.set(pvl.string());
       expect(schema).toBeInstanceOf(SetInterpretedSchema);
@@ -227,6 +240,7 @@ describe('pvl', () => {
   });
 
   describe('pvl.map', () => {
+    // N/A: wrong types, `null`, numbers, empty strings and collections, special keys, cyclic, frozen and class-instance objects and long strings, because it passes its typed arguments to its class unread, and that class's own tests walk them.
     it('builds a Map Schema of the key and the value', () => {
       const schema = pvl.map(pvl.string(), pvl.number());
       expect(schema).toBeInstanceOf(MapInterpretedSchema);
@@ -243,6 +257,7 @@ describe('pvl', () => {
   });
 
   describe('pvl.enum', () => {
+    // N/A: wrong types, `null`, numbers, empty strings and collections, special keys, cyclic, frozen and class-instance objects and long strings, because it passes its typed arguments to its class unread, and that class's own tests walk them.
     it('builds an enum Schema of an array source', () => {
       const schema = pvl.enum(['small', 'large']);
       expect(schema).toBeInstanceOf(EnumInterpretedSchema);
@@ -260,6 +275,7 @@ describe('pvl', () => {
   });
 
   describe('pvl.union', () => {
+    // N/A: wrong types, `null`, numbers, empty strings and collections, special keys, cyclic, frozen and class-instance objects and long strings, because it passes its typed arguments to its class unread, and that class's own tests walk them.
     it('builds a union Schema of the members', () => {
       const schema = pvl.union([pvl.string(), pvl.number()]);
       expect(schema).toBeInstanceOf(UnionInterpretedSchema);
@@ -274,6 +290,7 @@ describe('pvl', () => {
   });
 
   describe('pvl.compile', () => {
+    // N/A: wrong types, `null`, numbers, empty strings and collections, special keys, cyclic, frozen and class-instance objects and long strings, because it passes its typed arguments to its class unread, and that class's own tests walk them.
     it('returns the Schema it is given', () => {
       const schema = pvl.object({ name: pvl.string().standalone() });
       expect(pvl.compile(schema)).toBe(schema);

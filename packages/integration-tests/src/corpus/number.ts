@@ -192,9 +192,8 @@ export const max = {
 // A `NaN` bound fails every number on the interpreted path, whose comparisons with it are all
 // false. The compiled checks negate those comparisons (`value < min` fails), so they accept it instead.
 export const notANumberBound = {
-  schema: pvl.number().min(Number.NaN).max(Number.NaN),
-  compiled: false,
-  reason:
+  schema: pvl.compile(pvl.number().min(Number.NaN).max(Number.NaN)),
+  divergent:
     'the Compiled Schema accepts every number against a `NaN` bound that `.min()` and `.max()` reject on the interpreted path',
   valid: [],
   invalid: [0, Number.POSITIVE_INFINITY].map((input): Row => ({

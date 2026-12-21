@@ -6,10 +6,7 @@ import {
   coerceToNumber,
   coerceToString,
 } from './coercions.js';
-
-class Point {
-  public x = 1;
-}
+import { Point } from './testing/point.js';
 
 const cyclic = (): Record<string, unknown> => {
   const value: Record<string, unknown> = {};

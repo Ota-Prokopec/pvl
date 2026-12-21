@@ -1,52 +1,13 @@
-// `isRunStoppedBy` and `runCompilationWithoutPromoting` stay module-local and
-// are tested through `runCompilation`: the barrel re-exports this module
-// whole, so exporting them would publish them.
 import * as fsPromises from 'node:fs/promises';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { resolveConfig } from '../config/configResolver.js';
-import type { PvlConfigOverrides, ResolvedConfig } from '../config/types.js';
-import type { Diagnostic } from '../diagnostics/diagnostic.js';
+import type { ResolvedConfig } from '../config/types.js';
 import { DIAGNOSTIC_CODE, SEVERITY } from '../diagnostics/enums.js';
-import { createTemporaryDirectory, existsIn } from '../testing/temporaryDirectory.js';
+import { CLEAN_FILE } from '../testing/consts.js';
+import { codesAndSeverities, resolveProject } from '../testing/project.js';
+import { existsIn } from '../testing/temporaryDirectory.js';
 import type { CompilationProgress } from '../ui/types.js';
 import { runCompilation } from './runCompilation.js';
-
-const TSCONFIG = JSON.stringify({
-  compilerOptions: {
-    target: 'ES2022',
-    module: 'ESNext',
-    moduleResolution: 'Bundler',
-    strict: true,
-  },
-});
-
-/** A file that exports something and type-checks, so it raises no diagnostic. */
-const CLEAN_FILE = 'export const user = 1;\n' as const;
-
-/** Each diagnostic's code and severity, in the order the run reported them. */
-const codesAndSeverities = (
-  diagnostics: ReadonlyArray<Diagnostic>,
-): Array<{ code: string; severity: string }> =>
-  diagnostics.map(({ code, severity }) => ({ code, severity }));
-
-/** The settings `resolveConfig` resolves for a project holding `files`, next to a `tsconfig.json` unless `withTsconfig` is false. */
-const resolveProject = async (
-  files: Readonly<Record<string, string>>,
-  overrides: PvlConfigOverrides = {},
-  { withTsconfig = true } = {},
-): Promise<ResolvedConfig> => {
-  const cwd = await createTemporaryDirectory({
-    'pvlconfig.json': '{}',
-    ...(withTsconfig ? { 'tsconfig.json': TSCONFIG } : {}),
-    ...files,
-  });
-  const config = await resolveConfig({ cwd, overrides });
-  if (!config.isResolved) {
-    throw new Error('Expected the project config to resolve');
-  }
-  return config;
-};
 
 /** Runs `runCompilation` on `config` and returns what it reported, with every phase its UI saw. */
 const compile = async (

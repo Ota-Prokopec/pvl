@@ -79,7 +79,7 @@ export const nameFields = (shape: ReadonlyArray<ObjectField>, scope: Scope): Nam
    []              // 'true'
   ```
 */
-export const emitKeyValueNotInluded = (declaredKeys: ReadonlyArray<string>): string => {
+export const emitKeyValueNotIncluded = (declaredKeys: ReadonlyArray<string>): string => {
   return declaredKeys.length === 0
     ? 'true'
     : declaredKeys.map((declaredKey) => js`key !== ${JSON.stringify(declaredKey)}`).join(' && ');
@@ -288,7 +288,7 @@ const strict: EmitterMethodOf<
   return {
     check: emitCheck({
       loopHead: js`for (const key of Object.keys(${input}))`,
-      failsWhen: emitKeyValueNotInluded(declaredKeys),
+      failsWhen: emitKeyValueNotIncluded(declaredKeys),
       issue: emitUnrecognizedKeyIssue(path, options),
     }),
   };
@@ -325,7 +325,7 @@ export const emitUnknownKeysCopy = ({
 }: UnknownKeysArgs): EmittedOutputStatement =>
   emitOutputStatement({
     statement: js`for (const key of Object.keys(${input})) {
-      if (${emitKeyValueNotInluded(declaredKeys)}) {
+      if (${emitKeyValueNotIncluded(declaredKeys)}) {
         if (key === "__proto__") {
           Object.defineProperty(${output}, key, { value: ${input}[key], writable: true, enumerable: true, configurable: true });
         } else {

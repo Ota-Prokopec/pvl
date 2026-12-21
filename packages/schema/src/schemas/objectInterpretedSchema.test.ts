@@ -5,10 +5,7 @@ import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import { pvl } from '../pvl.js';
 import { ObjectInterpretedSchema } from './objectInterpretedSchema.js';
-
-class Point {
-  public x = 1;
-}
+import { Point } from '../testing/point.js';
 
 const typeIssue = (path: ReadonlyArray<PropertyKey>, message = 'Expected object'): Issue =>
   new Issue(ISSUE_CODE.INVALID_TYPE, path, message);

@@ -3,13 +3,11 @@
 // `pvl.compile(...)` calls are read as a compilation run reads them. Also
 // the call chains, Schema options and reading arguments a Schema subclass's
 // `readFactoryArgument` is unit-tested with.
-import { Project, type Node } from 'ts-morph';
+import type { Node } from 'ts-morph';
 import { PvlAst } from '../ast/pvlAst.js';
 import type { CallChain } from '../ast/types.js';
-import { Destination } from '../destination/destination.js';
 import { Module } from '../module/module.js';
 import { RuntimeArgument } from '../runtimeArgument/runtimeArgument.js';
-import type { ScannedPath } from '../scanner/types.js';
 import {
   findMarkedToCompileSchemas,
   readSchema as readModuleSchema,
@@ -29,19 +27,8 @@ import { createModule } from './module.js';
  * ```
  */
 export const readSchemas = (source: string): Schema[] => {
-  const tsMorphProject = new Project({ useInMemoryFileSystem: true });
-  const scannedFilePath = '/repo/src/schemas.ts' as ScannedPath;
-  tsMorphProject.createSourceFile(
-    scannedFilePath,
-    `import { pvl } from '@pcvl/schema';\n${source}\n`,
-  );
   const { schemas, diagnostics } = findMarkedToCompileSchemas(
-    new Module({
-      scannedFilePath,
-      tsMorphProject,
-      rootDirectory: '/repo/src',
-      destination: Destination.resolveDestination('/repo', { destination: undefined }),
-    }),
+    createModule(`import { pvl } from '@pcvl/schema';\n${source}\n`, '/repo/src/schemas.ts'),
   );
   if (diagnostics.length > 0) {
     throw new Error(diagnostics.map(({ message }) => message).join('\n'));

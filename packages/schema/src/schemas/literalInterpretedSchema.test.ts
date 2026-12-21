@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { failure } from '../testing/failure.js';
-import { valueOf } from '../testing/valueOf.js';
+import { assertSuccess } from '../testing/assertSuccess.js';
 import { DEFAULT_MESSAGES } from '../consts.js';
 import { samplesExcept, samplesOf } from '../testing/samples.js';
 import { LiteralInterpretedSchema } from './literalInterpretedSchema.js';
@@ -8,12 +8,8 @@ import { LiteralInterpretedSchema } from './literalInterpretedSchema.js';
 const MESSAGES = DEFAULT_MESSAGES.literalSchema;
 
 describe('LiteralInterpretedSchema', () => {
-  // N/A for the constructor and each Constraint: wrong types, `null`, collections, special keys,
-  // cyclic, frozen and class-instance objects, because each takes typed arguments and a
-  // Constraint runs only on a value the type check accepted. `_checkType` walks every item
-  // through the shared samples.
-
   describe('constructor', () => {
+    // N/A: wrong types, `null`, collections, special keys, cyclic, frozen and class-instance objects, because it takes typed arguments; `_checkType` walks them through the shared samples.
     it("reports the type check's default message without options", () => {
       expect(new LiteralInterpretedSchema('a').validate('b')).toEqual(
         failure('INVALID_VALUE', MESSAGES.type),
@@ -76,7 +72,7 @@ describe('LiteralInterpretedSchema', () => {
         failure('INVALID_VALUE', MESSAGES.type),
       );
       expect(
-        valueOf(new LiteralInterpretedSchema(Number.NaN)._checkType(Number.NaN, [])),
+        assertSuccess(new LiteralInterpretedSchema(Number.NaN)._checkType(Number.NaN, [])),
       ).toBeNaN();
     });
 
@@ -120,7 +116,9 @@ describe('LiteralInterpretedSchema', () => {
       expect(new LiteralInterpretedSchema(10n).coerce().validate('1.5')).toEqual(
         failure('INVALID_VALUE', MESSAGES.type),
       );
-      expect(valueOf(new LiteralInterpretedSchema(Number.NaN).coerce().validate('abc'))).toBeNaN();
+      expect(
+        assertSuccess(new LiteralInterpretedSchema(Number.NaN).coerce().validate('abc')),
+      ).toBeNaN();
     });
 
     it('leaves what a coercion cannot convert to the check', () => {

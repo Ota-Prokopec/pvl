@@ -13,6 +13,21 @@ const isBarrel = (filename: string): boolean => {
   return /[\\/]packages[\\/][^\\/]+[\\/]src[\\/](?:.+[\\/])?index\.tsx?$/.test(filename);
 };
 
+/**
+ * Whether a barrel never names `sibling`: itself, anything but a module or a
+ * directory, and the tests and testing helpers, which never ship.
+ */
+const isSkippedSibling = (sibling: fs.Dirent, own: string): boolean => {
+  const isModule =
+    sibling.isFile() && /\.tsx?$/.test(sibling.name) && !sibling.name.endsWith('.d.ts');
+  return (
+    sibling.name === own ||
+    (!isModule && !sibling.isDirectory()) ||
+    isTestFile(sibling.name) ||
+    (sibling.isDirectory() && sibling.name === 'testing')
+  );
+};
+
 /** `./schemas/index.js` → `schemas`, `./issue.js` → `issue`. */
 const exportedName = (source: string): string => {
   return source
@@ -63,15 +78,7 @@ export const barrelExportsOnly = createRule({
         for (const sibling of fs.readdirSync(path.dirname(context.filename), {
           withFileTypes: true,
         })) {
-          const isModule =
-            sibling.isFile() && /\.tsx?$/.test(sibling.name) && !sibling.name.endsWith('.d.ts');
-          // Tests and the testing helpers never ship, so a barrel never names them.
-          if (
-            sibling.name === own ||
-            (!isModule && !sibling.isDirectory()) ||
-            isTestFile(sibling.name) ||
-            (sibling.isDirectory() && sibling.name === 'testing')
-          ) {
+          if (isSkippedSibling(sibling, own)) {
             continue;
           }
           const name = sibling.name.replace(/\.tsx?$/, '');

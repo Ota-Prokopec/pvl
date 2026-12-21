@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { failure } from '../testing/failure.js';
-import { valueOf } from '../testing/valueOf.js';
+import { assertSuccess } from '../testing/assertSuccess.js';
 import { DEFAULT_MESSAGES } from '../consts.js';
 import { samplesExcept } from '../testing/samples.js';
 import { EnumInterpretedSchema } from './enumInterpretedSchema.js';
@@ -10,12 +10,8 @@ const MESSAGES = DEFAULT_MESSAGES.enumSchema;
 const ROLE = { OWNER: 'OWNER', MEMBER: 'member', CODE: 404 } as const;
 
 describe('EnumInterpretedSchema', () => {
-  // N/A for the constructor and each Constraint: wrong types, `null`, collections, special keys,
-  // cyclic, frozen and class-instance objects, because each takes typed arguments and a
-  // Constraint runs only on a value the type check accepted. `_checkType` walks every item
-  // through the shared samples.
-
   describe('constructor', () => {
+    // N/A: wrong types, `null`, collections, special keys, cyclic, frozen and class-instance objects, because it takes typed arguments; `_checkType` walks them through the shared samples.
     it("reports the type check's default message without options", () => {
       expect(new EnumInterpretedSchema(['a']).validate('b')).toEqual(
         failure('INVALID_VALUE', MESSAGES.type),
@@ -93,10 +89,10 @@ describe('EnumInterpretedSchema', () => {
 
     it('matches with SameValueZero: a 0 member accepts -0, a NaN member matches NaN', () => {
       expect(
-        Object.is(valueOf(new EnumInterpretedSchema({ ZERO: 0 })._checkType(-0, [])), -0),
+        Object.is(assertSuccess(new EnumInterpretedSchema({ ZERO: 0 })._checkType(-0, [])), -0),
       ).toBe(true);
       expect(
-        valueOf(new EnumInterpretedSchema({ NAN: Number.NaN })._checkType(Number.NaN, [])),
+        assertSuccess(new EnumInterpretedSchema({ NAN: Number.NaN })._checkType(Number.NaN, [])),
       ).toBeNaN();
     });
 

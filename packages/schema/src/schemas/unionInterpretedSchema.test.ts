@@ -4,10 +4,7 @@ import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import { pvl } from '../pvl.js';
 import { UnionInterpretedSchema } from './unionInterpretedSchema.js';
-
-class Point {
-  public x = 1;
-}
+import { Point } from '../testing/point.js';
 
 const stringOrNumber = new UnionInterpretedSchema([pvl.string(), pvl.number()]);
 

@@ -1,5 +1,6 @@
 // Turns what a Schema's `validate()` does into plain data the suites compare
 // with `toStrictEqual`, or narrows it to its success branch.
+import * as util from 'node:util';
 import type { Issue, Result } from '@pcvl/schema';
 import type { ValidationOutcome } from './types.js';
 
@@ -25,18 +26,27 @@ export const toPlainResult = (result: Result<unknown>): Result<unknown> => {
 };
 
 /**
- * Every own key of `value`, in order, with the keys of each value under it,
- * which `toStrictEqual` doesn't compare.
+ * Every own key of `value`, in order, or a Set's elements and a Map's keys in
+ * insertion order, with the keys of each value under it, which
+ * `toStrictEqual` doesn't compare.
  *
  * ```ts
- * listKeyOrder({ b: 1, a: { c: 2 } }) // [['b', undefined], ['a', [['c', undefined]]]]
- * listKeyOrder('ab')                  // undefined
+ * listKeyOrder({ b: 1, a: { c: 2 } })  // [['b', undefined], ['a', [['c', undefined]]]]
+ * listKeyOrder(new Set(['b', 'a']))    // [['b', undefined], ['a', undefined]]
+ * listKeyOrder('ab')                   // undefined
  * ```
  */
 // shortcut: recurses without a seen-set, so a cyclic output overflows the stack; add one once a case outputs a cycle.
 export const listKeyOrder = (value: unknown): unknown => {
   if (typeof value !== 'object' || value === null) {
     return undefined;
+  }
+  // `util.types` reads the internal slot, so a Proxy of a Set, which can't be iterated, falls through to its own keys.
+  if (util.types.isSet(value)) {
+    return [...value].map((element) => [element, listKeyOrder(element)]);
+  }
+  if (util.types.isMap(value)) {
+    return [...value].map(([key, element]) => [key, listKeyOrder(element)]);
   }
   return Reflect.ownKeys(value).map((key) => [
     key,

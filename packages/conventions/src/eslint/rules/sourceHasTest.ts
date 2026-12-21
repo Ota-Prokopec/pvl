@@ -1,6 +1,7 @@
 /**
  * Rule: a source file that exports runtime logic (a function, a class, or a
- * constant computed by a call or a `new`) has a sibling `<name>.test.ts`.
+ * constant computed by a call or a `new`) has a sibling `<name>.test.ts`
+ * (`<name>.test.tsx` for a `.tsx` source).
  * Types-only files, plain constant and enum files, barrels, tests and files
  * under a `testing/` folder export none, or are exempt.
  */
@@ -20,7 +21,7 @@ export const sourceHasTest = createRule({
     type: 'suggestion',
     docs: {
       description:
-        'A source file exporting a function, a class or a constant computed by a call or a `new` has a sibling `<name>.test.ts`. Types-only files, plain constant and enum files, barrels, tests, `.d.ts` files and files under a `testing/` folder are exempt.',
+        'A source file exporting a function, a class or a constant computed by a call or a `new` has a sibling `<name>.test.ts` (`<name>.test.tsx` for a `.tsx` source). Types-only files, plain constant and enum files, barrels, tests, `.d.ts` files and files under a `testing/` folder are exempt.',
     },
     messages: {
       missingTest:
@@ -45,7 +46,8 @@ export const sourceHasTest = createRule({
         firstLogic ??= node;
       },
       'Program:exit': (): void => {
-        const test = `${path.basename(context.filename).replace(/\.tsx?$/, '')}.test.ts`;
+        // `form.tsx` → `form.test.tsx`: the test keeps its source's extension.
+        const test = path.basename(context.filename).replace(/\.(tsx?)$/, '.test.$1');
         if (
           firstLogic !== undefined &&
           !fs.existsSync(path.join(path.dirname(context.filename), test))

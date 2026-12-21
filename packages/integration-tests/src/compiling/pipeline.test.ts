@@ -31,6 +31,7 @@ describe('the emitted pipeline cases', () => {
         "nullableThenTransform",
         "nullableThenRefine",
         "passthroughThenRefine",
+        "refineThenPassthrough",
         "strictThenRefine",
         "refineThenStrict",
         "stripThenRefine",
@@ -866,9 +867,70 @@ describe('the emitted pipeline cases', () => {
     `);
   });
 
+  it('emits refineThenPassthrough', () => {
+    expect(schemas.refineThenPassthrough).toMatchInlineSnapshot(`
+      "(<TArg0Refined extends { id: string } = { id: string },>(arg0: ((value: { id: string }) => value is TArg0Refined) | ((value: { id: string }) => boolean)): PvlSchema<{ id: string }, TArg0Refined> & { readonly shape: {} } => new (class PvlCompiledSchema21 implements PvlSchema<{ id: string }, TArg0Refined> {
+          declare readonly [PVL_SCHEMA_BRAND]: true;
+          readonly _standalone: boolean = false;
+
+          readonly shape: {} = {};
+
+          constructor(readonly arg0: ((value: { id: string }) => value is TArg0Refined) | ((value: { id: string }) => boolean)) {}
+
+          get "~standard"(): PvlStandardSchemaProps<{ id: string }, TArg0Refined> {
+            return { version: 1, vendor: "@pcvl/schema", types: undefined, validate: (value: unknown) => this.validate(value) };
+          }
+
+          validate(value: unknown): PvlResult<TArg0Refined> {
+            return this._validate(value, []) as PvlResult<TArg0Refined>;
+          }
+
+          _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
+            const issues: PvlIssue[] = [];
+            if (typeof value !== "object" || value === null || Array.isArray(value) || (Object.getPrototypeOf(value) ?? Object.prototype) !== Object.prototype) {
+              issues.push({ code: "INVALID_TYPE", message: "Expected object", path: path.length > 0 ? path : undefined });
+            } else {
+              const path1 = path;
+              const issueCountBeforeValueChildrenValidation = issues.length;
+              const input1 = value as Record<string, unknown>;
+
+              // id
+              const field0 = input1["id"];
+              if (typeof field0 !== "string") {
+                issues.push({ code: "INVALID_TYPE", message: "Expected string", path: [...path1, "id"] });
+              }
+
+              const output1: Record<string, unknown> = {};
+              output1["id"] = field0;
+              for (const key of Object.keys(input1)) {
+                if (key !== "id") {
+                  if (key === "__proto__") {
+                    Object.defineProperty(output1, key, { value: input1[key], writable: true, enumerable: true, configurable: true });
+                  } else {
+                    output1[key] = input1[key];
+                  }
+                }
+              }
+              if (issues.length === issueCountBeforeValueChildrenValidation) {
+                if (!this.arg0.call(undefined, output1 as never)) {
+                  issues.push({ code: "CUSTOM", message: "Invalid type", path: path.length > 0 ? path : undefined });
+                }
+              }
+              value = output1;
+            }
+            return issues.length > 0 ? { issues } : { value };
+          }
+
+          standalone(): this & PvlStandaloneMarker {
+            return Object.assign(Object.create(Object.getPrototypeOf(this) as object) as this, this, { _standalone: true }) as unknown as this & PvlStandaloneMarker;
+          }
+        })(arg0))((value) => 'meta' in value)"
+    `);
+  });
+
   it('emits strictThenRefine', () => {
     expect(schemas.strictThenRefine).toMatchInlineSnapshot(`
-      "(<TArg0Refined extends { id: string } = { id: string },>(arg0: ((value: { id: string }) => value is TArg0Refined) | ((value: { id: string }) => boolean)): PvlSchema<{ id: string }, TArg0Refined> & { readonly shape: {} } => new (class PvlCompiledSchema21 implements PvlSchema<{ id: string }, TArg0Refined> {
+      "(<TArg0Refined extends { id: string } = { id: string },>(arg0: ((value: { id: string }) => value is TArg0Refined) | ((value: { id: string }) => boolean)): PvlSchema<{ id: string }, TArg0Refined> & { readonly shape: {} } => new (class PvlCompiledSchema22 implements PvlSchema<{ id: string }, TArg0Refined> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 
@@ -934,7 +996,7 @@ describe('the emitted pipeline cases', () => {
 
   it('emits refineThenStrict', () => {
     expect(schemas.refineThenStrict).toMatchInlineSnapshot(`
-      "(<TArg0Refined extends { id: string } = { id: string },>(arg0: ((value: { id: string }) => value is TArg0Refined) | ((value: { id: string }) => boolean)): PvlSchema<{ id: string }, TArg0Refined> & { readonly shape: {} } => new (class PvlCompiledSchema22 implements PvlSchema<{ id: string }, TArg0Refined> {
+      "(<TArg0Refined extends { id: string } = { id: string },>(arg0: ((value: { id: string }) => value is TArg0Refined) | ((value: { id: string }) => boolean)): PvlSchema<{ id: string }, TArg0Refined> & { readonly shape: {} } => new (class PvlCompiledSchema23 implements PvlSchema<{ id: string }, TArg0Refined> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 
@@ -1000,7 +1062,7 @@ describe('the emitted pipeline cases', () => {
 
   it('emits stripThenRefine', () => {
     expect(schemas.stripThenRefine).toMatchInlineSnapshot(`
-      "(<TArg0Refined extends { id: string } = { id: string },>(arg0: ((value: { id: string }) => value is TArg0Refined) | ((value: { id: string }) => boolean)): PvlSchema<{ id: string }, TArg0Refined> & { readonly shape: {} } => new (class PvlCompiledSchema23 implements PvlSchema<{ id: string }, TArg0Refined> {
+      "(<TArg0Refined extends { id: string } = { id: string },>(arg0: ((value: { id: string }) => value is TArg0Refined) | ((value: { id: string }) => boolean)): PvlSchema<{ id: string }, TArg0Refined> & { readonly shape: {} } => new (class PvlCompiledSchema24 implements PvlSchema<{ id: string }, TArg0Refined> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 
@@ -1052,7 +1114,7 @@ describe('the emitted pipeline cases', () => {
 
   it('emits failedConstraintSkipsTransform', () => {
     expect(schemas.failedConstraintSkipsTransform).toMatchInlineSnapshot(`
-      "(<TArg0Output = unknown,>(arg0: (value: string) => TArg0Output): PvlSchema<string, TArg0Output> => new (class PvlCompiledSchema24 implements PvlSchema<string, TArg0Output> {
+      "(<TArg0Output = unknown,>(arg0: (value: string) => TArg0Output): PvlSchema<string, TArg0Output> => new (class PvlCompiledSchema25 implements PvlSchema<string, TArg0Output> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 

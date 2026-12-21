@@ -5,10 +5,7 @@ import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
 import { pvl } from '../pvl.js';
 import { ArrayInterpretedSchema } from './arrayInterpretedSchema.js';
-
-class Point {
-  public x = 1;
-}
+import { Point } from '../testing/point.js';
 
 const strings = new ArrayInterpretedSchema(pvl.string());
 

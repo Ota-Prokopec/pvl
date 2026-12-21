@@ -4,8 +4,6 @@
 declare module 'node:vm' {
   /**
    * Runs `code` in a new realm and returns its completion value.
-   *
-   * @internal
    */
   export function runInNewContext(code: string): unknown;
 }

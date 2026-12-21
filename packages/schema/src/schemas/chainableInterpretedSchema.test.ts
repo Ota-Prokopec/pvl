@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { valueOf } from '../testing/valueOf.js';
+import { assertSuccess } from '../testing/assertSuccess.js';
 import { DEFAULT_MESSAGES } from '../consts.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
@@ -69,7 +69,9 @@ describe('ChainableInterpretedSchema', () => {
     });
 
     it.each(samplesExcept('undefined'))('hands %s on untouched', (_, value) => {
-      expect(Object.is(valueOf(new AnythingSchema().optional().validate(value)), value)).toBe(true);
+      expect(Object.is(assertSuccess(new AnythingSchema().optional().validate(value)), value)).toBe(
+        true,
+      );
     });
   });
 
@@ -104,7 +106,9 @@ describe('ChainableInterpretedSchema', () => {
     });
 
     it.each(samplesExcept('null'))('hands %s on untouched', (_, value) => {
-      expect(Object.is(valueOf(new AnythingSchema().nullable().validate(value)), value)).toBe(true);
+      expect(Object.is(assertSuccess(new AnythingSchema().nullable().validate(value)), value)).toBe(
+        true,
+      );
     });
   });
 
@@ -152,20 +156,20 @@ describe('ChainableInterpretedSchema', () => {
     it('hands the same default on every validation, by reference', () => {
       const tags = ['a'];
       const schema = new AnythingSchema().default(tags);
-      expect(valueOf(schema.validate(undefined))).toBe(tags);
-      expect(valueOf(schema.validate(undefined))).toBe(tags);
+      expect(assertSuccess(schema.validate(undefined))).toBe(tags);
+      expect(assertSuccess(schema.validate(undefined))).toBe(tags);
     });
 
     it.each(samplesExcept('undefined'))('hands back a default of %s as it is', (_, value) => {
       expect(
-        Object.is(valueOf(new AnythingSchema().default(value).validate(undefined)), value),
+        Object.is(assertSuccess(new AnythingSchema().default(value).validate(undefined)), value),
       ).toBe(true);
     });
 
     it.each(samplesExcept('undefined'))('leaves a defined %s untouched', (_, value) => {
-      expect(Object.is(valueOf(new AnythingSchema().default('x').validate(value)), value)).toBe(
-        true,
-      );
+      expect(
+        Object.is(assertSuccess(new AnythingSchema().default('x').validate(value)), value),
+      ).toBe(true);
     });
   });
 
@@ -271,8 +275,10 @@ describe('ChainableInterpretedSchema', () => {
       expect(new TextSchema().transform(() => undefined).validate('a')).toEqual({
         value: undefined,
       });
-      expect(valueOf(new TextSchema().transform(() => Number.NaN).validate('a'))).toBeNaN();
-      expect(Object.is(valueOf(new TextSchema().transform(() => -0).validate('a')), -0)).toBe(true);
+      expect(assertSuccess(new TextSchema().transform(() => Number.NaN).validate('a'))).toBeNaN();
+      expect(Object.is(assertSuccess(new TextSchema().transform(() => -0).validate('a')), -0)).toBe(
+        true,
+      );
     });
 
     it('keeps a standalone mark chained before it', () => {

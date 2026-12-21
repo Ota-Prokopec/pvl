@@ -17,6 +17,7 @@ describe('the emitted number cases', () => {
         "min",
         "minNegativeAndZero",
         "max",
+        "notANumberBound",
         "int",
         "contradictoryConstraints",
         "refine",
@@ -291,9 +292,47 @@ describe('the emitted number cases', () => {
     `);
   });
 
+  it('emits notANumberBound', () => {
+    expect(schemas.notANumberBound).toMatchInlineSnapshot(`
+      "(new (class PvlCompiledSchema7 implements PvlSchema<number, number> {
+          declare readonly [PVL_SCHEMA_BRAND]: true;
+          readonly _standalone: boolean = false;
+
+          constructor(readonly arg0: number, readonly arg1: number) {}
+
+          get "~standard"(): PvlStandardSchemaProps<number, number> {
+            return { version: 1, vendor: "@pcvl/schema", types: undefined, validate: (value: unknown) => this.validate(value) };
+          }
+
+          validate(value: unknown): PvlResult<number> {
+            return this._validate(value, []) as PvlResult<number>;
+          }
+
+          _validate(value: unknown, path: ReadonlyArray<PropertyKey>): PvlResult<unknown> {
+            const issues: PvlIssue[] = [];
+            if (typeof value !== "number" || Number.isNaN(value)) {
+              issues.push({ code: "INVALID_TYPE", message: "Expected number", path: path.length > 0 ? path : undefined });
+            } else {
+              if (value < this.arg0) {
+                issues.push({ code: "TOO_SMALL", message: "Number is too small", path: path.length > 0 ? path : undefined });
+              }
+              if (value > this.arg1) {
+                issues.push({ code: "TOO_BIG", message: "Number is too big", path: path.length > 0 ? path : undefined });
+              }
+            }
+            return issues.length > 0 ? { issues } : { value };
+          }
+
+          standalone(): this & PvlStandaloneMarker {
+            return Object.assign(Object.create(Object.getPrototypeOf(this) as object) as this, this, { _standalone: true }) as unknown as this & PvlStandaloneMarker;
+          }
+        })(Number.NaN, Number.NaN) as PvlSchema<number, number>)"
+    `);
+  });
+
   it('emits int', () => {
     expect(schemas.int).toMatchInlineSnapshot(`
-      "(new (class PvlCompiledSchema7 implements PvlSchema<number, number> {
+      "(new (class PvlCompiledSchema8 implements PvlSchema<number, number> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 
@@ -326,7 +365,7 @@ describe('the emitted number cases', () => {
 
   it('emits contradictoryConstraints', () => {
     expect(schemas.contradictoryConstraints).toMatchInlineSnapshot(`
-      "(new (class PvlCompiledSchema8 implements PvlSchema<number, number> {
+      "(new (class PvlCompiledSchema9 implements PvlSchema<number, number> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 
@@ -365,7 +404,7 @@ describe('the emitted number cases', () => {
 
   it('emits refine', () => {
     expect(schemas.refine).toMatchInlineSnapshot(`
-      "(<TArg0Refined extends number = number,>(arg0: ((value: number) => value is TArg0Refined) | ((value: number) => boolean)): PvlSchema<number, TArg0Refined> => new (class PvlCompiledSchema9 implements PvlSchema<number, TArg0Refined> {
+      "(<TArg0Refined extends number = number,>(arg0: ((value: number) => value is TArg0Refined) | ((value: number) => boolean)): PvlSchema<number, TArg0Refined> => new (class PvlCompiledSchema10 implements PvlSchema<number, TArg0Refined> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 
@@ -403,7 +442,7 @@ describe('the emitted number cases', () => {
 
   it('emits refineDefaultMessage', () => {
     expect(schemas.refineDefaultMessage).toMatchInlineSnapshot(`
-      "(<TArg0Refined extends number = number,>(arg0: ((value: number) => value is TArg0Refined) | ((value: number) => boolean)): PvlSchema<number, TArg0Refined> => new (class PvlCompiledSchema10 implements PvlSchema<number, TArg0Refined> {
+      "(<TArg0Refined extends number = number,>(arg0: ((value: number) => value is TArg0Refined) | ((value: number) => boolean)): PvlSchema<number, TArg0Refined> => new (class PvlCompiledSchema11 implements PvlSchema<number, TArg0Refined> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 
@@ -438,7 +477,7 @@ describe('the emitted number cases', () => {
 
   it('emits transform', () => {
     expect(schemas.transform).toMatchInlineSnapshot(`
-      "(<TArg0Output = unknown,>(arg0: (value: number) => TArg0Output): PvlSchema<number, TArg0Output> => new (class PvlCompiledSchema11 implements PvlSchema<number, TArg0Output> {
+      "(<TArg0Output = unknown,>(arg0: (value: number) => TArg0Output): PvlSchema<number, TArg0Output> => new (class PvlCompiledSchema12 implements PvlSchema<number, TArg0Output> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 
@@ -477,7 +516,7 @@ describe('the emitted number cases', () => {
 
   it('emits coerce', () => {
     expect(schemas.coerce).toMatchInlineSnapshot(`
-      "(new (class PvlCompiledSchema12 implements PvlSchema<unknown, number> {
+      "(new (class PvlCompiledSchema13 implements PvlSchema<unknown, number> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 
@@ -509,7 +548,7 @@ describe('the emitted number cases', () => {
 
   it('emits refineThenCoerce', () => {
     expect(schemas.refineThenCoerce).toMatchInlineSnapshot(`
-      "(<TArg0Refined extends number = number,>(arg0: ((value: number) => value is TArg0Refined) | ((value: number) => boolean)): PvlSchema<unknown, TArg0Refined> => new (class PvlCompiledSchema13 implements PvlSchema<unknown, TArg0Refined> {
+      "(<TArg0Refined extends number = number,>(arg0: ((value: number) => value is TArg0Refined) | ((value: number) => boolean)): PvlSchema<unknown, TArg0Refined> => new (class PvlCompiledSchema14 implements PvlSchema<unknown, TArg0Refined> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 
@@ -550,7 +589,7 @@ describe('the emitted number cases', () => {
 
   it('emits optional', () => {
     expect(schemas.optional).toMatchInlineSnapshot(`
-      "(new (class PvlCompiledSchema14 implements PvlSchema<number | undefined, number | undefined> {
+      "(new (class PvlCompiledSchema15 implements PvlSchema<number | undefined, number | undefined> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 
@@ -585,7 +624,7 @@ describe('the emitted number cases', () => {
 
   it('emits nullable', () => {
     expect(schemas.nullable).toMatchInlineSnapshot(`
-      "(new (class PvlCompiledSchema15 implements PvlSchema<number | null, number | null> {
+      "(new (class PvlCompiledSchema16 implements PvlSchema<number | null, number | null> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 
@@ -620,7 +659,7 @@ describe('the emitted number cases', () => {
 
   it('emits nullableThenCoerce', () => {
     expect(schemas.nullableThenCoerce).toMatchInlineSnapshot(`
-      "(new (class PvlCompiledSchema16 implements PvlSchema<unknown, number | null> {
+      "(new (class PvlCompiledSchema17 implements PvlSchema<unknown, number | null> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 
@@ -654,7 +693,7 @@ describe('the emitted number cases', () => {
 
   it('emits withDefault', () => {
     expect(schemas.withDefault).toMatchInlineSnapshot(`
-      "(new (class PvlCompiledSchema17 implements PvlSchema<number | undefined, number> {
+      "(new (class PvlCompiledSchema18 implements PvlSchema<number | undefined, number> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 
@@ -692,7 +731,7 @@ describe('the emitted number cases', () => {
 
   it('emits invalidDefault', () => {
     expect(schemas.invalidDefault).toMatchInlineSnapshot(`
-      "(new (class PvlCompiledSchema18 implements PvlSchema<number | undefined, number> {
+      "(new (class PvlCompiledSchema19 implements PvlSchema<number | undefined, number> {
           declare readonly [PVL_SCHEMA_BRAND]: true;
           readonly _standalone: boolean = false;
 

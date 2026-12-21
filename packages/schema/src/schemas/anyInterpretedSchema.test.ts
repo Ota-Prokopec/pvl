@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { valueOf } from '../testing/valueOf.js';
+import { assertSuccess } from '../testing/assertSuccess.js';
 import { samplesExcept } from '../testing/samples.js';
 import { AnyInterpretedSchema } from './anyInterpretedSchema.js';
 
@@ -14,7 +14,9 @@ describe('AnyInterpretedSchema', () => {
 
   describe('_checkType', () => {
     it.each(samplesExcept())('hands back %s as it is', (_, value) => {
-      expect(Object.is(valueOf(new AnyInterpretedSchema()._checkType(value)), value)).toBe(true);
+      expect(Object.is(assertSuccess(new AnyInterpretedSchema()._checkType(value)), value)).toBe(
+        true,
+      );
     });
 
     it('never reports an Issue', () => {

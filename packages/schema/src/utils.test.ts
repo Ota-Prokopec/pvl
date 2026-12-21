@@ -1,26 +1,13 @@
-import * as vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { ISSUE_CODE } from './issue/enums.js';
 import { Issue } from './issue/issue.js';
-import { samplesExcept } from './testing/samples.js';
 import {
   assignObjectProperty,
   constraintIssues,
   hasInternalSlot,
-  isMap,
-  isRegexp,
-  isSet,
   unknownKeysOfObject,
-  unknownKeysStrictModifier,
 } from './utils.js';
-
-class Point {
-  public x = 1;
-}
-
-// A real RegExp from another realm, built from source text, as no regex
-// literal may be written here (no-regex).
-const foreign = (): unknown => vm.runInNewContext('/a/g');
+import { Point } from './testing/point.js';
 
 const probeSet = (value: unknown): unknown => Set.prototype.has.call(value, 0);
 
@@ -185,31 +172,6 @@ describe('hasInternalSlot', () => {
   });
 });
 
-describe('isRegexp', () => {
-  it('is true for a RegExp from another realm, which fails instanceof', () => {
-    const regexp = foreign();
-    expect(regexp instanceof RegExp).toBe(false);
-    expect(isRegexp(regexp)).toBe(true);
-  });
-
-  it('is true for RegExp.prototype, the source getter’s one exception', () => {
-    expect(isRegexp(RegExp.prototype)).toBe(true);
-  });
-
-  it('is false for an object inheriting from RegExp.prototype and for a Proxy of a RegExp', () => {
-    expect(isRegexp(Object.create(RegExp.prototype))).toBe(false);
-    expect(isRegexp(new Proxy(foreign() as object, {}))).toBe(false);
-  });
-
-  it('is false for a duck-typed object with a source and Symbol.match', () => {
-    expect(isRegexp({ source: 'a', flags: '', [Symbol.match]: true })).toBe(false);
-  });
-
-  it.each(samplesExcept('RegExp.prototype'))('is false for %s', (_, value) => {
-    expect(isRegexp(value)).toBe(false);
-  });
-});
-
 describe('constraintIssues', () => {
   it('returns one Issue with the code, path and message', () => {
     expect(constraintIssues(ISSUE_CODE.TOO_SMALL, ['name'], 'too short')).toEqual({
@@ -307,188 +269,5 @@ describe('unknownKeysOfObject', () => {
     ).toEqual(['', long, 'Jméno']);
   });
 
-  // N/A: NaN, the infinities, -0 and off-by-one boundaries, because it compares no number.
-});
-
-describe('isSet', () => {
-  it('is true for a Set, empty or not, frozen or not', () => {
-    expect(isSet(new Set([1]))).toBe(true);
-    expect(isSet(new Set())).toBe(true);
-    expect(isSet(Object.freeze(new Set([1])))).toBe(true);
-  });
-
-  it("is true for a subclass's instance and a Set from another realm", () => {
-    class Tags extends Set<string> {}
-    expect(isSet(new Tags())).toBe(true);
-    expect(isSet(vm.runInNewContext('new Set([1])'))).toBe(true);
-  });
-
-  it('is false for a Proxy of a Set and a Set look-alike', () => {
-    expect(isSet(new Proxy(new Set(), {}))).toBe(false);
-    expect(isSet({ has: () => true, add: () => undefined, size: 0 })).toBe(false);
-  });
-
-  it('is false for the other collections, a WeakSet included', () => {
-    expect(isSet(new Map())).toBe(false);
-    expect(isSet(new WeakSet())).toBe(false);
-    expect(isSet([])).toBe(false);
-    expect(isSet({})).toBe(false);
-  });
-
-  it('is false for undefined, null and the special numbers', () => {
-    expect(isSet(undefined)).toBe(false);
-    expect(isSet(null)).toBe(false);
-    expect(isSet(Number.NaN)).toBe(false);
-    expect(isSet(Number.POSITIVE_INFINITY)).toBe(false);
-    expect(isSet(Number.NEGATIVE_INFINITY)).toBe(false);
-    expect(isSet(-0)).toBe(false);
-  });
-
-  it('is false for an object with special keys, a cyclic, a frozen and a class-instance object', () => {
-    const loop: Record<string, unknown> = {};
-    loop['self'] = loop;
-    expect(isSet(JSON.parse('{"__proto__":1,"constructor":2,"0":3}'))).toBe(false);
-    expect(isSet(loop)).toBe(false);
-    expect(isSet(Object.freeze({}))).toBe(false);
-    expect(isSet(new Point())).toBe(false);
-  });
-
-  it('is false for an empty, a non-ASCII and a very long string', () => {
-    expect(isSet('')).toBe(false);
-    expect(isSet('množina 🧺')).toBe(false);
-    expect(isSet('s'.repeat(10_000))).toBe(false);
-  });
-});
-
-describe('isMap', () => {
-  it('is true for a Map, empty or not, frozen or not', () => {
-    expect(isMap(new Map([[1, 1]]))).toBe(true);
-    expect(isMap(new Map())).toBe(true);
-    expect(isMap(Object.freeze(new Map([[1, 1]])))).toBe(true);
-  });
-
-  it("is true for a subclass's instance and a Map from another realm", () => {
-    class Registry extends Map<string, number> {}
-    expect(isMap(new Registry())).toBe(true);
-    expect(isMap(vm.runInNewContext('new Map([[1, 1]])'))).toBe(true);
-  });
-
-  it('is false for a Proxy of a Map and a Map look-alike', () => {
-    expect(isMap(new Proxy(new Map(), {}))).toBe(false);
-    expect(isMap({ has: () => true, get: () => 1, size: 0 })).toBe(false);
-  });
-
-  it('is false for the other collections, a WeakMap included', () => {
-    expect(isMap(new Set())).toBe(false);
-    expect(isMap(new WeakMap())).toBe(false);
-    expect(isMap([])).toBe(false);
-    expect(isMap({})).toBe(false);
-  });
-
-  it('is false for undefined, null and the special numbers', () => {
-    expect(isMap(undefined)).toBe(false);
-    expect(isMap(null)).toBe(false);
-    expect(isMap(Number.NaN)).toBe(false);
-    expect(isMap(Number.POSITIVE_INFINITY)).toBe(false);
-    expect(isMap(Number.NEGATIVE_INFINITY)).toBe(false);
-    expect(isMap(-0)).toBe(false);
-  });
-
-  it('is false for an object with special keys, a cyclic, a frozen and a class-instance object', () => {
-    const loop: Record<string, unknown> = {};
-    loop['self'] = loop;
-    expect(isMap(JSON.parse('{"__proto__":1,"constructor":2,"0":3}'))).toBe(false);
-    expect(isMap(loop)).toBe(false);
-    expect(isMap(Object.freeze({}))).toBe(false);
-    expect(isMap(new Point())).toBe(false);
-  });
-
-  it('is false for an empty, a non-ASCII and a very long string', () => {
-    expect(isMap('')).toBe(false);
-    expect(isMap('mapa 🗺️')).toBe(false);
-    expect(isMap('m'.repeat(10_000))).toBe(false);
-  });
-});
-
-describe('unknownKeysStrictModifier', () => {
-  it('is stamped with its own factory as its shape', () => {
-    expect(unknownKeysStrictModifier(new Set()).shape).toBe(unknownKeysStrictModifier);
-  });
-
-  it('accepts an object whose keys are all declared, or a subset of them', () => {
-    const modifier = unknownKeysStrictModifier(new Set(['a', 'b']));
-    expect(modifier.fn({ a: 1, b: 2 }, [])).toBeNull();
-    expect(modifier.fn({ a: 1 }, [])).toBeNull();
-  });
-
-  it('reports one UNRECOGNIZED_KEY per undeclared key, in key order, under the path', () => {
-    expect(unknownKeysStrictModifier(new Set(['a'])).fn({ b: 1, a: 1, c: 2 }, ['user'])).toEqual({
-      issues: [
-        new Issue(ISSUE_CODE.UNRECOGNIZED_KEY, ['user', 'b'], 'Unrecognized key'),
-        new Issue(ISSUE_CODE.UNRECOGNIZED_KEY, ['user', 'c'], 'Unrecognized key'),
-      ],
-    });
-  });
-
-  it('puts its custom message on every Issue', () => {
-    expect(
-      unknownKeysStrictModifier(new Set(), { message: 'no extras' }).fn({ a: 1, b: 2 }, []),
-    ).toEqual({
-      issues: [
-        new Issue(ISSUE_CODE.UNRECOGNIZED_KEY, ['a'], 'no extras'),
-        new Issue(ISSUE_CODE.UNRECOGNIZED_KEY, ['b'], 'no extras'),
-      ],
-    });
-  });
-
-  it('falls back to the empty-message default for an empty custom message', () => {
-    expect(unknownKeysStrictModifier(new Set(), { message: '' }).fn({ a: 1 }, [])).toEqual({
-      issues: [new Issue(ISSUE_CODE.UNRECOGNIZED_KEY, ['a'], 'Invalid type')],
-    });
-  });
-
-  it('accepts an empty object, with or without declared keys', () => {
-    expect(unknownKeysStrictModifier(new Set()).fn({}, [])).toBeNull();
-    expect(unknownKeysStrictModifier(new Set(['a'])).fn({}, [])).toBeNull();
-  });
-
-  it('reports __proto__, constructor and numeric-string keys unless declared', () => {
-    const input: unknown = JSON.parse('{"__proto__":1,"constructor":2,"0":3}');
-    expect(unknownKeysStrictModifier(new Set()).fn(input, [])).toEqual({
-      issues: [
-        new Issue(ISSUE_CODE.UNRECOGNIZED_KEY, ['0'], 'Unrecognized key'),
-        new Issue(ISSUE_CODE.UNRECOGNIZED_KEY, ['__proto__'], 'Unrecognized key'),
-        new Issue(ISSUE_CODE.UNRECOGNIZED_KEY, ['constructor'], 'Unrecognized key'),
-      ],
-    });
-    expect(
-      unknownKeysStrictModifier(new Set(['__proto__', 'constructor', '0'])).fn(input, []),
-    ).toBeNull();
-  });
-
-  it('reads a cyclic, a frozen and a class-instance object by their own keys', () => {
-    const loop: Record<string, unknown> = {};
-    loop['self'] = loop;
-    const modifier = unknownKeysStrictModifier(new Set(['self', 'a']));
-    expect(modifier.fn(loop, [])).toBeNull();
-    expect(modifier.fn(Object.freeze({ a: 1 }), [])).toBeNull();
-    expect(modifier.fn(new Point(), [])).toEqual({
-      issues: [new Issue(ISSUE_CODE.UNRECOGNIZED_KEY, ['x'], 'Unrecognized key')],
-    });
-  });
-
-  it('compares an empty-string, a non-ASCII and a very long key exactly', () => {
-    const long = 'k'.repeat(10_000);
-    expect(
-      unknownKeysStrictModifier(new Set(['jméno 🐴'])).fn({ 'jméno 🐴': 1, '': 2, [long]: 3 }, []),
-    ).toEqual({
-      issues: [
-        new Issue(ISSUE_CODE.UNRECOGNIZED_KEY, [''], 'Unrecognized key'),
-        new Issue(ISSUE_CODE.UNRECOGNIZED_KEY, [long], 'Unrecognized key'),
-      ],
-    });
-  });
-
-  // N/A: wrong types, `undefined` and `null`, because `.strict()` runs it only once the object type check accepted the value.
   // N/A: NaN, the infinities, -0 and off-by-one boundaries, because it compares no number.
 });
