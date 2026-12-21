@@ -27,7 +27,7 @@ import { UNDEFINEDNESS } from '../spelledType/enums.js';
  * spellMapType({ text: 'string', undefinedness: 'NEVER' }, { text: 'number | undefined', undefinedness: 'ALWAYS' }) // { text: 'Map<string, number | undefined>', undefinedness: 'NEVER' }
  * ```
  */
-const spellMapType = (keyType: SpelledType, valueType: SpelledType): SpelledType => {
+export const spellMapType = (keyType: SpelledType, valueType: SpelledType): SpelledType => {
   return { text: `Map<${keyType.text}, ${valueType.text}>`, undefinedness: UNDEFINEDNESS.NEVER };
 };
 

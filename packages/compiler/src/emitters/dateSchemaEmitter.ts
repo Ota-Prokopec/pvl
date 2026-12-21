@@ -46,7 +46,7 @@ type EmitBoundCheckArgs = {
  * // 'if (!((field0 as Date).getTime() >= this.arg0.getTime())) {\n  issues.push({ …, message: "Date is too early", … });\n}'
  * ```
  */
-const emitBoundCheck = ({
+export const emitBoundCheck = ({
   target: { value, issuePath },
   args: [bound, options],
   passesWhenOperator,

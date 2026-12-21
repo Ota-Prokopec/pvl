@@ -68,7 +68,7 @@ export type NamedObjectField = ObjectField & {
  * // [{ key: 'name', schema, value: 'field0' }, { key: 'age', schema, value: 'field1' }]
  * ```
  */
-const nameFields = (shape: ReadonlyArray<ObjectField>, scope: Scope): NamedObjectField[] => {
+export const nameFields = (shape: ReadonlyArray<ObjectField>, scope: Scope): NamedObjectField[] => {
   return shape.map((field) => ({ ...field, value: scope.nextField() }));
 };
 
@@ -79,7 +79,7 @@ const nameFields = (shape: ReadonlyArray<ObjectField>, scope: Scope): NamedObjec
    []              // 'true'
   ```
 */
-const emitKeyValueNotInluded = (declaredKeys: ReadonlyArray<string>): string => {
+export const emitKeyValueNotInluded = (declaredKeys: ReadonlyArray<string>): string => {
   return declaredKeys.length === 0
     ? 'true'
     : declaredKeys.map((declaredKey) => js`key !== ${JSON.stringify(declaredKey)}`).join(' && ');
@@ -94,7 +94,7 @@ const emitKeyValueNotInluded = (declaredKeys: ReadonlyArray<string>): string => 
  * { code: "UNRECOGNIZED_KEY", message: "Unrecognized key", path: [...path, key] }
  * ```
  */
-const emitUnrecognizedKeyIssue = (
+export const emitUnrecognizedKeyIssue = (
   path: string,
   options: CheckOptions | RuntimeArgument | undefined,
 ): EmittedIssue => {
@@ -115,7 +115,7 @@ const emitUnrecognizedKeyIssue = (
  * formatKey('e-mail') // '"e-mail"'
  * ```
  */
-const formatKey = (key: string): string => {
+export const formatKey = (key: string): string => {
   return IDENTIFIER_PATTERN.test(key) ? key : JSON.stringify(key);
 };
 
@@ -128,7 +128,7 @@ const formatKey = (key: string): string => {
  * spellObjectType([]) // '{}'
  * ```
  */
-const spellObjectType = (fields: ReadonlyArray<{ key: string; type: string }>): string => {
+export const spellObjectType = (fields: ReadonlyArray<{ key: string; type: string }>): string => {
   return fields.length === 0
     ? '{}'
     : `{ ${fields.map(({ key, type }) => `${key}: ${type}`).join('; ')} }`;
@@ -153,7 +153,9 @@ const spellObjectType = (fields: ReadonlyArray<{ key: string; type: string }>): 
  * // '{ [K in keyof ({ name: string } & (undefined extends TArg0Output ? { age?: TArg0Output } : { age: TArg0Output }))]: ({ name: string } & (…))[K] }'
  * ```
  */
-const spellFieldsType = (fields: ReadonlyArray<{ key: string; type: SpelledType }>): string => {
+export const spellFieldsType = (
+  fields: ReadonlyArray<{ key: string; type: SpelledType }>,
+): string => {
   const plainType = spellObjectType(
     fields
       .filter(({ type }) => type.undefinedness !== UNDEFINEDNESS.CONDITIONAL)
@@ -194,7 +196,7 @@ export type EmitFieldChecksArgs = {
  * // if (typeof field0 !== "string") { … path: [...path1, "name"] … }
  * ```
  */
-const emitFieldChecks = ({
+export const emitFieldChecks = ({
   field: { key, schema: fieldSchema, value },
   locals,
   scope,
@@ -227,7 +229,7 @@ const emitFieldChecks = ({
  * // 'if (field1 !== undefined || Object.hasOwn(input1, "age")) {\n  output1["age"] = field1;\n}'
  * ```
  */
-const emitOutputAssignment = ({
+export const emitOutputAssignment = ({
   field: { key, schema: fieldSchema, value },
   locals: { input, output },
 }: {
@@ -317,7 +319,7 @@ const passthrough: EmitterMethodOf<PvlAnyObjectSchema['passthrough'], undefined>
  * }
  * ```
  */
-const emitUnknownKeysCopy = ({
+export const emitUnknownKeysCopy = ({
   declaredKeys,
   locals: { input, output },
 }: UnknownKeysArgs): EmittedOutputStatement =>

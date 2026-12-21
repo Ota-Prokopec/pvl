@@ -22,7 +22,7 @@ import { UNDEFINEDNESS } from '../spelledType/enums.js';
  * spellInstanceTypeParameterName(<Runtime Argument User, the 1st>) // 'TArg0Instance'
  * ```
  */
-const spellInstanceTypeParameterName = ({ index }: RuntimeArgument): string =>
+export const spellInstanceTypeParameterName = ({ index }: RuntimeArgument): string =>
   `TArg${String(index)}Instance`;
 
 export class InstanceSchemaEmitter extends ChainableSchemaEmitter {
