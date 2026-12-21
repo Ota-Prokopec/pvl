@@ -4,7 +4,7 @@ import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
 import type { CheckOptions, InferInput, InferOutput, InterpretedSchemaKind } from '../types.js';
 import type { StandaloneElement } from './arrayInterpretedSchema.js';
-import { hasInternalSlot } from '../utils.js';
+import { isSet } from '../utils.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 import type { Schema } from './schema.js';
 
@@ -13,14 +13,6 @@ interface SetInterpretedSchemaKind<
 > extends InterpretedSchemaKind<SetInterpretedSchema<ElementSchema, unknown, unknown>> {
   readonly type: SetInterpretedSchema<ElementSchema, this['Input'], this['Output']>;
 }
-
-/**
- * Whether `value` is a `Set`, from this realm or another, a subclass
- * included: whether it has a `[[SetData]]` slot, which
- * `Set.prototype.has` throws without. A Proxy of a Set has none.
- */
-const isSet = (value: unknown): value is ReadonlySet<unknown> =>
-  hasInternalSlot(value, (set) => Set.prototype.has.call(set, undefined));
 
 /**
  * Validates every item of a `Set` against one shared item schema. Build one
