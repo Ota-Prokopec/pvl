@@ -37,7 +37,7 @@ import { UNDEFINEDNESS } from '../spelledType/enums.js';
  * spellArrayType({ text: 'string | undefined', undefinedness: 'ALWAYS' })     // { text: '(string | undefined)[]', undefinedness: 'NEVER' }
  * ```
  */
-const spellArrayType = ({ text }: SpelledType): SpelledType => {
+export const spellArrayType = ({ text }: SpelledType): SpelledType => {
   return {
     text: `(${text})[]`,
     undefinedness: UNDEFINEDNESS.NEVER,

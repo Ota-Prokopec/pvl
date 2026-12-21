@@ -1,7 +1,6 @@
 import { DEFAULT_MESSAGES } from '../consts.js';
 import { ISSUE_CODE } from '../issue/enums.js';
 import { Issue } from '../issue/issue.js';
-import type { Modifier } from '../modifiers/modifiers.js';
 import type { Result } from '../result.js';
 import type {
   CheckOptions,
@@ -11,6 +10,7 @@ import type {
   RetypedSchema,
 } from '../types.js';
 import { assignObjectProperty, unknownKeysOfObject } from '../utils.js';
+import { unknownKeysStrictModifier } from './objectStrictModifier.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 import type { Schema, StandaloneMarker } from './schema.js';
 
@@ -110,28 +110,6 @@ export type StandaloneShape<Shape extends ObjectShape> = {
 // have widened. Distributive, so `{ … } | undefined` gains the index
 // signature on the object branch and leaves the `undefined` branch alone.
 type WithUnknownKeys<Output> = Output extends object ? Output & Record<string, unknown> : Output;
-
-// `.strict()`'s post-modifier, which runs once `_checkType` has accepted the
-// value with the undeclared keys kept (`_keepsUnknownKeys`); no post-modifier
-// replaces it before this one (`.refine()` only reports). Not exported: this
-// module is in the barrel, and it is internal-only.
-const unknownKeysStrictModifier = (
-  declaredKeys: ReadonlySet<string>,
-  options?: CheckOptions,
-): Modifier<unknown, unknown> => ({
-  shape: unknownKeysStrictModifier,
-  fn: (value, path): Result<unknown> | null => {
-    const issues = unknownKeysOfObject(value, declaredKeys).map(
-      (key) =>
-        new Issue(
-          ISSUE_CODE.UNRECOGNIZED_KEY,
-          [...path, key],
-          options?.message ?? DEFAULT_MESSAGES.objectSchema.strict,
-        ),
-    );
-    return issues.length > 0 ? { issues } : null;
-  },
-});
 
 interface ObjectInterpretedSchemaKind<Shape extends ObjectShape> extends InterpretedSchemaKind<
   ObjectInterpretedSchema<Shape, unknown, unknown>

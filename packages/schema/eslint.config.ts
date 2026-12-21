@@ -18,24 +18,25 @@ export default defineConfig(
     plugins: { '@repo/conventions': conventionsPlugin },
     rules: {
       '@repo/conventions/no-regex': 'error',
+      '@repo/conventions/source-has-test': 'error',
     },
   },
   {
     files: ['src/**/*.ts'],
     // Outside the barrel on purpose, so TypeDoc never publishes them.
-    ignores: ['src/modifiers/**', 'src/utils.ts'],
+    ignores: [
+      'src/modifiers/**',
+      'src/testing/**',
+      'src/utils.ts',
+      'src/schemas/isMap.ts',
+      'src/schemas/isRegexp.ts',
+      'src/schemas/isSet.ts',
+      'src/schemas/objectStrictModifier.ts',
+    ],
     plugins: { jsdoc },
     rules: {
       'jsdoc/require-jsdoc': ['error', { require: {}, contexts: DOCUMENTED }],
       'jsdoc/require-example': ['error', { contexts: DOCUMENTED, exemptedBy: ['internal'] }],
-    },
-  },
-  {
-    // A type test declares a schema only to read its inferred type
-    // (`typeof schema`), which this rule would report as unused.
-    files: ['tests/standard-schema-types.test.ts'],
-    rules: {
-      '@typescript-eslint/no-unused-vars': 'off',
     },
   },
 );

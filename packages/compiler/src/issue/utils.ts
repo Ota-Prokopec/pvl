@@ -29,7 +29,7 @@ export type EmitIssueLiteralArgs = {
  * // '{ code: "TOO_SMALL", message: "too short", path: [...path1, "name"] }'
  * ```
  */
-const emitIssueLiteral = ({ code, message, path }: EmitIssueLiteralArgs): EmittedIssue => {
+export const emitIssueLiteral = ({ code, message, path }: EmitIssueLiteralArgs): EmittedIssue => {
   return js`{ code: ${JSON.stringify(code)}, message: ${message}, path: ${path} }` as EmittedIssue;
 };
 
@@ -102,8 +102,8 @@ export const emitConstraintIssue = ({
     // A message a Runtime Argument decides is only known when the check runs,
     // and the emitted code imports nothing, so `||` mirrors
     // `replaceEmptyIssueMessage` there, with the text it replaces an empty one
-    // with. The differential test's empty Runtime Argument message keeps the
-    // two in step.
+    // with. The case corpus's empty Runtime Argument message keeps the two in
+    // step.
     const message = `(${options.emitReading()}?.message ?? ${JSON.stringify(defaultMessage)}) || ${JSON.stringify(replaceEmptyIssueMessage(''))}`;
     return emitIssueLiteral({ code, message, path });
   }

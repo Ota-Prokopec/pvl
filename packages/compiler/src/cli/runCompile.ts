@@ -12,7 +12,7 @@ import type { CompileFlags, CliOptions } from './types.js';
 import { CompileUi } from '../ui/compileUi.js';
 
 /** The payload of a run that threw: one `INTERNAL_ERROR` carrying the stack. */
-const createCrashPayload = (error: unknown): CompilationOutput => {
+export const createCrashPayload = (error: unknown): CompilationOutput => {
   const stack = error instanceof Error ? error.stack : String(error);
   const message = `pvl compile crashed. This is a bug in pvl; please report it.\n${stack}`;
   return {

@@ -4,7 +4,7 @@ import { Issue } from '../issue/issue.js';
 import type { Result } from '../result.js';
 import type { CheckOptions, InferInput, InferOutput, InterpretedSchemaKind } from '../types.js';
 import type { StandaloneElement } from './arrayInterpretedSchema.js';
-import { hasInternalSlot } from '../utils.js';
+import { isMap } from './isMap.js';
 import { ChainableInterpretedSchema } from './chainableInterpretedSchema.js';
 import type { Schema } from './schema.js';
 
@@ -14,14 +14,6 @@ interface MapInterpretedSchemaKind<
 > extends InterpretedSchemaKind<MapInterpretedSchema<KeySchema, ValueSchema, unknown, unknown>> {
   readonly type: MapInterpretedSchema<KeySchema, ValueSchema, this['Input'], this['Output']>;
 }
-
-/**
- * Whether `value` is a `Map`, from this realm or another, a subclass
- * included: whether it has a `[[MapData]]` slot, which
- * `Map.prototype.has` throws without. A Proxy of a Map has none.
- */
-const isMap = (value: unknown): value is ReadonlyMap<unknown, unknown> =>
-  hasInternalSlot(value, (map) => Map.prototype.has.call(map, undefined));
 
 /**
  * Validates every entry of a `Map`: its key against one shared key schema,

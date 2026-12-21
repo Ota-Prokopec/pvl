@@ -20,3 +20,4 @@ export * from './shapeableInterpretedObjectSchema.js';
 export * from './stringInterpretedSchema.js';
 export * from './symbolInterpretedSchema.js';
 export * from './unionInterpretedSchema.js';
+// isMap.ts, isRegexp.ts, isSet.ts and objectStrictModifier.ts are deliberately omitted: their helpers are internal-only.

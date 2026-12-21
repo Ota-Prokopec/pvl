@@ -10,6 +10,11 @@ export const isUpperSnakeCase = (name: string): boolean => {
   return /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/.test(name);
 };
 
+/** Whether `filename` is a unit or type test (`*.test.ts`, `*.test.tsx`, `*.test-d.ts`). */
+export const isTestFile = (filename: string): boolean => {
+  return /\.test(?:-d)?\.tsx?$/.test(filename);
+};
+
 /**
  * The directory whose `kind` declarations (`consts`, `enums`, `types`)
  * `filename` holds: its own for a `<kind>.ts`, its parent's for a file

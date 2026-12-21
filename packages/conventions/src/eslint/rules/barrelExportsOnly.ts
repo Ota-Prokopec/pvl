@@ -1,15 +1,31 @@
 /**
  * Rule: a barrel (any `index.ts` under `packages/<name>/src/`) holds only
  * `export * from '…'` statements and comments, and every sibling module or
- * directory is either re-exported or named in a comment.
+ * directory is either re-exported or named in a comment. Tests and a
+ * `testing/` folder are left out.
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { AST_NODE_TYPES } from '@typescript-eslint/utils';
-import { createRule } from '../utils.ts';
+import { createRule, isTestFile } from '../utils.ts';
 
 const isBarrel = (filename: string): boolean => {
   return /[\\/]packages[\\/][^\\/]+[\\/]src[\\/](?:.+[\\/])?index\.tsx?$/.test(filename);
+};
+
+/**
+ * Whether a barrel never names `sibling`: itself, anything but a module or a
+ * directory, and the tests and testing helpers, which never ship.
+ */
+const isSkippedSibling = (sibling: fs.Dirent, own: string): boolean => {
+  const isModule =
+    sibling.isFile() && /\.tsx?$/.test(sibling.name) && !sibling.name.endsWith('.d.ts');
+  return (
+    sibling.name === own ||
+    (!isModule && !sibling.isDirectory()) ||
+    isTestFile(sibling.name) ||
+    (sibling.isDirectory() && sibling.name === 'testing')
+  );
 };
 
 /** `./schemas/index.js` → `schemas`, `./issue.js` → `issue`. */
@@ -62,9 +78,7 @@ export const barrelExportsOnly = createRule({
         for (const sibling of fs.readdirSync(path.dirname(context.filename), {
           withFileTypes: true,
         })) {
-          const isModule =
-            sibling.isFile() && /\.tsx?$/.test(sibling.name) && !sibling.name.endsWith('.d.ts');
-          if (sibling.name === own || (!isModule && !sibling.isDirectory())) {
+          if (isSkippedSibling(sibling, own)) {
             continue;
           }
           const name = sibling.name.replace(/\.tsx?$/, '');

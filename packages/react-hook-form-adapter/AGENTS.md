@@ -14,11 +14,8 @@ A React Hook Form resolver for `@pcvl/schema`: `pvlResolver(schema)` validates a
 
 ## Tests
 
-Read [`TESTS.md`](../../TESTS.md) first. The one seam is `pvlResolver(schema)` called as React Hook Form calls it, with the values, the context and the resolver options (`tests/pvlResolver.test.ts`); `tests/pvlResolver-types.test.ts` checks how `useForm` is typed, through `tsc`. One integration test, `tests/useForm.test.tsx`, renders a real `useForm` form with Testing Library in happy-dom (its own `@vitest-environment` docblock) and submits it, proving the wiring end to end; the docs site's adapter page shows the same form.
+Read [`TESTS.md`](../../TESTS.md) first.
 
-- **Every case runs against an Interpreted Schema and its Compiled Schema**, which must give identical results. The Schemas live in `tests/schemas/`, marked with `pvl.compile(...)`. `pnpm test` and `pnpm check-types` first run `pvl compile` (`pvlconfig.json`), which mirrors them into the git-ignored `.pvl/schemas/`, so a test imports the Interpreted Schema from `./schemas/` and the Compiled one from `../.pvl/schemas/`. Both need `@pcvl/schema` and `@pcvl/compiler` built, which Turborepo does first.
+- **Unit level**: each source file with runtime logic has a sibling `*.test.ts` testing each of its functions on happy paths and the wrong-values checklist. `pvlResolver.ts`'s Issue-to-field-error helpers live in `fieldErrors.ts`, which the barrel leaves out, so they are tested directly without becoming public API.
+- **Integration level**: the adapter suite in [`@repo/integration-tests`](../integration-tests/AGENTS.md) (`src/adapter/`) tests `pvlResolver(schema)` as React Hook Form calls it, against an Interpreted Schema and its Compiled Schema alike, how `useForm` is typed, and a real `useForm` form rendered and submitted in happy-dom; the docs site's adapter page shows the same form.
 - **Assert custom messages**, never a default message's wording.
-
-## Commands
-
-- `pnpm --filter @pcvl/react-hook-form-adapter compile`: run `pvl compile` on the test Schemas only.

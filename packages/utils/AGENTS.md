@@ -8,4 +8,4 @@ A helper function belongs here if the purpose of the function is not domain spec
 
 ## Commands
 
-- `pnpm --filter @repo/utils test`: the Vitest suite in `tests/`.
+- `pnpm --filter @repo/utils test`: the unit tests beside each helper ([`TESTS.md`](../../TESTS.md)).

@@ -43,7 +43,7 @@ type EmitCountCheckArgs = {
  * // 'if (field0.length < 1) {\n  issues.push({ code: "TOO_SMALL", message: "Function declares too few parameters", … });\n}'
  * ```
  */
-const emitCountCheck = ({
+export const emitCountCheck = ({
   target: { value, issuePath },
   args: [count, options],
   failsWhenOperator,
