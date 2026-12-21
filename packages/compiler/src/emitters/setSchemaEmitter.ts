@@ -27,7 +27,7 @@ import { UNDEFINEDNESS } from '../spelledType/enums.js';
  * spellSetType({ text: 'string | undefined', undefinedness: 'ALWAYS' }) // { text: 'Set<string | undefined>', undefinedness: 'NEVER' }
  * ```
  */
-const spellSetType = ({ text }: SpelledType): SpelledType => {
+export const spellSetType = ({ text }: SpelledType): SpelledType => {
   return { text: `Set<${text}>`, undefinedness: UNDEFINEDNESS.NEVER };
 };
 
