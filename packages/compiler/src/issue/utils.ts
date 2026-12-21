@@ -29,7 +29,7 @@ export type EmitIssueLiteralArgs = {
  * // '{ code: "TOO_SMALL", message: "too short", path: [...path1, "name"] }'
  * ```
  */
-const emitIssueLiteral = ({ code, message, path }: EmitIssueLiteralArgs): EmittedIssue => {
+export const emitIssueLiteral = ({ code, message, path }: EmitIssueLiteralArgs): EmittedIssue => {
   return js`{ code: ${JSON.stringify(code)}, message: ${message}, path: ${path} }` as EmittedIssue;
 };
 

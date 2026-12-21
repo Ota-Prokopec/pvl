@@ -1,7 +1,8 @@
 // Scanned modules read from source held in memory, for the unit tests of what
-// reads a Module whole (the prechecks, the Module itself): each one placed
-// against the Root Directory `/repo/src` and mirrored into `/repo/.pvl`.
-import { Project, type ts } from 'ts-morph';
+// reads a Module whole (the prechecks, the Module itself) or a node of one
+// (the AST helpers): each one placed against the Root Directory `/repo/src`
+// and mirrored into `/repo/.pvl`.
+import { Project, SyntaxKind, type Node, type SourceFile, type ts } from 'ts-morph';
 import { Destination } from '../destination/destination.js';
 import { Module } from '../module/module.js';
 import type { ScannedPath } from '../scanner/types.js';
@@ -54,4 +55,28 @@ export const createModule = (
     throw new Error(`No Module was read from ${filePath}.`);
   }
   return module;
+};
+
+/**
+ * The `occurrence`th node of `sourceFile`, from 0 in source order, whose text
+ * is `text`, the outermost first where several nodes share it, a syntax
+ * list never counted. Throws when there is none.
+ *
+ * ```ts
+ * findNode(<const MIN = 3; f(MIN);>, 'MIN', 1) // <MIN>, in `f(MIN)`
+ * ```
+ */
+export const findNode = (sourceFile: SourceFile, text: string, occurrence = 0): Node => {
+  const node = sourceFile
+    .getDescendants()
+    .filter(
+      (descendant) =>
+        descendant.getKind() !== SyntaxKind.SyntaxList && descendant.getText() === text,
+    )[occurrence];
+  if (node === undefined) {
+    throw new Error(
+      `No node #${String(occurrence)} reads \`${text}\` in ${sourceFile.getFilePath()}.`,
+    );
+  }
+  return node;
 };
