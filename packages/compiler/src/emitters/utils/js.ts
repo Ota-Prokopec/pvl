@@ -29,7 +29,7 @@ export const js = dedent.withOptions({ escapeSpecialCharacters: false });
  * indentLines('run();\n\nstop();', '  ') // '  run();\n\n  stop();'
  * ```
  */
-const indentLines = (text: string, indentation: string): string => {
+export const indentLines = (text: string, indentation: string): string => {
   return text
     .split('\n')
     .map((line) => (line === '' ? line : `${indentation}${line}`))
