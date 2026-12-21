@@ -1,11 +1,14 @@
+import * as vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { ISSUE_CODE } from './issue/enums.js';
 import { Issue } from './issue/issue.js';
+import { samplesExcept } from './testing/samples.js';
 import {
   assignObjectProperty,
   constraintIssues,
   hasInternalSlot,
   isMap,
+  isRegexp,
   isSet,
   unknownKeysOfObject,
   unknownKeysStrictModifier,
@@ -14,6 +17,10 @@ import {
 class Point {
   public x = 1;
 }
+
+// A real RegExp from another realm, built from source text, as no regex
+// literal may be written here (no-regex).
+const foreign = (): unknown => vm.runInNewContext('/a/g');
 
 const probeSet = (value: unknown): unknown => Set.prototype.has.call(value, 0);
 
@@ -178,6 +185,31 @@ describe('hasInternalSlot', () => {
   });
 });
 
+describe('isRegexp', () => {
+  it('is true for a RegExp from another realm, which fails instanceof', () => {
+    const regexp = foreign();
+    expect(regexp instanceof RegExp).toBe(false);
+    expect(isRegexp(regexp)).toBe(true);
+  });
+
+  it('is true for RegExp.prototype, the source getter’s one exception', () => {
+    expect(isRegexp(RegExp.prototype)).toBe(true);
+  });
+
+  it('is false for an object inheriting from RegExp.prototype and for a Proxy of a RegExp', () => {
+    expect(isRegexp(Object.create(RegExp.prototype))).toBe(false);
+    expect(isRegexp(new Proxy(foreign() as object, {}))).toBe(false);
+  });
+
+  it('is false for a duck-typed object with a source and Symbol.match', () => {
+    expect(isRegexp({ source: 'a', flags: '', [Symbol.match]: true })).toBe(false);
+  });
+
+  it.each(samplesExcept('RegExp.prototype'))('is false for %s', (_, value) => {
+    expect(isRegexp(value)).toBe(false);
+  });
+});
+
 describe('constraintIssues', () => {
   it('returns one Issue with the code, path and message', () => {
     expect(constraintIssues(ISSUE_CODE.TOO_SMALL, ['name'], 'too short')).toEqual({
@@ -285,9 +317,10 @@ describe('isSet', () => {
     expect(isSet(Object.freeze(new Set([1])))).toBe(true);
   });
 
-  it("is true for a subclass's instance", () => {
+  it("is true for a subclass's instance and a Set from another realm", () => {
     class Tags extends Set<string> {}
     expect(isSet(new Tags())).toBe(true);
+    expect(isSet(vm.runInNewContext('new Set([1])'))).toBe(true);
   });
 
   it('is false for a Proxy of a Set and a Set look-alike', () => {
@@ -334,9 +367,10 @@ describe('isMap', () => {
     expect(isMap(Object.freeze(new Map([[1, 1]])))).toBe(true);
   });
 
-  it("is true for a subclass's instance", () => {
+  it("is true for a subclass's instance and a Map from another realm", () => {
     class Registry extends Map<string, number> {}
     expect(isMap(new Registry())).toBe(true);
+    expect(isMap(vm.runInNewContext('new Map([[1, 1]])'))).toBe(true);
   });
 
   it('is false for a Proxy of a Map and a Map look-alike', () => {

@@ -1,3 +1,4 @@
+import * as vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { assertSuccess } from '../testing/assertSuccess.js';
 import { ISSUE_CODE } from '../issue/enums.js';
@@ -232,6 +233,10 @@ describe('ArrayInterpretedSchema _checkType', () => {
   it('rejects undefined and null', () => {
     expect(strings._checkType(undefined, [])).toEqual({ issues: [typeIssue([])] });
     expect(strings._checkType(null, [])).toEqual({ issues: [typeIssue([])] });
+  });
+
+  it('accepts an array from another realm', () => {
+    expect(strings._checkType(vm.runInNewContext('["a"]'), [])).toEqual({ value: ['a'] });
   });
 
   it('accepts an Array subclass, returning a plain array', () => {

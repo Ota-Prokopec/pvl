@@ -1,3 +1,4 @@
+import * as vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { assertSuccess } from '../testing/assertSuccess.js';
 import { ISSUE_CODE } from '../issue/enums.js';
@@ -127,6 +128,12 @@ describe('MapInterpretedSchema _checkType', () => {
   it('rejects undefined and null', () => {
     expect(scores._checkType(undefined, [])).toEqual({ issues: [typeIssue([])] });
     expect(scores._checkType(null, [])).toEqual({ issues: [typeIssue([])] });
+  });
+
+  it('accepts a Map from another realm', () => {
+    expect(scores._checkType(vm.runInNewContext('new Map([["a", 1]])'), [])).toEqual({
+      value: new Map([['a', 1]]),
+    });
   });
 
   it('accepts a Map subclass, returning a plain Map', () => {

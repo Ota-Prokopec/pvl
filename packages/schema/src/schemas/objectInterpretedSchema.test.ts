@@ -1,3 +1,4 @@
+import * as vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { assertSuccess } from '../testing/assertSuccess.js';
 import { ISSUE_CODE } from '../issue/enums.js';
@@ -323,6 +324,12 @@ describe('ObjectInterpretedSchema _checkType', () => {
     ]) {
       expect(schema._checkType(value, ['user'])).toEqual({ issues: [typeIssue(['user'])] });
     }
+  });
+
+  it('rejects an object from another realm, whose prototype is not this realm’s', () => {
+    expect(schema._checkType(vm.runInNewContext('({ a: "x", b: 1 })'), [])).toEqual({
+      issues: [typeIssue([])],
+    });
   });
 
   it('accepts a null-prototype object, returning a plain one', () => {
