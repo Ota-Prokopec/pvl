@@ -41,7 +41,7 @@ export const findParseFailureDiagnostics = ({
  * spellTsDiagnostic(<TS2322>) // "TS2322: Type 'string' is not assignable to type 'number'."
  * ```
  */
-const spellTsDiagnostic = ({ code, messageText }: ts.Diagnostic): string =>
+export const spellTsDiagnostic = ({ code, messageText }: ts.Diagnostic): string =>
   `TS${String(code)}: ${ts.flattenDiagnosticMessageText(messageText, ' ')}`;
 
 /**
@@ -146,7 +146,7 @@ export type FindStatementDiagnosticsArgs = {
  * A `code` diagnostic per top-level statement of the module that
  * `isRaisedBy` matches, its message made from the statement's line.
  */
-const findStatementDiagnostics = ({
+export const findStatementDiagnostics = ({
   module: {
     path: { absolutePath },
     moduleFile,

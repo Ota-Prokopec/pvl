@@ -9,7 +9,7 @@ import type { SpelledType } from './types.js';
  * one of `undefinedMethodNames` or `.nullable()`, in chain order, admitting
  * `undefined` once one of `undefinedMethodNames` is.
  */
-const widenBy = (
+export const widenBy = (
   undefinedMethodNames: ReadonlyArray<string>,
   type: SpelledType,
   calls: ReadonlyArray<SchemaModifierCall>,
