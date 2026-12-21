@@ -203,7 +203,7 @@ export const readSchema = (
  * findImportHint(<makeSchema()>, module) // undefined
  * ```
  */
-const findImportHint = (unresolvedNode: Node, module: Module): string | undefined => {
+export const findImportHint = (unresolvedNode: Node, module: Module): string | undefined => {
   const defaultExport = GenericAst.findBoundDefaultExport(unresolvedNode);
   if (defaultExport !== undefined) {
     const name = unresolvedNode.getText();
@@ -259,7 +259,7 @@ type ReadingArgs = ReadSchemaArgs & {
  * readExpression(args, <pvl.string().foo()>)        // throws
  * ```
  */
-const readExpression = (
+export const readExpression = (
   args: ReadingArgs,
   expression: Node,
   followed?: FollowedConsts,
@@ -320,7 +320,7 @@ const readExpression = (
 };
 
 /** Whether `method` is a Shape Method, `.extend()`, `.omit()` or `.pick()`. */
-const isShapeMethod = (method: SchemaCall): method is ShapeMethodCall =>
+export const isShapeMethod = (method: SchemaCall): method is ShapeMethodCall =>
   PVL_SCHEMA_SHAPE_METHOD_NAMES.has(method.methodName);
 
 /**
@@ -334,7 +334,7 @@ const isShapeMethod = (method: SchemaCall): method is ShapeMethodCall =>
  * splitShapeMethods([<.strict()>, <.extend(a)>])             // throws ShapeMethodAfterCallException(<.extend(a)>, <.strict()>)
  * ```
  */
-const splitShapeMethods = (
+export const splitShapeMethods = (
   methods: ReadonlyArray<SchemaCall>,
 ): { shapeMethods: ReadonlyArray<ShapeMethodCall>; otherMethods: ReadonlyArray<SchemaCall> } => {
   const firstOtherIndex = methods.findIndex((method) => !isShapeMethod(method));
@@ -363,7 +363,7 @@ const splitShapeMethods = (
  * isSchemaFactory('toString') // false
  * ```
  */
-const isSchemaFactory = (methodName: string): methodName is PvlFactoryName =>
+export const isSchemaFactory = (methodName: string): methodName is PvlFactoryName =>
   Object.hasOwn(SCHEMA_CLASS_BY_FACTORY, methodName);
 
 /**
@@ -372,7 +372,7 @@ const isSchemaFactory = (methodName: string): methodName is PvlFactoryName =>
  * which a followed import reached: a Runtime Argument is evaluated in the
  * file it is written in, so it can't be inlined into this one (ADR-0043).
  */
-const assertRuntimeArgumentInModule = (
+export const assertRuntimeArgumentInModule = (
   module: Module,
   runtimeArgument: Node | undefined,
   call: RuntimeArgumentCall,
@@ -395,7 +395,7 @@ const assertRuntimeArgumentInModule = (
  * readMethodCall(<.max(LIMIT)>, args), in another file // throws RuntimeArgumentInImportedSchemaException(<LIMIT>, { kind: 'method', name: 'max' })
  * ```
  */
-const readMethodCall = (
+export const readMethodCall = (
   { call, methodName }: SchemaCall,
   { module, runtimeArguments }: ReadingArgs,
 ): SchemaModifierCall => {
@@ -431,7 +431,7 @@ const readMethodCall = (
  * readFactoryOptions(<pvl.string(...options)>, 0, args)           // throws UnresolvedNodeException
  * ```
  */
-const readFactoryOptions = (
+export const readFactoryOptions = (
   { call, methodName }: PvlFactoryCall & { methodName: PvlFactoryName },
   position: number | undefined,
   { module, runtimeArguments }: ReadingArgs,
@@ -463,7 +463,7 @@ const readFactoryOptions = (
  * isCheckOptionsShaped(['no'])                     // false
  * ```
  */
-const isCheckOptionsShaped = (options: unknown): options is CheckOptions | RuntimeArgument =>
+export const isCheckOptionsShaped = (options: unknown): options is CheckOptions | RuntimeArgument =>
   typeof options === 'object' && options !== null && !Array.isArray(options);
 
 /**
@@ -471,7 +471,7 @@ const isCheckOptionsShaped = (options: unknown): options is CheckOptions | Runti
  * else a Runtime Argument, numbered on from the ones `runtimeArguments`
  * holds, which it is added to.
  */
-const readArgument = (
+export const readArgument = (
   argument: Node,
   runtimeArguments: RuntimeArgument[],
 ): SchemaModifierCallArgument => {
@@ -497,7 +497,7 @@ const readArgument = (
  * readFactoryRuntimeArgument(<User>, 'instance', args), in another file // throws RuntimeArgumentInImportedSchemaException(<User>, { kind: 'factory', name: 'instance' })
  * ```
  */
-const readFactoryRuntimeArgument = (
+export const readFactoryRuntimeArgument = (
   argument: Node,
   factoryName: PvlFactoryName,
   { module, runtimeArguments }: ReadingArgs,
@@ -510,7 +510,7 @@ const readFactoryRuntimeArgument = (
 };
 
 /** `argument` as a Runtime Argument, numbered on from the ones `runtimeArguments` holds, which it is added to. */
-const addRuntimeArgument = (
+export const addRuntimeArgument = (
   argument: Node,
   runtimeArguments: RuntimeArgument[],
 ): RuntimeArgument => {
@@ -537,7 +537,7 @@ const addRuntimeArgument = (
  * readMethodArguments([<...limits>], [], 'min')                 // undefined
  * ```
  */
-const readMethodArguments = (
+export const readMethodArguments = (
   args: ReadonlyArray<Node>,
   runtimeArguments: RuntimeArgument[],
   methodName: PvlSchemaMethodName,
