@@ -3,5 +3,5 @@ import { defineConfig } from 'eslint/config';
 
 export default defineConfig(config, {
   files: ['src/**/*.ts'],
-  rules: { '@repo/conventions/source-has-test': 'warn' },
+  rules: { '@repo/conventions/source-has-test': 'error' },
 });

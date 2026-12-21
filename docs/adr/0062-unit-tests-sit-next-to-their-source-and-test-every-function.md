@@ -12,6 +12,6 @@
 
 `compound-constant-file` is off for tests and testing helpers, which keep their case tables beside the cases that read them, as the `tests/` folders did. Every other lint rule applies to tests.
 
-`source-has-test` lands as a warning while the backlog is covered, one change per package directory, and becomes an error once none is left. A warning fails `eslint --max-warnings 0`, so `@pcvl/schema`, `@pcvl/compiler` and `@pcvl/react-hook-form-adapter` lint without that flag until the rule is an error. Until the integration package takes their contents over, the packages' `tests/` folders stay, and Vitest collects both.
+`source-has-test` is an error in all four packages, so a source file with runtime logic and no unit test fails `pnpm lint`. It landed as a warning while the backlog was covered, one change per package directory, and was made an error once none was left ([#284](https://github.com/Ota-Prokopec/pvl/issues/284)). The packages' `tests/` folders are gone, and Vitest collects only the colocated tests.
 
 Two alternatives were rejected. Testing internals only through the public seams keeps the distant failures this decision removes. A separate `__tests__/` tree mirroring `src/` keeps `src/` source-only, but puts a function's test one tree away from the function, so it is missed when the function changes.

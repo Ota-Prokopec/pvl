@@ -7,7 +7,7 @@ export default defineConfig(
   config,
   {
     files: ['src/**/*.ts'],
-    rules: { '@repo/conventions/source-has-test': 'warn' },
+    rules: { '@repo/conventions/source-has-test': 'error' },
   },
   {
     files: ['src/**/*.ts'],

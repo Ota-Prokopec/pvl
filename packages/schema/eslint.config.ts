@@ -18,7 +18,7 @@ export default defineConfig(
     plugins: { '@repo/conventions': conventionsPlugin },
     rules: {
       '@repo/conventions/no-regex': 'error',
-      '@repo/conventions/source-has-test': 'warn',
+      '@repo/conventions/source-has-test': 'error',
     },
   },
   {
